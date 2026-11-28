@@ -40,6 +40,9 @@ ui:
     other_manual_label: 中文手册
     theme_to_dark: Switch to night mode
     theme_to_light: Switch to day mode
+    stars: stars on GitHub
+    downloads: downloads
+    stats_label: Popularity on GitHub
   zh:
     html_lang: zh-CN
     title: LLM for Zotero
@@ -74,6 +77,9 @@ ui:
     other_manual_label: English manual
     theme_to_dark: 切换到夜间模式
     theme_to_light: 切换到日间模式
+    stars: GitHub 星标
+    downloads: 次下载
+    stats_label: GitHub 上的受欢迎程度
 
 features:
   - id: cite

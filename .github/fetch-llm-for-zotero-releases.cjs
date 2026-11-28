@@ -2,7 +2,9 @@
 /*
  * Writes the published llm-for-zotero GitHub releases to
  * _data/llm_for_zotero_releases.json, newest first, for the landing page and
- * the manual's release notes. The deploy workflow runs it before every build,
+ * the manual's release notes. It also writes the GitHub star count and the
+ * total number of plugin downloads (every file of every release) to
+ * _data/llm_for_zotero_stats.json, shown under the landing page's buttons. The deploy workflow runs it before every build,
  * including the daily scheduled build, so the site follows new releases.
  *
  * Run it locally before `jekyll build` too:
@@ -14,22 +16,24 @@ const path = require("path");
 
 const REPO = "yilewang/llm-for-zotero";
 const OUT = path.join(__dirname, "..", "_data", "llm_for_zotero_releases.json");
+const STATS_OUT = path.join(__dirname, "..", "_data", "llm_for_zotero_stats.json");
+
+function github(url) {
+  return fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "release-notes-sync",
+      ...(process.env.GITHUB_TOKEN
+        ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+        : {}),
+    },
+  });
+}
 
 async function fetchAllReleases() {
   const releases = [];
   for (let page = 1; ; page++) {
-    const res = await fetch(
-      `https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": "release-notes-sync",
-          ...(process.env.GITHUB_TOKEN
-            ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
-            : {}),
-        },
-      },
-    );
+    const res = await github(`https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}`);
     if (!res.ok) {
       throw new Error(`GitHub releases request failed: ${res.status} ${await res.text()}`);
     }
@@ -135,8 +139,32 @@ function cleanRelease(release) {
   };
 }
 
+/* 1234 -> "1,234", 12345 -> "12.3K": short enough for a one-line badge. */
+function short(n) {
+  if (n < 10000) return n.toLocaleString("en-US");
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
+/* Stars and total downloads. A failure here only hides the numbers; it never stops the build. */
+async function writeStats(allReleases) {
+  try {
+    const res = await github(`https://api.github.com/repos/${REPO}`);
+    if (!res.ok) throw new Error(`GitHub repository request failed: ${res.status}`);
+    const stars = (await res.json()).stargazers_count;
+    const downloads = allReleases
+      .filter((r) => !r.draft)
+      .reduce((sum, r) => sum + (r.assets || []).reduce((s, a) => s + (a.download_count || 0), 0), 0);
+    const stats = { stars, stars_short: short(stars), downloads, downloads_short: short(downloads), updated: new Date().toISOString().slice(0, 10) };
+    fs.writeFileSync(STATS_OUT, `${JSON.stringify(stats, null, 2)}\n`);
+    console.log(`Wrote stats (${stats.stars_short} stars, ${stats.downloads_short} downloads) to ${path.relative(process.cwd(), STATS_OUT)}`);
+  } catch (error) {
+    console.warn(`Skipping stars and downloads: ${error.message}`);
+  }
+}
+
 async function main() {
-  const releases = (await fetchAllReleases())
+  const allReleases = await fetchAllReleases();
+  const releases = allReleases
     .filter((r) => !r.draft && !r.prerelease && r.published_at)
     .sort((a, b) => b.published_at.localeCompare(a.published_at))
     .map(cleanRelease);
@@ -144,6 +172,7 @@ async function main() {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, `${JSON.stringify(releases, null, 2)}\n`);
   console.log(`Wrote ${releases.length} releases (latest ${releases[0].tag}) to ${path.relative(process.cwd(), OUT)}`);
+  await writeStats(allReleases);
 }
 
 main().catch((error) => {

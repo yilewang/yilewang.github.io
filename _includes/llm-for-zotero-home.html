@@ -91,6 +91,12 @@ video { display: block; width: 100%; height: auto; max-width: 100%; aspect-ratio
 .btn-primary { background: var(--violet); color: #fff; box-shadow: 0 10px 26px var(--halo); }
 .btn-ghost { background: var(--chip); color: var(--ink); }
 .film { max-width: 1060px; margin: 52px auto 0; border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(60,30,140,.22), 0 0 0 1px var(--line); }
+/* Social proof under the buttons: GitHub stars and total downloads, filled in at build time. */
+.stats { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.stat { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 14px; text-decoration: none; }
+.stat svg { width: 16px; height: 16px; color: var(--violet); }
+.stat b { color: var(--ink); font: 600 14px var(--f-sans); font-variant-numeric: tabular-nums; }
+.stat:hover { color: var(--ink); box-shadow: 0 0 0 1px var(--violet); }
 .meta { display: flex; gap: 10px 24px; justify-content: center; flex-wrap: wrap; margin-top: 22px; color: var(--muted); font: 500 13px var(--f-mono); letter-spacing: .02em; }
 
 .news-pill { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 6px 8px 6px 6px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 14px; color: var(--muted); text-decoration: none; max-width: 100%; }
@@ -224,6 +230,15 @@ footer a { text-decoration: none; }
       <a class="btn btn-ghost" href="{{ manual | relative_url }}">{{ t.manual }}</a>
       <a class="btn btn-ghost" href="https://github.com/yilewang/llm-for-zotero">GitHub</a>
     </div>
+    {%- assign stats = site.data.llm_for_zotero_stats %}
+    {%- if stats %}
+    <div class="stats" role="group" aria-label="{{ t.stats_label }}">
+      <a class="stat" href="https://github.com/yilewang/llm-for-zotero/stargazers" title="{{ stats.stars }} {{ t.stars }}">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.1l-5.6 3 1.1-6.3L2.9 9.4l6.3-.9z"/></svg><b data-stars>{{ stats.stars_short }}</b> {{ t.stars }}</a>
+      <a class="stat" href="https://github.com/yilewang/llm-for-zotero/releases" title="{{ stats.downloads }} {{ t.downloads }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><b>{{ stats.downloads_short }}</b> {{ t.downloads }}</a>
+    </div>
+    {%- endif %}
     <div class="film"><video src="{{ '/assets/llm-for-zotero/overview.mp4' | relative_url }}" poster="{{ '/assets/llm-for-zotero/poster.jpg' | relative_url }}" controls playsinline preload="none" aria-label="{{ t.video_label }}"></video></div>
     <div class="meta">{% for m in t.meta %}<span>{{ m }}</span>{% endfor %}</div>
   </section>
@@ -300,6 +315,18 @@ footer a { text-decoration: none; }
     });
   }, { rootMargin: "200px 0px" });
   document.querySelectorAll("video[data-src]").forEach(function (v) { io.observe(v); });
+
+  // Stars: show today's count if GitHub answers; otherwise keep the number from the last build.
+  (function () {
+    var el = document.querySelector("[data-stars]");
+    if (!el || !window.fetch) return;
+    fetch("https://api.github.com/repos/yilewang/llm-for-zotero").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || typeof d.stargazers_count !== "number") return;
+      var n = d.stargazers_count;
+      el.textContent = n < 10000 ? n.toLocaleString("en-US") : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+      el.parentNode.title = el.parentNode.title.replace(/^\d+/, n);
+    }).catch(function () {});
+  })();
 
   // Day/night switch: flip the current look and remember it.
   (function () {
