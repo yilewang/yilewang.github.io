@@ -843,6 +843,11 @@ The plugin runs a built-in **Model Context Protocol (MCP)** server, allowing ext
 
 This means you can connect any MCP-compatible AI agent (e.g. Claude Desktop, Cursor, custom agents) to your Zotero library and use all the tools listed above.
 
+Codex, Claude Code, and Antigravity reach your library through this same server.
+Each turn sends a scope token that names its chat, so a tool call always works on the right library and paper.
+The three runtimes differ in how they connect to the server and show its tools to their model.
+[One library, three agents](/posts/12_01_2026_llm_for_zotero_runtimes_mcp) explains those differences.
+
 ### Agent Demos
 
 #### Multi-step workflow
