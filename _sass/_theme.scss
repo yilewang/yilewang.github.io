@@ -181,35 +181,75 @@ html[data-theme="dark"] .theme-toggle__sun { display: inline-block; }
   text-decoration-color: currentColor;
 }
 
-/* let figures, code, tables and display math breathe past the text measure */
-.page__content figure,
-.page__content .highlighter-rouge,
-.page__content figure.highlight,
-.page__content table,
-.page__content .MathJax_Display {
-  max-width: 860px;
-}
+/* One reading column for single pages and posts.
+   Everything in the article - prose, headings, code, tables, images, math -
+   shares one left and one right edge, and the title and post footer sit on
+   the same column. 760px is ~80 characters at 17px. The base theme's 2em
+   side padding (which pushed body text right of the title) is dropped.
+   px, not rem: the root font size changes at the medium breakpoint.
+   The manual keeps its own tuned layout. */
+$article-width: 760px;
 
-/* One left edge and a readable measure for single pages and posts.
-   The base theme pads .page__content by 2em per side, so body text sat
-   ~34px right of the page title, the share row and the post links. Drop
-   the side padding and cap widths instead: prose at 720px (~75 characters
-   at 17px), wide blocks (figures, code, tables, math) out to 860px, and the
-   header and post footer on the same 860px column. The manual keeps its own
-   tuned layout. Lengths are px because the root font size changes at the
-   medium breakpoint. */
 .page__content:not(.manual__content) {
-  max-width: 860px;
+  max-width: $article-width;
   padding-left: 0;
   padding-right: 0;
 
-  > p, > ul, > ol, > dl, > blockquote,
-  > h2, > h3, > h4, > h5, > h6 { max-width: 720px; }
+  img { max-width: 100%; height: auto; }
 }
 
 .page__inner-wrap > header,
 .page__share,
-.post-nav { max-width: 860px; }
+.post-nav { max-width: $article-width; }
+
+/* Article markdown: inline code and tables.
+   Scoped to articles; the manual styles its own. */
+.page__content:not(.manual__content) {
+  /* Inline code: real padding instead of the base theme's non-breaking-space
+     pseudo-elements, which left visible gaps such as "( tools/list )" and
+     "agy 's". Covers code in headings, lists, tables and links too. */
+  :not(pre) > code {
+    padding: 0.12em 0.38em;
+    font-size: 0.86em;
+    color: var(--code-text);
+    background: var(--surface-2);
+    border: 0;
+    border-radius: 5px;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+
+    &::before,
+    &::after { content: none; }
+  }
+
+  /* Tables: header rule and thin row lines, no vertical grid, cells aligned
+     to the top so wrapped rows read straight across. */
+  table {
+    width: 100%;
+    margin: 1.6em 0;
+    font-size: 0.88em;
+    line-height: 1.55;
+    border: 0;
+    border-collapse: collapse;
+  }
+  thead { background: transparent; border: 0; }
+  th,
+  td {
+    padding: 0.6em 0.9em 0.6em 0;
+    text-align: left;
+    vertical-align: top;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    color: var(--text);
+    font-weight: 600;
+    border-bottom: 1.5px solid var(--border-strong);
+  }
+  th:last-child,
+  td:last-child { padding-right: 0; }
+  tbody tr:last-child td { border-bottom: 0; }
+}
 
 /* MathJax (v2 CHTML) - keep equations in the body text color in both themes */
 .MathJax,
@@ -273,15 +313,63 @@ thead { background-color: var(--surface); border-bottom-color: var(--border); }
 th { color: var(--text); border-right-color: var(--border); }
 td { border-bottom-color: var(--border); border-right-color: var(--border); }
 
-/* On narrow screens let a wide table scroll sideways instead of forcing
-   its columns to crush into unreadable wrapped stacks. */
-@include breakpoint(max-width $small) {
-  .page__content table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+/* Article tables are wrapped by assets/js/article-copy.js as
+   .table-frame > .table-scroll > table: the scroller lets a wide table
+   scroll sideways inside its own box on small screens, and the frame holds
+   the copy button still while it scrolls. */
+.page__content .table-frame { position: relative; margin: 1.6em 0; }
+.page__content .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  > table { margin: 0; }
 }
+
+/* --------------------------------------------------------------------------
+   Floating copy button - code blocks and tables (assets/js/article-copy.js)
+   Quiet until the block is hovered or the button has keyboard focus;
+   always visible on touch screens, which have no hover.
+   -------------------------------------------------------------------------- */
+.copy-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  height: 1.9rem;
+  min-width: 1.9rem;
+  margin: 0;
+  padding: 0 0.45rem;
+  justify-content: center;
+  font-family: $global-font-family;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  svg { width: 0.95rem; height: 0.95rem; }
+
+  &:hover { color: var(--text); border-color: var(--border-strong); }
+  &.is-done { color: var(--link); opacity: 1; }
+}
+.highlighter-rouge:hover > .copy-btn,
+.highlight:hover > .copy-btn,
+.table-frame:hover > .copy-btn,
+.copy-btn:focus-visible { opacity: 1; }
+
+@media (hover: none) {
+  .copy-btn { opacity: 1; }
+}
+
+/* the button floats over the top-right corner: keep header text clear of it */
+.page__content .table-frame thead th:last-child { padding-right: 2.6rem; }
 
 /* --------------------------------------------------------------------------
    Tags / taxonomy chips
@@ -314,31 +402,34 @@ td { border-bottom-color: var(--border); border-right-color: var(--border); }
   text-transform: none;
 }
 
-.share-link {
+/* Icon-only round buttons; the accessible name is on aria-label/title. */
+.share-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45em;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
   margin: 0;
-  padding: 0.38em 0.85em;
-  font-family: $global-font-family;
-  font-size: 0.8rem;
-  font-weight: 500;
-  line-height: 1.2;
+  padding: 0;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 50%;
   text-decoration: none;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+
+  svg { width: 0.95rem; height: 0.95rem; }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--surface);
+  }
+  &.is-done { color: var(--link); }
+  &[hidden] { display: none; }
 }
-.share-link:hover,
-.share-link:focus-visible {
-  color: var(--text);
-  border-color: var(--border-strong);
-  background: var(--surface);
-}
-.share-link__icon { width: 0.95em; height: 0.95em; font-size: 0.95em; }
 
 .post-nav {
   clear: both; /* the base layout floats .page__content/.page__share; without this the grid is squeezed to 0 width beside them */
