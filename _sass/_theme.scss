@@ -211,6 +211,7 @@ p > code, a > code, li > code, figcaption > code, td > code {
   border: 1px solid var(--border);
   color: var(--code-text);
   box-shadow: none;
+  font-size: 0.9em;
 }
 
 div.highlighter-rouge, figure.highlight {
@@ -219,6 +220,20 @@ div.highlighter-rouge, figure.highlight {
   box-shadow: none;
 }
 div.highlighter-rouge:before, figure.highlight:before { display: none; }
+
+/* Readable code. Rouge nests `div.highlight > pre.highlight` inside the
+   wrapper, and the base rule in _syntax.scss (`div.highlighter-rouge .highlight`,
+   0.6875em) matches both, so the em compounded to ~8px against the 17px body.
+   Size the block once here (~14.5px) and let the inner pre inherit it. */
+div.highlighter-rouge .highlight,
+figure.highlight .highlight {
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+div.highlighter-rouge .highlight .highlight,
+figure.highlight .highlight .highlight {
+  font-size: 1em;
+}
 
 /* dark-mode syntax fixes: lift the Solarized base text; accent hues stay */
 html[data-theme="dark"] {
@@ -232,10 +247,20 @@ html[data-theme="dark"] {
 /* --------------------------------------------------------------------------
    Tables
    -------------------------------------------------------------------------- */
-table { border-color: var(--border); }
+table { border-color: var(--border); font-size: 0.92em; }
 thead { background-color: var(--surface); border-bottom-color: var(--border); }
 th { color: var(--text); border-right-color: var(--border); }
 td { border-bottom-color: var(--border); border-right-color: var(--border); }
+
+/* On narrow screens let a wide table scroll sideways instead of forcing
+   its columns to crush into unreadable wrapped stacks. */
+@include breakpoint(max-width $small) {
+  .page__content table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
 
 /* --------------------------------------------------------------------------
    Tags / taxonomy chips
