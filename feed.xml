@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.5">Jekyll</generator><link href="https://yilewang.github.io/feed.xml" rel="self" type="application/atom+xml" /><link href="https://yilewang.github.io/" rel="alternate" type="text/html" /><updated>2026-12-01T13:17:45-08:00</updated><id>https://yilewang.github.io/feed.xml</id><title type="html">Yile Wang</title><subtitle>Computational Neuroscience Researcher</subtitle><author><name>Yile Wang</name><email>ylwwayne@gmail.com</email></author><entry><title type="html">One library, three agents: how llm-for-zotero connects Claude Code, Codex and Antigravity to Zotero</title><link href="https://yilewang.github.io/posts/12_01_2026_llm_for_zotero_runtimes_mcp" rel="alternate" type="text/html" title="One library, three agents: how llm-for-zotero connects Claude Code, Codex and Antigravity to Zotero" /><published>2026-12-01T00:00:00-08:00</published><updated>2026-12-01T00:00:00-08:00</updated><id>https://yilewang.github.io/posts/llm-for-zotero-runtimes-mcp</id><content type="html" xml:base="https://yilewang.github.io/posts/12_01_2026_llm_for_zotero_runtimes_mcp"><![CDATA[<p><a href="/llm-for-zotero/manual/">llm-for-zotero</a> can run its agent on four <strong>runtimes</strong>.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.5">Jekyll</generator><link href="https://yilewang.github.io/feed.xml" rel="self" type="application/atom+xml" /><link href="https://yilewang.github.io/" rel="alternate" type="text/html" /><updated>2026-12-01T13:44:13-08:00</updated><id>https://yilewang.github.io/feed.xml</id><title type="html">Yile Wang</title><subtitle>Computational Neuroscience Researcher</subtitle><author><name>Yile Wang</name><email>ylwwayne@gmail.com</email></author><entry><title type="html">One library, three agents: how llm-for-zotero connects Claude Code, Codex and Antigravity to Zotero</title><link href="https://yilewang.github.io/posts/12_01_2026_llm_for_zotero_runtimes_mcp" rel="alternate" type="text/html" title="One library, three agents: how llm-for-zotero connects Claude Code, Codex and Antigravity to Zotero" /><published>2026-12-01T00:00:00-08:00</published><updated>2026-12-01T00:00:00-08:00</updated><id>https://yilewang.github.io/posts/llm-for-zotero-runtimes-mcp</id><content type="html" xml:base="https://yilewang.github.io/posts/12_01_2026_llm_for_zotero_runtimes_mcp"><![CDATA[<p><a href="/llm-for-zotero/manual/">llm-for-zotero</a> can run its agent on four <strong>runtimes</strong>.
 A runtime is the program that runs the agent loop: it talks to the model, decides when to call a tool, and shows you the answer.
 One runtime is the plugin’s own built-in agent.
 The other three are agents you may already pay for: <strong>Claude Code</strong>, <strong>Codex</strong>, and <strong>Antigravity</strong> (Google’s <code class="language-plaintext highlighter-rouge">agy</code>).</p>
@@ -37,16 +37,43 @@ It is also how <strong>Stop</strong> works: stopping a turn cancels its scope, a
 <p>Every tool that changes your library goes through the plugin’s central permission policy, whichever runtime asks.
 That is why the same confirmation card appears for a new note whether Claude Code, Codex, or Antigravity wrote it.</p>
 
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>┌────────────────────────────────────────────────────────────┐
-│ Zotero + llm-for-zotero                                    │
-│   Zotero MCP server (one, shared)                          │
-│   bearer token + per-turn scope token                      │
-└──────────▲───────────────────▲───────────────────▲─────────┘
-           │                   │                   │   HTTP MCP calls
-           │                   │                   │
-     Claude bridge     codex app-server   agy (one per chat)
-   Claude Agent SDK        JSON-RPC         ACP over stdio
-</code></pre></div></div>
+<svg class="post-figure" viewBox="0 0 720 296" role="img" aria-labelledby="mcp-fig-title mcp-fig-desc" style="display:block;width:100%;max-width:700px;height:auto;margin:1.8em auto;">
+<title id="mcp-fig-title">One shared Zotero MCP server, three agent runtimes</title>
+<desc id="mcp-fig-desc">Zotero plus llm-for-zotero runs one shared MCP server, protected by a bearer token and a per-turn scope token. Three runtimes call it over HTTP MCP: Claude Code through the Claude bridge and Claude Agent SDK, Codex through codex app-server and JSON-RPC, and Antigravity through agy and ACP over stdio.</desc>
+<style>
+.pf-hub{fill:var(--surface-2);stroke:var(--accent);stroke-width:1.5}
+.pf-box{fill:var(--surface);stroke:var(--border-strong);stroke-width:1.5}
+.pf-ln{stroke:var(--border-strong);stroke-width:1.5;fill:none}
+.pf-ar{fill:var(--border-strong)}
+.pf-t{fill:var(--text);font-weight:600}
+.pf-m{fill:var(--text-muted)}
+.pf-f{fill:var(--text-faint)}
+.post-figure text{font-family:"Inter",-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif}
+</style>
+<rect class="pf-hub" x="140" y="20" width="440" height="84" rx="10" />
+<text class="pf-t" x="360" y="47" text-anchor="middle" font-size="15">Zotero + llm-for-zotero</text>
+<text class="pf-m" x="360" y="70" text-anchor="middle" font-size="13">Zotero MCP server (one, shared)</text>
+<text class="pf-f" x="360" y="90" text-anchor="middle" font-size="12">bearer token + per-turn scope token</text>
+<path class="pf-ln" d="M160 104 V188" />
+<path class="pf-ln" d="M360 104 V188" />
+<path class="pf-ln" d="M560 104 V188" />
+<path class="pf-ar" d="M160 104 l-5 9 h10 Z" />
+<path class="pf-ar" d="M360 104 l-5 9 h10 Z" />
+<path class="pf-ar" d="M560 104 l-5 9 h10 Z" />
+<text class="pf-f" x="574" y="150" font-size="12">HTTP MCP calls</text>
+<rect class="pf-box" x="70" y="190" width="180" height="86" rx="10" />
+<text class="pf-t" x="160" y="222" text-anchor="middle" font-size="14">Claude Code</text>
+<text class="pf-m" x="160" y="244" text-anchor="middle" font-size="12">Claude bridge</text>
+<text class="pf-m" x="160" y="262" text-anchor="middle" font-size="12">Claude Agent SDK</text>
+<rect class="pf-box" x="280" y="190" width="160" height="86" rx="10" />
+<text class="pf-t" x="360" y="222" text-anchor="middle" font-size="14">Codex</text>
+<text class="pf-m" x="360" y="244" text-anchor="middle" font-size="12">codex app-server</text>
+<text class="pf-m" x="360" y="262" text-anchor="middle" font-size="12">JSON-RPC</text>
+<rect class="pf-box" x="470" y="190" width="180" height="86" rx="10" />
+<text class="pf-t" x="560" y="222" text-anchor="middle" font-size="14">Antigravity</text>
+<text class="pf-m" x="560" y="244" text-anchor="middle" font-size="12">agy (one per chat)</text>
+<text class="pf-m" x="560" y="262" text-anchor="middle" font-size="12">ACP over stdio</text>
+</svg>
 
 <h2 id="three-ways-to-drive-an-agent">Three ways to drive an agent</h2>
 
