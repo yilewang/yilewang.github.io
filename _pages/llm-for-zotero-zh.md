@@ -868,6 +868,11 @@ Agent 为常见文库管理工作流提供高级动作，自动串联多个工�
 
 这意味着您可以将任何兼容 MCP 的 AI Agent（如 Claude Desktop、Cursor、自定义 Agent）连接到您的 Zotero 文库，使用上述所有工具。
 
+Codex、Claude Code 和 Antigravity 也通过同一个服务器访问您的文库。
+每一轮对话都会附带一个指明所属对话的范围令牌，因此工具调用总是作用于正确的文库和论文。
+三个运行时的区别在于它们连接服务器、向模型展示工具的方式。
+[One library, three agents](/posts/12_01_2026_llm_for_zotero_runtimes_mcp)（英文）详细解释了这些区别。
+
 ### Agent 演示
 
 #### 多步骤工作流
