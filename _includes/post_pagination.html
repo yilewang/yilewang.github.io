@@ -1,16 +1,20 @@
-{% include base_path %}
-
+{% comment %}
+  Older/newer post links. A side renders only when that neighbour exists,
+  so the newest and oldest posts never show a dead "#" button.
+{% endcomment %}
 {% if page.previous or page.next %}
-  <nav class="pagination">
+  <nav class="post-nav" aria-label="More posts">
     {% if page.previous %}
-      <a href="{{ base_path }}{{ page.previous.url }}" class="pagination--pager" title="{{ page.previous.title | markdownify | strip_html }}">{{ site.data.ui-text[site.locale].pagination_previous | default: "Previous" }}</a>
-    {% else %}
-      <a href="#" class="pagination--pager disabled">{{ site.data.ui-text[site.locale].pagination_previous | default: "Previous" }}</a>
+      <a class="post-nav__link post-nav__link--prev" href="{{ page.previous.url | relative_url }}" rel="prev">
+        <span class="post-nav__label">&larr; {{ site.data.ui-text[site.locale].pagination_previous | default: "Previous" }}</span>
+        <span class="post-nav__title">{{ page.previous.title | markdownify | strip_html | strip }}</span>
+      </a>
     {% endif %}
     {% if page.next %}
-      <a href="{{ base_path }}{{ page.next.url }}" class="pagination--pager" title="{{ page.next.title | markdownify | strip_html }}">{{ site.data.ui-text[site.locale].pagination_next | default: "Next" }}</a>
-    {% else %}
-      <a href="#" class="pagination--pager disabled">{{ site.data.ui-text[site.locale].pagination_next | default: "Next" }}</a>
+      <a class="post-nav__link post-nav__link--next" href="{{ page.next.url | relative_url }}" rel="next">
+        <span class="post-nav__label">{{ site.data.ui-text[site.locale].pagination_next | default: "Next" }} &rarr;</span>
+        <span class="post-nav__title">{{ page.next.title | markdownify | strip_html | strip }}</span>
+      </a>
     {% endif %}
   </nav>
 {% endif %}
