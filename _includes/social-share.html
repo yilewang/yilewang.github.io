@@ -1,13 +1,33 @@
-{% include base_path %}
+{% assign share_url = page.url | absolute_url | url_encode %}
+{% assign share_text = page.title | strip_html | url_encode %}
+<section class="page__share" aria-label="Share this page">
+  <span class="page__share-title">Share</span>
 
-<section class="page__share">
-  {% if site.data.ui-text[site.locale].share_on_label %}
-    <h4 class="page__share-title">{{ site.data.ui-text[site.locale].share_on_label | default: "Share on" }}</h4>
-  {% endif %}
+  <a class="share-link" href="https://x.com/intent/post?url={{ share_url }}&amp;text={{ share_text }}" target="_blank" rel="noopener noreferrer">
+    <svg class="share-link__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.3 22H3.2l7.3-8.3L2.8 2h6.4l4.4 5.9L18.9 2Zm-1.1 18.1h1.7L8.3 3.8H6.5l11.3 16.3Z"/></svg>
+    <span>X</span>
+  </a>
 
-  <a href="https://twitter.com/intent/tweet?text={{ base_path }}{{ page.url }}" class="btn btn--twitter" title="{{ site.data.ui-text[site.locale].share_on_label | default: 'Share on' }} Twitter"><i class="fab fa-twitter" aria-hidden="true"></i><span> Twitter</span></a>
+  <a class="share-link" href="https://www.linkedin.com/sharing/share-offsite/?url={{ share_url }}" target="_blank" rel="noopener noreferrer">
+    <i class="fab fa-linkedin share-link__icon" aria-hidden="true"></i>
+    <span>LinkedIn</span>
+  </a>
 
-  <a href="https://www.facebook.com/sharer/sharer.php?u={{ base_path }}{{ page.url }}" class="btn btn--facebook" title="{{ site.data.ui-text[site.locale].share_on_label | default: 'Share on' }} Facebook"><i class="fab fa-facebook" aria-hidden="true"></i><span> Facebook</span></a>
-
-  <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ base_path }}{{ page.url }}" class="btn btn--linkedin" title="{{ site.data.ui-text[site.locale].share_on_label | default: 'Share on' }} LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i><span> LinkedIn</span></a>
+  <button type="button" class="share-link" data-share-copy="{{ page.url | absolute_url }}">
+    <i class="fas fa-link share-link__icon" aria-hidden="true"></i>
+    <span class="share-link__text">Copy link</span>
+  </button>
 </section>
+<script>
+  (function () {
+    var btn = document.querySelector("[data-share-copy]");
+    if (!btn || !navigator.clipboard) { if (btn) btn.hidden = true; return; }
+    var label = btn.querySelector(".share-link__text");
+    btn.addEventListener("click", function () {
+      navigator.clipboard.writeText(btn.getAttribute("data-share-copy")).then(function () {
+        label.textContent = "Copied";
+        setTimeout(function () { label.textContent = "Copy link"; }, 1800);
+      });
+    });
+  })();
+</script>

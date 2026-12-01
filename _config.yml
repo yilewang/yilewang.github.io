@@ -146,6 +146,13 @@ exclude:
   - package.json
   - tmp
   - vendor
+  # repo tooling and docs, not site pages
+  - CHANGELOG.md
+  - CONTRIBUTING.md
+  - markdown_generator
+  - talkmap
+  - talkmap.py
+  - talkmap.ipynb
 keep_files:
   - .git
   - .svn

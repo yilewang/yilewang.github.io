@@ -190,6 +190,27 @@ html[data-theme="dark"] .theme-toggle__sun { display: inline-block; }
   max-width: 860px;
 }
 
+/* One left edge and a readable measure for single pages and posts.
+   The base theme pads .page__content by 2em per side, so body text sat
+   ~34px right of the page title, the share row and the post links. Drop
+   the side padding and cap widths instead: prose at 720px (~75 characters
+   at 17px), wide blocks (figures, code, tables, math) out to 860px, and the
+   header and post footer on the same 860px column. The manual keeps its own
+   tuned layout. Lengths are px because the root font size changes at the
+   medium breakpoint. */
+.page__content:not(.manual__content) {
+  max-width: 860px;
+  padding-left: 0;
+  padding-right: 0;
+
+  > p, > ul, > ol, > dl, > blockquote,
+  > h2, > h3, > h4, > h5, > h6 { max-width: 720px; }
+}
+
+.page__inner-wrap > header,
+.page__share,
+.post-nav { max-width: 860px; }
+
 /* MathJax (v2 CHTML) - keep equations in the body text color in both themes */
 .MathJax,
 .MathJax_Display,
@@ -270,6 +291,94 @@ td { border-bottom-color: var(--border); border-right-color: var(--border); }
   border: 1px solid var(--border);
 }
 .page__taxonomy-item:hover { color: var(--accent); border-color: var(--border-strong); }
+
+/* --------------------------------------------------------------------------
+   Post footer - share row and older/newer post links
+   -------------------------------------------------------------------------- */
+.page__share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 1em;
+  margin-bottom: 1.5em; /* floated by the base layout, so this margin holds (the pager's own top margin is absorbed by its clearance) */
+  padding-top: 1.25em;
+  border-top: 1px solid var(--border);
+}
+
+.page__share-title {
+  margin: 0 0.35em 0 0;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.share-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  margin: 0;
+  padding: 0.38em 0.85em;
+  font-family: $global-font-family;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.share-link:hover,
+.share-link:focus-visible {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.share-link__icon { width: 0.95em; height: 0.95em; font-size: 0.95em; }
+
+.post-nav {
+  clear: both; /* the base layout floats .page__content/.page__share; without this the grid is squeezed to 0 width beside them */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 0 0 3em;
+}
+
+.post-nav__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 0.95em 1.15em;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.post-nav__link:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+.post-nav__link--next { grid-column: 2; text-align: right; }
+
+.post-nav__label {
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.post-nav__title { font-size: 0.95rem; font-weight: 500; line-height: 1.35; }
+.post-nav__link:hover .post-nav__title { color: var(--link); }
+
+@include breakpoint(max-width $small) {
+  .post-nav { grid-template-columns: minmax(0, 1fr); }
+  .post-nav__link--next { grid-column: auto; }
+}
 
 .page__related,
 .page__share,
