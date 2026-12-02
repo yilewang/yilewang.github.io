@@ -170,6 +170,10 @@ html[data-theme="dark"] .theme-toggle__sun { display: inline-block; }
 .page__title { color: var(--text); font-weight: 500; }
 .page__meta, .page__date { color: var(--text-faint); }
 
+/* View-count badge after a post's date (post page and posts list). */
+.post-views[hidden] { display: none; }
+.post-views::before { content: "\00B7"; margin: 0 0.5em; }
+
 .page__content a {
   color: var(--link);
   text-decoration: underline;

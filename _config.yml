@@ -73,7 +73,9 @@ social:
 
 # Analytics
 analytics:
-  provider               :  "google-universal" # false (default), "google", "google-universal", "custom"
+  provider               :  "goatcounter" # false (default), "google", "google-universal", "goatcounter", "custom"
+  goatcounter:
+    code                 : # your GoatCounter site code, e.g. "mysite" for https://mysite.goatcounter.com; blank turns tracking and view counts off
   google:
     tracking_id          :
 

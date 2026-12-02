@@ -1,0 +1,27 @@
+{% assign goatcounter_code = site.analytics.goatcounter.code %}
+{% if goatcounter_code %}
+<script>
+  // Posts are served at both /posts/name and /posts/name.html; count them as one page.
+  window.goatcounter = {
+    path: function (path) { return path.replace(/\.html$/, ''); }
+  };
+</script>
+<script data-goatcounter="https://{{ goatcounter_code }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+  // Fill in the view-count badges rendered by post-views.html.
+  // A badge stays hidden when the page has no counts yet or the request is blocked.
+  (function () {
+    var counterBase = 'https://{{ goatcounter_code }}.goatcounter.com/counter/';
+    document.querySelectorAll('.post-views[data-views-path]').forEach(function (badge) {
+      fetch(counterBase + encodeURIComponent(badge.dataset.viewsPath) + '.json')
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          if (!data || !data.count) return;
+          badge.querySelector('.post-views__count').textContent = data.count;
+          badge.hidden = false;
+        })
+        .catch(function () {});
+    });
+  })();
+</script>
+{% endif %}

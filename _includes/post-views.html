@@ -1,0 +1,5 @@
+{% comment %}
+  View-count badge for a post, filled in by analytics-providers/goatcounter.html.
+  Usage: {% include post-views.html path=post.url %}
+{% endcomment %}
+{% if site.analytics.provider == "goatcounter" and site.analytics.goatcounter.code %}<span class="post-views" data-views-path="{{ include.path | relative_url }}" hidden><i class="fa fa-fw fa-eye" aria-hidden="true"></i> <span class="post-views__count"></span> views</span>{% endif %}
