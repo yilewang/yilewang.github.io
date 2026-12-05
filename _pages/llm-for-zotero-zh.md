@@ -85,6 +85,18 @@ lang_alt: /llm-for-zotero/manual/
     <strong>Codex 与 Claude Code</strong>
     <p>通过本地 app-server 使用 Codex，或运行实验性的 Claude Code 对话。插件会自动为您启动 Claude Code 桥接服务。</p>
   </a>
+  <a class="rtd-feature-card" href="#记忆">
+    <strong>记忆</strong>
+    <p>每个运行时在每次对话开始时，都会读取同一份关于您本人、您的指令和您的文库的说明。</p>
+  </a>
+  <a class="rtd-feature-card" href="#在笔记中写作">
+    <strong>在笔记中写作</strong>
+    <p>在 Zotero 笔记中选中文字即可改写、扩写或校对，并以逐词差异的形式查看修改。</p>
+  </a>
+  <a class="rtd-feature-card" href="#mcp-服务器">
+    <strong>Zotero MCP</strong>
+    <p>通过插件的本地 MCP 服务器，把 Cursor 等其他 AI 应用连接到您的文库。</p>
+  </a>
 </div>
 
 ---
@@ -263,20 +275,26 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
 
 ### 对话模式
 
-插件支持三种对话模式：
+插件支持两种对话模式：
 
 | 模式 | 说明 |
 |---|---|
 | **论文对话** | 针对当前打开的 PDF 进行对话，上下文来自该论文。 |
 | **文库对话** | 覆盖整个文库的对话，不限定于某篇论文。 |
-| **笔记对话** | 编辑 Zotero 笔记时进行对话，以笔记内容为上下文。 |
+
+打开的 Zotero 笔记与 PDF 标签页一样：常规对话位于笔记旁边，并把笔记作为上下文。
+详见[在笔记中写作](#在笔记中写作)。
+独立的**笔记对话**已在 v3.9.23 中移除，您原有的笔记对话已移入对应的论文或文库历史记录。
 
 ### 界面控件
 
 - **运行时菜单** — 输入框中的 **Agent** / **Chat** 标签用于选择普通对话、内置 Agent，或已添加的 Codex、Claude Code、Antigravity 等运行时。详见 [Agent 模式](#agent-模式beta)。
 - **模型选择器** — 在对话中随时切换已配置的模型。
-- **推理等级选择器** — 为当前请求选择推理深度。
-- **字体缩放** — 将侧栏字体大小从 80% 调整至 180%。
+- **推理等级选择器** — 为当前请求选择推理深度。空间不足以显示模型名称或等级时，文字会换成图标；折叠后的等级显示为一个仪表图标。
+- **快速模式** — 在 Codex 和 Claude Code 中，可从推理等级菜单开启**快速**（Fast），输出更快，按额外用量计费。开启时会显示闪电图标。详见 [Codex 配置](#codex-配置chatgpt-plus-订阅用户)和 [Claude Code 配置](#claude-code-配置实验性)。
+- **文字大小** — 每个输入框的发送按钮旁都有**文字大小**按钮。面板获得焦点时，也可以使用 `Cmd/Ctrl` + `=`、`-` 和 `0`。
+- **消息文字** — 输入框 **More** 菜单的**文字大小**下方有一个折叠的**高级**部分，提供**紧凑**、**默认**、**宽松**三种间距预设，以及行距、段落间距、词间距、消息字体和**全部重置**。这里的修改与**设置**中的保持同步。
+- **More 按钮** — 鼠标悬停时，它才会出现在发送按钮旁。
 - **自动滚动** — 自动滚动至最新消息。
 - **Token 用量** — 实时显示输入、输出及推理 Token 消耗。
 - **编辑已发送的提问** — 点击提问下方 **Copy** 旁边的 **Edit**。直接点击提问本身可以选择并复制文字。
@@ -340,7 +358,7 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
 
 - 拖动卡片的空白边缘可以移动它，拖动任意角可以调整大小。
 - 在 **More** 菜单中设置文字大小，或使用 `Cmd/Ctrl` + `=`、`-` 和 `0`。
-- 在阅读器中任意位置按 `Escape` 即可关闭卡片。
+- 在阅读器中任意位置按 `Escape` 即可关闭卡片；鼠标悬停时，卡片角落也会出现关闭按钮。
 
 ### 保留回答
 
@@ -351,6 +369,7 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
 
 划词提问使用您模型列表中的 API 模型。
 当对话使用 Claude Code 或 Antigravity 时，卡片仍使用 API 模型。
+论文文本会放在对话内容中发送，因此任何服务商和中转服务都能收到。
 
 ---
 
@@ -403,6 +422,57 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
   <video class="rtd-demo" src="/images/llm-for-zotero/save_notes.mp4" poster="/images/llm-for-zotero/save_notes.jpg" width="960" height="754" muted loop playsinline preload="none" aria-label="将模型回答保存到 Zotero 笔记"></video>
 </figure>
 
+保存的回答默认包含您的提问。
+如果只想保存回答，请在**设置** &rarr; **自定义**中关闭**将回复保存为笔记时包含你的提问**。
+此时笔记标题取自回答。
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/d9045534-428d-45eb-86fa-e3f8cb768cbe" alt="自定义设置中“将回复保存为笔记时包含你的提问”选项" width="595" height="379" loading="lazy">
+</figure>
+
+---
+
+## 在笔记中写作
+
+从 v3.9.21 起，Zotero 笔记成为可以与 AI 一起写作的地方。
+您可以直接在笔记中修改选中的文字，笔记旁的对话也会读取笔记的最新内容。
+
+<figure class="rtd-doc-figure rtd-doc-figure--wide">
+  <img src="https://github.com/user-attachments/assets/6fbcc3ac-10fb-423d-ab22-826d364f32a4" alt="Zotero 笔记中选中文字后出现的行内写作弹窗，以逐词差异显示改写结果" width="828" height="379" loading="lazy">
+  <figcaption>在笔记中选中文字进行改写，并以逐词差异的形式查看修改。</figcaption>
+</figure>
+
+### 行内写作弹窗
+
+在笔记中选中文字，会打开一个小的写作弹窗。
+它在文库的笔记面板中可用，也在单独标签页打开的笔记中可用。
+
+- 点击**改写**（Rewrite）、**扩写**（Expand）或**校对**（Proofread），或输入您自己的指令。这些快捷方式可以编辑。
+- 回答以红绿两色的逐词差异显示，对比您选中的文字。
+- **替换**（Replace）只修改您选中的那些词，即使笔记其他位置有相同的词也不受影响。
+- **插入到下方**（Insert below）把回答加在选中内容的下方。
+- `Cmd/Ctrl` + `Z` 可以撤销以上两种操作。
+- 改写项目符号或编号列表时，各项仍留在同一个列表中，缩进层级和编号保持不变。
+- **在侧边栏提问**（Ask in sidebar）会把选中的文字放进笔记旁的对话，供您的下一条消息使用。
+- 弹窗会显示回答所用的模型和推理强度，您可以在弹窗中更改。
+- 弹窗关闭后，会在同一段文字上重新打开。
+
+与[划词提问](#划词提问)一样，弹窗需要您模型列表中的一个 API 模型。
+
+### 在笔记旁对话
+
+- 如果笔记属于某篇论文，您可以在**论文对话**和**文库对话**之间切换。独立笔记使用**文库对话**。
+- 打开的笔记会以标签的形式出现在对话中，位于论文标签旁。标签内容随您的输入更新，并随每条消息发送，因此模型读到的是笔记的最新内容。
+- 移除该标签即可不发送这条笔记。笔记打开时，您也可以从**论文对话**中移除论文的 PDF。
+- 从该笔记打开的独立对话窗口中也会显示同样的标签。
+- 在 [Agent 模式](#agent-模式beta)下，Agent 可以读取并编辑已附加的笔记。
+- 在 Agent 编辑、保存回答或撤销之前，插件会先保存打开的笔记编辑器，因此您最新输入的内容不会丢失。
+
+<figure class="rtd-doc-figure rtd-doc-figure--wide">
+  <img src="https://github.com/user-attachments/assets/01b4e547-f80b-454d-8b29-281f98885c0a" alt="Zotero 笔记在对话旁打开，笔记以标签形式附加到对话中" width="1222" height="730" loading="lazy">
+  <figcaption>打开的笔记与 PDF 标签页一样，常规对话位于它旁边。</figcaption>
+</figure>
+
 ---
 
 ## 对话历史与导出
@@ -413,7 +483,7 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
   <video class="rtd-demo" src="/images/llm-for-zotero/save_chat.mp4" poster="/images/llm-for-zotero/save_chat.jpg" width="960" height="754" muted loop playsinline preload="none" aria-label="将对话导出到 Zotero 笔记"></video>
 </figure>
 
-- 在历史记录面板中浏览过往对话。
+- 在历史记录面板中浏览过往对话。历史记录会列出所有已保存的对话（面板和独立窗口侧栏中都是如此），并分页加载。
 - 将**完整对话**以 Markdown 格式导出到 Zotero 笔记。
 - 导出内容包含选中文本、截图，以及正确渲染的 LaTeX 数学公式。
 
@@ -478,7 +548,7 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
 - **论文对话与文库对话** &mdash; 通过顶部标签页切换论文级对话和文库级对话。
 - **对话列表** &mdash; 在左侧栏可排序的**对话**列表中浏览历史对话。您可以把对话分为可折叠的 **Agent**、**Codex** 和 **Claude** 三组，每组有自己的排序方式和用于新建对话的 **+** 按钮。置顶的论文保留在最上方，每篇论文保留自己的侧边面板标签页。
 - **侧边面板** &mdash; 点击**论文对话 \| 文库对话**一行末尾的按钮打开。它最多容纳八个标签页：
-  - **侧聊**：不离开主对话即可快速提问。侧聊能看到主对话，可以使用不同模型，且不会被保存。
+  - **侧聊**：不离开主对话即可快速提问。侧聊能看到主对话，可以使用不同模型，且不会被保存。在输入框中输入 `/btw`，下一条消息会在新的侧聊中提问；点击**作为主对话继续**（Continue as main chat）可把侧聊保留为普通对话。
   - **历史**：在当前对话旁阅读之前的对话，可以引用它、添加它的论文，或将它设为主对话。
   - **其他**：这篇论文的对话生成的所有内容，例如示意图、图像、网页、代码、计划和文件。点击**前往对话**可跳到生成它的消息。
   - **任务进度**：每个问题使用的来源。详见[任务进度与来源](#任务进度与来源)。
@@ -487,6 +557,7 @@ OpenAlex 会限制不带密钥的请求，因此如果您经常搜索，免费�
   在回答中选中文本后选择 **Quote in side chat**，即可在侧聊中针对这段内容提问。
 - **功能完全一致** &mdash; 阅读器侧栏中的所有功能（截图、文件上传、Agent 模式、快捷预设、引用选择器）在独立窗口中均可正常使用。
 - **搜索** &mdash; 通过搜索浮层快速查找历史对话。
+- **记忆** &mdash; 左侧栏的**记忆**一行显示[记忆](#记忆)是否开启，点击可打开其设置。
 
 ### 在独立小窗口中打开对话
 
@@ -681,9 +752,9 @@ v3.9.4 首选项面板显示了发布时的额度规则：基本搜索消耗 1 �
 
 ## Agent 模式（Beta）
 
-<div class="rtd-warning">
-  <div class="rtd-admonition-title">注意</div>
-  Agent 模式默认禁用。请在<strong>首选项</strong> &rarr; <strong>Agent</strong> 标签页中开启 <strong>Original Agent</strong>。开启后，新对话默认使用 Agent。
+<div class="rtd-tip">
+  <div class="rtd-admonition-title">说明</div>
+  从 v3.9.22 起，Agent 模式默认开启，新对话默认使用 Agent。如需关闭，请在<strong>首选项</strong> &rarr; <strong>Agent</strong> 标签页中关闭 <strong>Original Agent</strong>，或在输入框的运行时标签中选择 <strong>Chat</strong>。
 </div>
 
 ### 运行时
@@ -722,18 +793,47 @@ v3.9.4 首选项面板显示了发布时的额度规则：基本搜索消耗 1 �
 在 Agent 模式下，模型还可以使用**工具**：用于读取、搜索或修改 Zotero 文库的小型操作。
 您用自然语言提出请求，Agent 自己决定使用哪些工具以及使用顺序。
 
-规则很简单：只读取的工具直接运行；会修改内容的工具需要您批准，并且可以撤销。
+只读取的工具总是直接运行。
+会修改内容的工具如何处理，取决于下面介绍的权限模式。
+
+### 权限模式
+
+输入框中的权限标签决定运行时在不询问您的情况下可以做多少事。
+从 v3.9.22 起，每个运行时都以各自的自动模式启动。
+在一个回合进行中更改模式会立即生效，Claude Code 也是如此。
+
+内置 Agent 有三种模式：
+
+| 模式 | Agent 的行为 |
+|---|---|
+| **Safe** | 每一次写入（包括新建笔记）都会先显示供您审阅，然后才执行。读取无需审阅。 |
+| **Auto**（默认） | 读取、普通写入和可恢复的修改会自动执行。其他操作先由模型审查，只有在意图不明确、风险过高或无法审查时才会请您确认。 |
+| **Yolo** | 不出现权限提示，也不做审查，包括有风险的操作。您要求的审阅流程和论文选择卡片仍然有效。 |
+
+Codex、Claude Code 和 Antigravity 保留各自的权限选项。
+Codex 提供 **Ask for approval**、**Approve for me** 和 **Full access**。
+Claude Code 提供 **Plan**、**Default**、**Accept edits**、**Auto approval** 和 **Bypass permissions**。
+Antigravity 请参见[权限级别](#权限级别)。
+您也可以在**设置** &rarr; **Agent** 中设置每个运行时的模式。
 
 ### Agent 的运行过程
 
 1. **您提出请求。** 例如：*“找出这个文集中使用钙成像的论文，为它们添加标签，并写一条总结笔记。”*
 2. **Agent 把请求拆成多个部分**并逐一跟踪，长请求也不会漏掉步骤。
 3. **Agent 读取资料。** 它搜索您的文库、阅读论文和笔记；只有文库无法回答时，才搜索外部来源。
-4. **Agent 提出修改。** 添加标签、编辑元数据、写笔记或运行命令都会显示为确认卡片。您批准之前，什么都不会改变。
+4. **Agent 执行或提出修改。** 在 **Auto** 模式下，添加标签、写笔记等普通且可恢复的修改会直接执行，并被记录下来以便撤销。在 **Safe** 模式下，每项修改都会显示为确认卡片，您批准之前什么都不会改变。
 5. **Agent 给出回答。** 引用句末尾带有编号标记，任务进度面板会显示每个回答使用了哪些来源。
 6. **您可以撤销。** 让 Agent 撤销，它会从最新的开始撤销已记录的修改。
 
 如果某个选择不明确，例如应该使用哪个文集，Agent 会先问您再继续。
+
+**在运行中调整方向。**
+在任何运行时中，Agent 工作时您发送的消息都会送达它，或作为下一个回合处理。
+**Stop** 还会取消正在进行的 Zotero 工具调用及其启动的命令。
+
+**运行上限。**
+内置 Agent 不再在 30 分钟后停止回合，因此较慢的模型也能完成长任务。
+失控的回合仍会在 100 次模型请求或 670 万输入 Token 后停止，提示信息会说明两者各用了多少。
 
 ### 读取论文的指定部分
 
@@ -742,6 +842,36 @@ Agent 会只读取该部分，而不是整篇论文。
 任务进度会显示它读取了哪些部分；**Full** 表示读取了全部字符。
 书籍和学位论文会生成章节地图，包含页码范围和大小，因此 Agent 只读取所需章节，也不会读取被截断的文本。
 论文摘要最多读取 250,000 个字符，引文只取自正文句子。
+
+Claude Code、Codex 和 Antigravity 以相同的方式阅读论文：
+
+- **新对话在篇幅允许时会预先拿到论文全文。** 这省去了好几轮读取，因此单篇论文的问题快得多。篇幅较小的全文读取会跳过阅读模型。
+- **长论文会先生成章节与页码地图，** 运行时据此只读取需要的部分。
+- **子代理并行阅读多篇论文，** 用于全库问题和整篇精读。您可以在模型菜单中为每个运行时设置它的思考级别：**Low**（默认）、**Medium** 或 **High**。
+- **阅读多篇论文时，** 运行轨迹会显示实时进度。
+- **读取途中可以停止。** 即使 Zotero MCP 关闭，这些运行时也能找到论文的本地 PDF 或 MinerU Markdown。
+
+### 搜索您的文库
+
+插件通过本地全文索引，按关键词在论文中查找段落。
+搜索之前，Agent 会把您的问题扩展为同义词、相关术语、缩写和译文，并逐一在索引中搜索。
+然后它阅读候选段落，判断它们是否真的在讨论您的主题。
+这样就能找到意思相同但措辞不同的文字，跨语言也同样有效。
+
+**设置** &rarr; **自定义**中的**文献库索引**（Library index）用于管理索引：
+
+| 设置项 | 作用 |
+|---|---|
+| **文献库索引** | 在本地保存文库的全文索引，使针对整个文库的问题直接从索引中作答，而无需重新读取 PDF。索引会随您的提问逐步填充，并在 Zotero 空闲时于后台补全。 |
+| **索引大小上限** | 索引的最大体积，默认 500 MB。超过后，最久未被检索的论文会从索引中移除。 |
+| **重建索引** / **清除索引** | 重建或删除本地索引。您的文库和 PDF 不受影响。 |
+
+<div class="rtd-tip">
+  <div class="rtd-admonition-title">语义搜索已在 v3.9.23 中移除</div>
+  语义搜索及其嵌入模型设置已移除，您不再需要为嵌入单独配置第二个服务商。
+  原有的嵌入设置和向量文件仍留在磁盘上，但不再使用。
+  如果搜索效果变差了，请<a href="https://github.com/yilewang/llm-for-zotero/issues">提交 Issue</a>，说明您问了什么，以及期望找到哪些论文或段落。
+</div>
 
 较长的 Agent 运行具有缓存感知能力。插件会将稳定的 Zotero 上下文和已读取证据，与不断变化的聊天记录分开保存，跟踪哪些论文和段落已经被检查，并在模型上下文填满时自动压缩旧回合。后续问题可以在证据仍然相关时复用这些来源；当缺少所需来源或覆盖层级时，Agent 会重新读取。
 
@@ -789,13 +919,16 @@ Agent 可以根据 DOI、PubMed ID、PMC ID 或 arXiv ID 读取不在您文库�
 
 Agent 可以查找、读取并附加之前的对话，每次最多三个。
 输入 `/` 并选择 **Add past conversation**，或者直接提问，例如*“把上周我问网格细胞的那次对话加进来。”*
-这在 Agent、Codex 和 Claude 模式下都可以使用。
+这在 Agent、Codex、Claude Code 和 Antigravity 对话中都可以使用，Antigravity 对话也可以被附加。
+过往对话会被完整读取，因此长对话中最早的消息也能读到。
+新会话还可以读取未提供给它的对话历史，例如在您切换运行时之后。
 
 ### Agent 保存的文件
 
 当 Agent 保存文件时，例如网页、Markdown 摘要、图片或表格，回答下方会显示预览卡片。
 您可以从卡片中在全屏视图中打开文件、在文件夹中显示它，或把它移到侧边面板。
 即使之后删除了文件，卡片也会保留，并提示文件已不存在。
+当 Agent 保存一张图并把它放进回复时，图片会直接显示在回答中，而不是以卡片形式显示在回答下方。
 
 每篇论文都有自己的保存文件夹。
 在**首选项** &rarr; **llm-for-zotero** &rarr; **Agent** &rarr; **Saved files** 中，您可以选择这些文件夹的位置。
@@ -818,7 +951,7 @@ Agent 可以查找、读取并附加之前的对话，每次最多三个。
 
 | 工具类别 | 工具 | 功能说明 |
 |---|---|---|
-| 文库与 PDF 读取 | `library_search`、`library_read`、`library_retrieve`、`paper_read`、`read_attachment`、`context_read` | 搜索条目和文集、读取元数据、阅读论文、检索论文段落、渲染 PDF 页面、查看附件和当前对话上下文 |
+| 文库与 PDF 读取 | `library_search`、`library_read`、`library_retrieve`、`paper_read`、`paper_digest`、`read_attachment`、`context_read` | 搜索条目和文集、读取元数据、阅读论文、按关键词检索论文段落、总结论文、渲染 PDF 页面、查看附件和当前对话上下文 |
 | 学术文献发现 | `literature_search`、`literature_read`、`literature_review` | 在 OpenAlex、arXiv 和 Europe PMC 中搜索论文、推荐、参考文献和引用（通过 CrossRef 和 Semantic Scholar 查询元数据），读取文库外论文的摘要和开放获取全文，并给出排序后的候选 |
 | 通用网页研究 | `web_search`、`web_read` | 通过 Tavily、AnySearch 或 DeepSeek 搜索最新公开网页、读取相关页面，并在回答中标注来源 |
 | 历史对话 | `past_chat_search`、`past_chat_read`、`past_chat_attach` | 查找之前的对话、读取它，并把它附加到当前对话 |
@@ -841,7 +974,7 @@ Agent 可以查找、读取并附加之前的对话，每次最多三个。
 
 <div class="rtd-warning">
   <div class="rtd-admonition-title">注意</div>
-  终端与文件访问工具在执行前均需确认。Agent 会展示它要执行的命令或文件操作，您必须审批后才会运行。
+  终端与文件访问工具会触及您的电脑。在 <strong>Safe</strong> 模式下，Agent 会展示每条命令或文件操作，并等待您审批。在 <strong>Auto</strong> 模式下，先由模型审查，风险较高时才会询问您。详见<a href="#权限模式">权限模式</a>。
 </div>
 
 ### 内置动作
@@ -860,15 +993,46 @@ Agent 为常见文库管理工作流提供高级动作，自动串联多个工�
 
 ### MCP 服务器
 
-插件运行内置的 **Model Context Protocol (MCP)** 服务器，允许外部 AI Agent 和工具以编程方式与您的 Zotero 文库交互。
+插件运行一个本地 **Model Context Protocol (MCP)** 服务器，称为 **Zotero MCP**。
+它让 AI Agent 读取您的文库，并在您允许时修改它。
+Zotero 会检查每一处修改、保留恢复数据并验证结果。
+相关设置位于**设置** &rarr; **Agent** &rarr; **Zotero MCP**。
 
 - **端点**：`http://localhost:23119/llm-for-zotero/mcp`
-- **协议**：JSON-RPC 2.0（MCP v2024-11-05）
-- **方法**：`initialize`、`tools/list`、`tools/call`
+- **协议**：JSON-RPC 2.0（MCP `2025-06-18`，以及较早的 `2025-03-26` 和 `2024-11-05`）
+- **访问**：每个请求都需要访问 Token，以 Bearer Token 方式发送
 
-这意味着您可以将任何兼容 MCP 的 AI Agent（如 Claude Desktop、Cursor、自定义 Agent）连接到您的 Zotero 文库，使用上述所有工具。
+#### 内置运行时
 
-Codex、Claude Code 和 Antigravity 也通过同一个服务器访问您的文库。
+Codex、Claude Code 和 Antigravity 通过这个服务器访问您的文库。
+请保持 **Enable Zotero MCP tools for native Codex, Claude Code, and Antigravity turns** 开启，它们才能使用 Zotero 工具。
+对于 Codex，点击 **Install/update Zotero MCP config** 会把服务器条目写入您的 Codex 配置。
+Claude Code 和 Antigravity 在每个回合自动获得连接，无需任何配置。
+
+#### 其他 AI 应用
+
+从 v3.9.23 起，其他 AI 应用也可以连接您的文库，例如 Cursor、终端中的 Claude Code 或 AnythingLLM。
+
+1. 打开**设置** &rarr; **Agent** &rarr; **Zotero MCP**，展开**其他 AI 应用**（Other AI apps）。
+2. 选择**设置格式**：**JSON (mcpServers)** 或 **dsh (YAML)**。
+3. 点击**复制设置**（Copy settings），把它粘贴到该应用的 MCP 配置中。
+
+**其他应用可以做什么**决定已连接的应用能使用哪些工具：
+
+| 开关 | 默认 | 允许的操作 |
+|---|---|---|
+| **搜索和阅读你的文献库** | 始终开启 | 搜索条目、阅读 PDF 和附件、格式化引用 |
+| **检索库外文献** | 开启 | 查找不在您文库中的论文 |
+| **修改你的文献库和文件** | 关闭 | 编辑条目、写笔记、导入、加标签、移动、删除、运行命令和脚本 |
+| **Agent 附加工具** | 关闭 | 规划、技能、论文摘要和打开阅读器标签页；大多数应用不需要这些 |
+
+<div class="rtd-warning">
+  <div class="rtd-admonition-title">注意</div>
+  任何持有访问 Token 的人都能使用您允许的工具。开启<strong>修改你的文献库和文件</strong>后，修改前唯一的确认来自该应用自己的审批提示；Zotero 会为每次修改保留撤销数据。<strong>重新生成 Token…</strong>会断开所有仍在使用旧 Token 的外部应用，内置运行时会在下一轮自动使用新 Token。
+</div>
+
+#### 运行时如何连接
+
 每一轮对话都会附带一个指明所属对话的范围令牌，因此工具调用总是作用于正确的文库和论文。
 三个运行时的区别在于它们连接服务器、向模型展示工具的方式。
 [One library, three agents](/posts/12_01_2026_llm_for_zotero_runtimes_mcp)（英文）详细解释了这些区别。
@@ -908,15 +1072,57 @@ Agent 可以串联多个工具完成复杂任务——例如查找论文、读�
 
 ### 安全与审批
 
-所有写入操作均通过**人机协作确认**流程：
+Agent 询问您的频率取决于[权限模式](#权限模式)。
+在 **Safe** 模式下，所有写入操作均通过**人机协作确认**流程：
 
 - Agent 提出一批变更建议（如添加标签、编辑元数据）。
 - 您在审批表单中查看拟定变更。
 - 您可以在任何变更生效前选择**批准**、**拒绝**或**修改**。
-- 如有问题，请让 Agent 撤销；`undo` 工具会从最新开始撤销已记录的写入操作。
 - 终端命令和文件操作同样需要明确审批后才会执行。
+
+在默认的 **Auto** 模式下，普通且可恢复的修改无需卡片直接执行，其余操作由模型审查，意图不明确或风险较高时 Agent 会询问您。
+
+在所有模式下：
+
+- 如有问题，请让 Agent 撤销；`undo` 工具会从最新开始撤销已记录的写入操作。
 - 超过 50 个条目的编辑会边做边保存进度。如果中途停止，Agent 会继续执行，不会重复已完成的条目。
 - 整个合并操作只需一张审批卡片。
+
+---
+
+## 记忆
+
+从 v3.9.23 起，所有运行时共享同一份记忆：内置 Agent、Codex、Claude Code 和 Antigravity。
+记忆是三个 Markdown 文件，Agent 在每次对话开始时读取它们。
+您和 Agent 都可以编辑这些文件。
+
+打开**设置** &rarr; **自定义**中的**记忆**（Memory）卡片。
+每个文件对应一个标签页：
+
+| 标签页 | 内容 |
+|---|---|
+| **用户**（User） | 您是谁：您的研究领域、项目和偏好。 |
+| **文献库 Wiki**（Library wiki） | 关于您 Zotero 文库的简介，由 Agent 根据您的文集、标签和标题起草。 |
+| **AGENTS.md** | 您希望 Agent 如何工作，例如语言、引用格式和回答篇幅。 |
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/556b4ac2-5ba2-4019-9f0e-f51f6336ec22" alt="自定义设置中的记忆卡片，包含用户、文献库 Wiki 和 AGENTS.md 标签页" width="627" height="675" loading="lazy">
+  <figcaption><strong>记忆</strong>卡片保存每个运行时在对话开始时读取的内容。</figcaption>
+</figure>
+
+- **原有的 Custom System Prompt 会自动移入 AGENTS.md。** 您无需手动复制。
+- **您可以自己编辑文件，** 也可以在对话中告诉 Agent 关于您本人或您的偏好，让它更新文件。
+- **审阅 Agent 的修改。** 当 Agent 编辑记忆文件时，它的回复下方会显示**记忆已更新**（Memory updated），您可以在那里查看并撤销修改。卡片的**历史记录**保留了较早的版本，可以恢复。
+- **文库简介有两种视图：** 按研究方向显示，或显示为研究方向与 Zotero 文集对应关系的关系图。它会随文库变化而刷新；点击**刷新**会用聊天面板中加载的模型重新生成。
+- **关闭记忆：** 使用卡片上的开关。关闭后，Agent 不再读取或更新**用户**和**文献库 Wiki**；**AGENTS.md** 始终生效。
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/0279cbd7-1201-4862-b46c-80a285aea89e" alt="文献库 Wiki 标签页以关系图显示研究方向与 Zotero 文集的对应关系" width="561" height="473" loading="lazy">
+  <figcaption>以研究方向和文集关系图显示的文库简介。</figcaption>
+</figure>
+
+独立窗口侧栏中的**记忆**一行显示记忆是否开启，点击可打开这些设置。
+记忆文件保存在您的电脑上，其内容会作为每次对话的一部分发送给您的模型。
 
 ---
 
@@ -954,11 +1160,19 @@ Skills（技能）是可自定义的引导文件，用于调整 Agent 处理不�
 
 1. 每个回合开始时，Agent 只看到每个技能的名称和描述。
 2. 如果 Agent 判断任务需要某个技能，它会调用 `load_skill` 读取完整指令。插件不会自动预先选择技能。
-3. 如果您从 `/` 菜单中选择技能，插件会直接应用它。
+3. 如果您从 `/` 菜单中选择技能，插件会把它应用到这条消息。这在每个运行时都有效，包括那些只有在您选择时才运行的技能。
 4. 技能只在其文件允许的场景中生效，例如单篇论文或整个文库。
 5. 已批准的计划会保留批准时的技能版本。
 
 由于 Agent 根据描述选择技能，自定义技能中最重要的是写出清晰、准确的描述。
+
+从 v3.9.23 起，插件的技能会显示在内置 Agent、Codex、Claude Code 和 Antigravity 输入框的 `/` 菜单中。
+Antigravity 还会加载您自己的 `agy` 技能（来自 `~/.gemini/config/skills` 和您的 `skills.json`），与 Claude Code 和 Codex 加载各自技能的方式相同。
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/0ee55b73-babf-4ac5-98d4-1dbc906bb738" alt="输入框中的斜杠菜单列出插件的技能" width="321" height="803" loading="lazy">
+  <figcaption>输入 <code>/</code> 为单条消息选择技能。</figcaption>
+</figure>
 
 ### 创建自定义技能
 
@@ -1126,13 +1340,20 @@ codex login
 | 设置项 | 推荐值 |
 |---|---|
 | Codex | `On` |
-| 模型 | 例如 `gpt-5.4` |
+| 模型 | Codex 自己的默认模型，或您选择的模型 |
 | 推理等级 | `auto`、`low`、`medium`、`high` 或 `xhigh` |
 
 点击**测试连接**，验证 Zotero 能否启动 `codex app-server`。
 然后点击输入框中的 **Agent** / **Chat** 标签并选择 **Codex**。
 
-Codex 在写入文库前会先征求您的同意，它的步骤会显示在任务进度中。
+Codex 的步骤会显示在任务进度中。
+它的权限标签提供 **Ask for approval**、**Approve for me** 和 **Full access**。
+在 Codex 的自动审查可用时，新对话以 **Approve for me** 启动，否则以 **Ask for approval** 启动。
+
+- **默认模型。** 从 v3.9.22 起，Codex 运行它自己的默认模型，而不是固定的 `gpt-5.4`。这修复了使用 ChatGPT 账号的 Codex 回合失败的问题。
+- **快速模式。** 在推理等级菜单的**速度**（Speed）下开启**快速**（Fast），输出更快，按额外用量计费。开启时会显示闪电图标。
+- **清晰的错误信息。** Codex 回合失败时，会显示 Codex 给出的原因。
+- **升级。** 升级 Codex CLI 后，插件会重启它并使用新版本。
 
 **Codex 主目录。**
 Codex 默认把会话和设置保存在 `~/.codex`，与 Codex 桌面应用共用。
@@ -1152,7 +1373,7 @@ Codex 默认把会话和设置保存在 `~/.codex`，与 Codex 桌面应用共�
 - 从 `~/.codex/auth.json`（或 `$CODEX_HOME/auth.json`）读取本地凭据。
 - 遇到 401 响应时自动尝试刷新 Token。
 - 支持本地 PDF 内容定位和截图/图像输入。
-- Legacy 直连模式暂不支持嵌入向量和 `/files` 上传流程。
+- Legacy 直连模式暂不支持 `/files` 上传流程。
 
 ---
 
@@ -1191,11 +1412,17 @@ claude
 |---|---|
 | **Claude Code** | `On` |
 | **Config source** | `default - user + project + local` |
-| **Permission mode** | `safe` |
+| **Permission mode** | `Auto approval`（默认） |
 | **Default model** | `sonnet` |
 | **Default reasoning** | `auto` |
 
 然后点击输入框中的 **Agent** / **Chat** 标签并选择 **Claude Code**。
+
+- **权限模式。** 权限标签提供 **Plan**、**Default**、**Accept edits**、**Auto approval** 和 **Bypass permissions**。在回合进行中更改会立即生效。
+- **快速模式。** 在支持的模型上，可从推理等级菜单开启**快速**（Fast）。开启时会显示闪电图标；如果 Claude Code 没有使用您要求的快速模式，面板会提示您。
+- **技能。** 插件的技能会显示在 `/` 菜单中，并且 Claude Code 从对话一开始就已准备好技能、文库搜索和阅读工具。
+- **指令与引文。** Claude Code 会遵循您在[记忆](#记忆)中的长期指令，并能把引用的段落链接回论文。
+- **升级。** 升级 Claude Code 后，插件会重启它并使用新版本。
 
 <figure class="rtd-doc-figure rtd-doc-figure--wide">
   <img src="/images/llm-for-zotero/agent/claude-settings.png" alt="Claude Code 设置显示桥接服务状态以及 Restart 和 Open log 按钮" width="1600" height="1331" loading="lazy">
@@ -1290,11 +1517,12 @@ Antigravity 对话与其他对话显示在同一个历史列表中。
 
 ### 它能做什么
 
-- 阅读论文，搜索和阅读您的文库，搜索和阅读学术文献。
-- 读取附件、撰写笔记、引用条目，并撤销自己的修改。
-- 接受截图、图片和附加文件作为输入。
-- 它自己的斜杠命令会显示在 `/` 菜单中。
-- 对话可以从上次停下的地方继续。
+- 使用与 Codex 和 Claude Code 相同的 Zotero 工具：阅读论文、搜索和阅读您的文库、搜索学术文献、撰写笔记、打标签、编辑元数据、导入和撤销。
+- 用 `paper_digest` 总结论文，并用对话自己的模型阅读论文。
+- 接受截图、图片和附加文件作为输入，并能看到它读取的图像裁剪和页面图像。
+- 它自己的斜杠命令、您自己的 `agy` 技能以及插件的技能都会显示在 `/` 菜单中。
+- 可以把之前的对话（包括 Antigravity 对话）作为过往对话附加。
+- 对话可以从上次停下的地方继续，切换到**论文对话**再切回来之后也是如此。
 
 ### 1. 安装并登录 Antigravity CLI
 
@@ -1320,7 +1548,7 @@ agy
 | 设置项 | 作用 |
 |---|---|
 | **Model** | Antigravity 使用的模型。列表读取自您安装的 `agy`；点击 **Refresh** 可重新加载。**Default** 表示使用 Antigravity 自己的选择。 |
-| **Thinking** | 模型回答前的思考程度。可选项取决于模型。 |
+| **Thinking** | 模型回答前的思考程度。可选项取决于模型。对话默认从 **Medium** 开始，因此常规的论文问题花在思考上的时间更少；更难的任务请选择 **High**，选择 **Default** 则使用 `agy` 自己的级别。 |
 | **Permission level** | Antigravity 在行动前何时征求同意。它与对话中的权限标签是同一个设置。 |
 | **Advanced** &rarr; **Antigravity CLI path** | 可选。如果 Zotero 找不到 `agy`，在此填写它的完整路径。 |
 
@@ -1331,12 +1559,13 @@ agy
 | 级别 | Antigravity 的行为 |
 |---|---|
 | **Default** | 编辑、命令和 Zotero 写入前都会询问。Zotero 读取无需询问。 |
-| **Accept edits** | 编辑文件无需询问，执行命令和删除前会询问。 |
-| **Auto** | 大多数工具无需询问，只在删除前询问。 |
+| **Accept edits** | 编辑文件无需询问，执行命令、删除和 Zotero 写入前会询问。 |
+| **Auto**（默认） | 大多数工具无需询问，只在删除前询问。 |
 | **Plan** | 先做计划，修改任何内容前都会询问。 |
 | **Full access** | 所有工具都无需询问，包括命令和文件修改，权限等同于您的电脑账户。开启前 Zotero 会请您确认。 |
 
 Zotero 笔记写入遵循权限标签：在 **Auto** 或 **Accept edits** 下无需审阅卡片直接执行；在其他级别下需要您逐一批准。
+会触及您电脑的 Zotero 工具（运行命令、文件访问、Zotero 脚本），在 **Full access** 以外的所有级别下都会先询问再执行。
 
 ### 插件如何适配 Antigravity
 
@@ -1344,12 +1573,17 @@ Antigravity 在几个方面与其他运行时不同。
 为了让它稳定可靠，插件对它做了专门处理。
 下面用通俗的话逐条说明。
 
-- **更少的 Zotero 工具。**
-  Antigravity CLI 只允许模型使用一定大小预算内的工具（每个会话约 42 KB 的工具描述），超出的工具无法调用。
-  插件的完整工具集大约是这个大小的三倍，如果全部提供，被挤掉的恰恰会是论文阅读、文库搜索等最重要的工具。
-  因此插件为 Antigravity 精选了一组核心工具：`paper_read`、`library_retrieve`、`library_search`、`library_read`、`read_attachment`、`literature_search`、`literature_read`、`note_write`、`library_cite` 和 `undo`。
-  它们涵盖阅读、在文库内外查找论文、撰写笔记和撤销。
-  打标签、编辑元数据、导入等其他文库操作，请使用拥有完整工具集的内置 [Agent](#agent-模式beta)。
+- **由插件管理的配置档案。**
+  Antigravity CLI 只允许模型使用一定大小预算内的工具。
+  您自己的 Antigravity 插件和技能过去会占用这个预算，导致读取整篇论文等 Zotero 工具被悄悄丢弃。
+  从 v3.9.21 起，插件用自己的配置启动 Antigravity，因此它能看到与 Codex 和 Claude Code 相同的 Zotero 工具。
+  您自己的 Antigravity 插件、规则和设置在 Zotero 内不生效，登录状态不受影响。
+  您自己的 `agy` 技能仍会被加载。
+- **长结果会被完整读取。**
+  Antigravity 只向模型展示长工具结果的开头和结尾。
+  插件会要求它在回答前读取保存下来的完整结果，因此长论文的总结也会覆盖中间部分。
+- **长期指令每个对话只发送一次。**
+  Antigravity 在每个对话中只接收一次长期指令，只有指令变化时才会再次接收，这样消耗的 Token 更少。
 - **读取时更少的权限提示。**
   读取 Zotero 数据文件夹中的文件，以及您附加到对话中的文件，不会征求同意。
   这些文件是您已经交给 Zotero 或对话的，逐个询问只会拖慢您。
@@ -1368,7 +1602,8 @@ Antigravity 在几个方面与其他运行时不同。
 |---|---|
 | **The Antigravity CLI (agy) was not found** | 安装 `agy`，并确认在终端中可以运行 `agy`。插件会在 `~/.local/bin`、`/opt/homebrew/bin`、`/usr/local/bin` 和 `/usr/bin`（Windows 上为 `%LOCALAPPDATA%\Programs\agy`）中查找。如果它在其他位置，请把完整路径填入 **Advanced** &rarr; **Antigravity CLI path**。 |
 | `agy` 可以启动，但回复失败 | Antigravity 可能尚未登录。在终端中运行 `agy` 并登录，然后再次点击 **测试连接**。 |
-| Antigravity 不使用 Zotero 工具 | 确认 Agent 设置中的 **Enable Zotero MCP tools for native Codex, Claude Code, and Antigravity turns** 已开启。 |
+| Antigravity 不使用 Zotero 工具 | 确认 **Agent** &rarr; **Zotero MCP** 中的 **Enable Zotero MCP tools for native Codex, Claude Code, and Antigravity turns** 已开启。 |
+| v3.9.21 之前的 Antigravity 对话不记得之前的回合 | 该对话的消息仍保存在 Zotero 中，但 Antigravity 会在插件自己的配置档案上为它开启新会话。 |
 
 ---
 
@@ -1455,7 +1690,8 @@ MinerU 可通过内置 API 在没有密钥的情况下启动，但强烈建议�
 
 解析成功后，插件会在 Zotero 数据目录下的 `llm-for-zotero-mineru/<attachmentId>/` 写入缓存。核心文件包括 `full.md`、`manifest.json`、`content_list.json`、提取出的图像等资源，以及记录来源的 `_llm_source.json`。`manifest.json` 是为 AI 访问设计的：它把章节标题映射到字符范围、页码提示和章节级图表，让 Agent 可以按问题读取 `full.md` 中相关片段，而不是每次都加载整篇论文。
 
-写入 MinerU 缓存后，插件会清理该 PDF 旧的内存文本缓存和嵌入缓存。下一次提问会使用 MinerU 质量的文本块，并基于更好的解析文本重新生成检索数据。
+写入 MinerU 缓存后，插件会清理该 PDF 旧的内存文本缓存。下一次提问会使用解析质量更好的文本。
+当某个回合指明了一篇论文时，论文阅读会保留该论文的 MinerU Markdown。
 
 高级解析过滤器可以在自动解析或批量解析前跳过文件：
 
@@ -1488,6 +1724,9 @@ MinerU 可通过内置 API 在没有密钥的情况下启动，但强烈建议�
 - **无需配置。** 裁剪由插件按平台下载并管理的小型提取运行时生成，您无需自行安装 Python 或任何其他工具。
 - **只提取图像，不含表格。** 表格会从 MinerU 解析中以结构化 Markdown 文本读取，因此图像提取会刻意跳过表格。
 - **需要 MinerU 缓存。** 图像提取需先由 MinerU 解析该论文。若无缓存，Agent 会回退到仅使用图注和上下文文本，并明确告知无法提取图像。
+- **图像直接出现在回答中。** 从 v3.9.22 起，回答可以把论文图像直接插入正文。
+- **每个运行时都能看到图像。** Claude Code、Codex 和 Antigravity 能看到它们读取的图像裁剪和页面图像，而不只是文字。
+- **裁剪更干净。** 裁剪图包含完整的图像，不带页眉或正文。检测能找到位于图像旁边的图注、没有标点的图注以及画在边框内的图像，并会在分栏间隙处停止。Windows 上的裁剪也已正确。
 
 <div class="rtd-tip">
   <div class="rtd-admonition-title">提示</div>
@@ -1507,7 +1746,9 @@ MinerU 可通过内置 API 在没有密钥的情况下启动，但强烈建议�
 - 在 Antigravity 模式下，请求会通过您本地安装的 `agy` 发送到 Google。
 - 使用通用网页搜索时，搜索词和 Agent 读取的网址会发送到您选择的服务商：Tavily、AnySearch 或 DeepSeek。
 - 学术文献搜索会将搜索词和论文标识符发送到 OpenAlex、arXiv、Europe PMC、Crossref 和 Semantic Scholar。
-- 对话历史、缓存的论文上下文、使用统计和 Agent 保存的文件由插件存储在本地。
+- 对话历史、缓存的论文上下文、文献库索引、使用统计和 Agent 保存的文件由插件存储在本地。
+- [记忆](#记忆)文件存储在本地，其内容会作为每次对话的一部分发送给您的模型。
+- 您通过 [Zotero MCP](#mcp-服务器) 连接的其他 AI 应用，会在您允许的工具范围内收到它们请求的文库内容。
 - Agent 模式的写入操作会尽可能通过可审阅动作和会话内撤销机制处理。
 
 ---
@@ -1524,6 +1765,8 @@ MinerU 可通过内置 API 在没有密钥的情况下启动，但强烈建议�
 | **Claude Code 模式卡住** | 查看 Claude Code 设置中的 **Bridge** 状态行，点击 **Open log**，然后点击 **Restart bridge**。详见 Claude Code 配置中的“如果无法使用”。 |
 | **网页搜索不可用** | 在**首选项** &rarr; **Agent** &rarr; **Web search** 中测试所选服务商。网页搜索只在 Agent 对话中可用，WebChat、Codex 和 Claude Code 中不可用。 |
 | **MinerU 解析失败** | 云端模式下添加个人 MinerU API 密钥；本地模式下确认 `mineru-api` 服务能在 `/health` 响应，然后重新尝试**测试连接**。 |
+| **其他 AI 应用无法连接 Zotero** | 保持 Zotero 打开，然后在 **Agent** &rarr; **Zotero MCP** &rarr; **其他 AI 应用**中重新复制设置。重新生成 Token 后，仍使用旧 Token 的应用会断开连接。 |
+| **文库搜索找不到以前能找到的论文** | 语义搜索已在 v3.9.23 中移除。请确认**自定义**中的**文献库索引**已开启，并[提交 Issue](https://github.com/yilewang/llm-for-zotero/issues) 说明您问了什么以及期望找到什么。 |
 
 如果遇到 Bug 或难以判断的问题，请在 GitHub 上 [提交 Issue](https://github.com/yilewang/llm-for-zotero/issues)。
 
@@ -1542,7 +1785,22 @@ MinerU 可通过内置 API 在没有密钥的情况下启动，但强烈建议�
 - [x] 自定义技能
 - [x] 本地 MinerU 支持
 - [x] 跨设备同步（MinerU 缓存）
-- [ ] Agent 记忆系统
+- [x] Agent 记忆系统
+- [ ] 多设备对话历史同步
+
+---
+
+## 社区插件
+
+- [Canvas Chat](https://github.com/ForsakenDelusion/zotero-canvas-chat)（作者 [@ForsakenDelusion](https://github.com/ForsakenDelusion)）提供可视化的阅读画布，您可以从论文对话或 PDF 摘录中分出分支，并把选中的路径保存为 Zotero 笔记。
+  它复用 LLM-for-Zotero 的对话控件和当前对话的模型。
+  LLM-for-Zotero 的更新可能影响其兼容性。
+- [Paper Translate for Zotero](https://github.com/Woif-sha/paper-translate-for-zotero)（作者 [@Woif-sha](https://github.com/Woif-sha)）在 Zotero 阅读器中把选中的文字翻译成中文。
+  它读取 LLM-for-Zotero 生成的 MinerU Markdown 作为论文上下文，也可以在论文未解析时翻译选中或粘贴的文字。
+  它可以使用与 LLM-for-Zotero 相同的本地 Codex CLI 登录，也可以使用 API 密钥。
+
+这些第三方插件由各自的作者维护。
+如果您开发了与 LLM-for-Zotero 配合使用的插件，欢迎[提交 Issue](https://github.com/yilewang/llm-for-zotero/issues) 或 PR，将它列在这里。
 
 ---
 

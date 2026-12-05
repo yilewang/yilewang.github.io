@@ -85,6 +85,18 @@ lang_alt: /llm-for-zotero/manual/zh/
     <strong>Codex & Claude Code</strong>
     <p>Use Codex through the local app-server runtime, or run experimental Claude Code conversations. The plugin starts the Claude Code bridge for you.</p>
   </a>
+  <a class="rtd-feature-card" href="#memory">
+    <strong>Memory</strong>
+    <p>Every runtime reads the same notes about you, your instructions, and your library at the start of each chat.</p>
+  </a>
+  <a class="rtd-feature-card" href="#writing-in-notes">
+    <strong>Writing in Notes</strong>
+    <p>Select text in a Zotero note to rewrite, expand, or proofread it, and review the change as a word diff.</p>
+  </a>
+  <a class="rtd-feature-card" href="#mcp-server">
+    <strong>Zotero MCP</strong>
+    <p>Connect Cursor and other AI apps to your library through the plugin's local MCP server.</p>
+  </a>
 </div>
 
 ---
@@ -252,14 +264,20 @@ The plugin supports multiple conversation contexts:
 |---|---|
 | **Paper chat** | Chat about a specific open PDF. Context is drawn from that paper. |
 | **Library chat** | Library-wide chat, not tied to any specific paper. |
-| **Note chat** | Chat while editing a Zotero note, with note content as context. |
+
+An open Zotero note works like a PDF tab: the regular chat sits beside it and carries the note as context.
+See [Writing in Notes](#writing-in-notes).
+The separate **Note chat** was removed in v3.9.23, and your old note chats moved to the matching paper or library history.
 
 ### Interface Controls
 
 - **Runtime menu** — the **Agent** / **Chat** chip in the message box picks plain chat, the built-in Agent, or an added runtime such as Codex, Claude Code, or Antigravity. See [Agent Mode](#agent-mode-beta).
 - **Model selector** — switch between configured models mid-conversation.
-- **Reasoning selector** — choose the reasoning level for the current request.
-- **Font scaling** — adjust sidebar font size from 80% to 180%.
+- **Reasoning selector** — choose the reasoning level for the current request. When there is no room for the model name or the level, icons replace the text; a collapsed level shows a gauge.
+- **Fast speed** — on Codex and Claude Code, turn on **Fast** from the effort menu for faster output, billed as extra usage. A bolt shows while it is on. See [Codex Setup](#codex-setup-chatgpt-plus-subscribers) and [Claude Code Setup](#claude-code-setup-experimental).
+- **Text size** — the **Text size** button sits beside Send in every message box. `Cmd/Ctrl` + `=`, `-`, and `0` also work while a panel is focused.
+- **Message text** — the message box's **More** menu has a folded **Advanced** section under **Text size**. It offers the **Compact**, **Default**, and **Airy** spacing presets, line, paragraph and word spacing, the message font, and **Reset all**. Changes there and in **Settings** stay in step.
+- **More button** — it appears beside Send when you hover over it.
 - **Auto-scroll** — automatically scrolls to the latest message.
 - **Token usage** — real-time display of input, output, and reasoning tokens consumed.
 - **Edit a sent prompt** — click **Edit**, next to **Copy** under your prompt. Clicking the prompt itself lets you select and copy its text.
@@ -323,7 +341,7 @@ A card opens next to the selection, in place of Zotero's selection popup.
 
 - Drag the card by its blank margins to move it, and drag any corner to resize it.
 - Set the text size from the **More** menu, or with `Cmd/Ctrl` + `=`, `-`, and `0`.
-- Press `Escape` anywhere in the reader to close the card.
+- Press `Escape` anywhere in the reader to close the card, or use the close button that shows in the card's corner when you hover over it.
 
 ### Keeping an Answer
 
@@ -334,6 +352,7 @@ A card opens next to the selection, in place of Zotero's selection popup.
 
 Inline Ask runs on an API model from your model list.
 When the chat uses Claude Code or Antigravity, the card still uses an API model.
+The paper's text travels inside the conversation itself, so it reaches every provider and relay.
 
 ---
 
@@ -380,6 +399,57 @@ Save any answer or selected text directly to your **Zotero notes** with one clic
   <video class="rtd-demo" src="/images/llm-for-zotero/save_notes.mp4" poster="/images/llm-for-zotero/save_notes.jpg" width="960" height="754" muted loop playsinline preload="none" aria-label="Model answers saved to Zotero notes"></video>
 </figure>
 
+A saved answer includes the prompt you asked by default.
+To save only the answer, turn off **Include your prompt when saving a response as a note** in **Settings** &rarr; **Customization**.
+The answer then gives the note its title.
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/d9045534-428d-45eb-86fa-e3f8cb768cbe" alt="Customization settings with the option to include your prompt when saving a response as a note" width="595" height="379" loading="lazy">
+</figure>
+
+---
+
+## Writing in Notes
+
+Since v3.9.21, a Zotero note is a place to write with AI.
+You can edit a selection right inside the note, and the chat beside the note reads the note as it is now.
+
+<figure class="rtd-doc-figure rtd-doc-figure--wide">
+  <img src="https://github.com/user-attachments/assets/6fbcc3ac-10fb-423d-ab22-826d364f32a4" alt="The inline writing popup over a selection in a Zotero note, showing a word diff of the rewrite" width="828" height="379" loading="lazy">
+  <figcaption>Select text in a note to rewrite it, then review the change as a word diff.</figcaption>
+</figure>
+
+### Inline Writing Popup
+
+Select text in a note to open a small writing popup.
+It works in the library's note pane and in a note opened in its own tab.
+
+- Click **Rewrite**, **Expand**, or **Proofread**, or type your own instruction. You can edit these shortcuts.
+- The answer shows as a red and green word diff of your selection.
+- **Replace** changes exactly the words you selected, even when the same words appear elsewhere in the note.
+- **Insert below** adds the answer under your selection.
+- `Cmd/Ctrl` + `Z` undoes either one.
+- Rewriting bulleted or numbered items keeps them in the same list, with the same nesting and numbering.
+- **Ask in sidebar** puts your selection into the chat beside the note for your next message.
+- The popup shows the model and reasoning effort it answers with, and you can change them there.
+- If you close the popup, it reopens on the same text.
+
+The popup needs an API model from your model list, as [Inline Ask](#inline-ask) does.
+
+### Chatting Beside a Note
+
+- If the note belongs to a paper, you can switch between **Paper chat** and **Library chat**. A standalone note uses **Library chat**.
+- The open note appears as a chip in the chat, next to the paper's chip. The chip follows what you type and goes with every message, so the model reads the note as it is now.
+- Remove the chip to leave that note out. You can also remove the paper's PDF from **Paper chat** while its note is open.
+- The same chip shows in a separate chat window opened from that note.
+- In [Agent Mode](#agent-mode-beta), the agent can read and edit the attached note.
+- The plugin saves the open note editor before an agent edit, a saved answer, or an undo, so your latest typing is not lost.
+
+<figure class="rtd-doc-figure rtd-doc-figure--wide">
+  <img src="https://github.com/user-attachments/assets/01b4e547-f80b-454d-8b29-281f98885c0a" alt="A Zotero note open beside the chat, with the note attached to the chat as a chip" width="1222" height="730" loading="lazy">
+  <figcaption>An open note works like a PDF tab, with the regular chat beside it.</figcaption>
+</figure>
+
 ---
 
 ## Conversation History & Export
@@ -390,7 +460,7 @@ Conversations are **automatically saved** locally and associated with the paper 
   <video class="rtd-demo" src="/images/llm-for-zotero/save_chat.mp4" poster="/images/llm-for-zotero/save_chat.jpg" width="960" height="754" muted loop playsinline preload="none" aria-label="Conversation export to Zotero notes"></video>
 </figure>
 
-- Browse past conversations from the history panel.
+- Browse past conversations from the history panel. History lists every saved chat, in the panel and in the standalone window's sidebar, and loads one page at a time.
 - **Export entire conversations** to Zotero notes in Markdown format.
 - Exported notes include selected text, screenshots, and properly rendered LaTeX equations.
 
@@ -453,7 +523,7 @@ Open the LLM Assistant in its own dedicated window, separate from the Zotero rea
 - **Paper chat & Library chat** &mdash; Switch between paper-specific and library-wide conversations using the tabs at the top.
 - **Conversations** &mdash; Browse past chats in the sortable **Conversations** list in the left sidebar. You can group them into foldable **Agent**, **Codex**, and **Claude** sections, each with its own sort order and a **+** button for a new chat. Pinned papers stay at the top, and each one keeps its own side panel tabs.
 - **Side panel** &mdash; Open it with the button at the end of the **Paper chat \| Library chat** row. It holds up to eight tabs:
-  - **Side chat:** ask a quick question without leaving the main chat. It sees the main chat, can use a different model, and is not saved.
+  - **Side chat:** ask a quick question without leaving the main chat. It sees the main chat, can use a different model, and is not saved. Type `/btw` in the message box to ask your next message in a new side chat, and use **Continue as main chat** to keep a side chat as a normal chat.
   - **History:** read an earlier chat next to the current one, quote it, add its paper, or make it the main chat.
   - **Miscellaneous:** everything the chats of this paper made, such as diagrams, figures, web pages, code, plans, and files. **Go to chat** jumps to the message that made it.
   - **Task progress:** the sources for each question. See [Task Progress and Sources](#task-progress-and-sources).
@@ -462,6 +532,7 @@ Open the LLM Assistant in its own dedicated window, separate from the Zotero rea
   Select text in an answer and pick **Quote in side chat** to ask about it in a side chat.
 - **Full feature parity** &mdash; Everything available in the reader sidebar &mdash; screenshots, file uploads, agent mode, quick-action presets, reference picker &mdash; works identically in the standalone window.
 - **Search** &mdash; Search through your conversation history using the search overlay.
+- **Memory** &mdash; A **Memory** row in the left sidebar shows whether [Memory](#memory) is on and opens its settings.
 
 ### Open a Chat in Its Own Window
 
@@ -656,9 +727,9 @@ Use the source marks to open important pages and verify high-stakes claims again
 
 ## Agent Mode (Beta)
 
-<div class="rtd-warning">
-  <div class="rtd-admonition-title">Important</div>
-  Agent Mode is disabled by default. Turn on <strong>Original Agent</strong> in <strong>Preferences</strong> &rarr; <strong>Agent</strong> tab. While it is on, new chats use the Agent.
+<div class="rtd-tip">
+  <div class="rtd-admonition-title">Note</div>
+  Since v3.9.22, Agent Mode is on by default, and new chats use the Agent. To turn it off, switch off <strong>Original Agent</strong> in <strong>Preferences</strong> &rarr; <strong>Agent</strong> tab, or pick <strong>Chat</strong> from the runtime chip in the message box.
 </div>
 
 ### Runtimes
@@ -697,18 +768,47 @@ In a normal chat, the model answers from the context you give it.
 In Agent Mode, the model can also use **tools**: small actions that read, search, or change your Zotero library.
 You ask in plain words, and the Agent decides which tools to use and in which order.
 
-The rule is simple: tools that only read run directly; tools that change something wait for your approval and can be undone.
+Tools that only read always run directly.
+What happens to tools that change something depends on the permission mode, described next.
+
+### Permission Modes
+
+The permission chip in the message box sets how much a runtime may do without asking.
+Since v3.9.22, every runtime starts in its automatic mode.
+A change you make during a turn takes effect right away, including in Claude Code.
+
+The built-in Agent has three modes:
+
+| Mode | What the Agent does |
+|---|---|
+| **Safe** | Shows every write for review before it runs, including a new note. Reads run without review. |
+| **Auto** (default) | Runs reads, ordinary writes, and recoverable changes on its own. A model reviews other actions, and the Agent asks you only when your intent is unclear, the risk is high, or the review is unavailable. |
+| **Yolo** | Acts without permission prompts or review, including risky actions. Review workflows you ask for and the paper selection card still apply. |
+
+Codex, Claude Code, and Antigravity keep their own permission choices.
+Codex offers **Ask for approval**, **Approve for me**, and **Full access**.
+Claude Code offers **Plan**, **Default**, **Accept edits**, **Auto approval**, and **Bypass permissions**.
+For Antigravity, see [Permission Levels](#permission-levels).
+You can also set each runtime's mode in **Settings** &rarr; **Agent**.
 
 ### How an Agent Run Works
 
 1. **You ask.** For example: *"Find the papers in this collection that use calcium imaging, tag them, and write a summary note."*
 2. **The Agent splits the request into parts** and tracks each part, so a long request does not lose a step.
 3. **The Agent reads.** It searches your library, reads papers and notes, and searches outside sources only when your library cannot answer.
-4. **The Agent proposes changes.** A tag, a metadata edit, a note, or a command shows as a confirmation card. Nothing changes until you approve it.
+4. **The Agent makes or proposes changes.** In **Auto** mode, ordinary and recoverable changes such as a tag or a note run directly, and are recorded so you can undo them. In **Safe** mode, each change shows as a confirmation card, and nothing changes until you approve it.
 5. **The Agent answers.** Cited sentences end with a numbered mark, and the task progress panel shows what each answer used.
 6. **You can undo.** Ask the Agent to undo, and it reverts recorded changes, newest first.
 
 If a choice is unclear, such as which collection to use, the Agent asks you before it continues.
+
+**Steering a running turn.**
+On every runtime, a message you send while the agent is working reaches it, or goes in as the next turn.
+**Stop** also cancels the Zotero tool call in progress and any command it started.
+
+**Run limits.**
+The built-in Agent no longer stops a turn after 30 minutes, so slow models can finish long tasks.
+A runaway turn still stops after 100 model requests or 6.7 million input tokens, and the message says how many of each it used.
 
 ### Reading Parts of a Paper
 
@@ -717,6 +817,36 @@ The Agent reads that part instead of the whole paper.
 Task progress shows which parts it read; **Full** means it read every character.
 Books and theses get a map of their parts, with page ranges and sizes, so the Agent reads the chapters it needs and never reads text that was cut short.
 Paper digests read up to 250,000 characters, and quotes come only from body sentences.
+
+Claude Code, Codex, and Antigravity read papers the same way:
+
+- **A fresh chat gets the paper text up front when it fits.** This saves several rounds of reading, so single-paper questions are much faster. Small full reads skip the reader model.
+- **A long paper starts with a map of its sections and pages,** so the runtime reads the parts it needs.
+- **A subagent reads many papers in parallel** for library-wide questions and full-paper reads. Set its thinking level in the model menu: **Low** (the default), **Medium**, or **High**, for each runtime.
+- **The trace shows live progress** while the agent reads many papers.
+- **Stopping works mid-read.** These runtimes can also find a paper's local PDF or MinerU Markdown when Zotero MCP is off.
+
+### Searching Your Library
+
+The plugin finds passages in your papers by keyword, through a local full-text index.
+Before it searches, the agent widens your question into synonyms, related terms, abbreviations, and translations, and searches the index for each.
+It then reads the candidate passages and judges whether they really discuss your topic.
+This is how it finds text with the same meaning but different words, also across languages.
+
+**Library index** in **Settings** &rarr; **Customization** controls the index:
+
+| Setting | What it does |
+|---|---|
+| **Library index** | Keeps a local full-text index of your library, so library-wide questions answer from the index instead of reading the PDFs again. It fills from the questions you ask and, while Zotero is idle, in the background. |
+| **Index size limit** | The largest size of the index, 500 MB by default. Above it, the papers searched least recently are dropped. |
+| **Rebuild index** / **Clear index** | Rebuild or delete the local index. Your library and PDFs are not touched. |
+
+<div class="rtd-tip">
+  <div class="rtd-admonition-title">Semantic Search was removed in v3.9.23</div>
+  Semantic Search and its embedding model setting are gone, so you no longer need a second provider for embeddings.
+  Your old embedding settings and vector files stay on disk and are no longer used.
+  If searching has become worse for you, please <a href="https://github.com/yilewang/llm-for-zotero/issues">open an issue</a> with what you asked and which papers or passages you expected to find.
+</div>
 
 Long agent runs are cache-aware. The plugin keeps stable Zotero context and previously read evidence separate from the changing chat transcript, tracks which papers and passages have already been inspected, and automatically compacts old turns when the model context fills up. Follow-up questions can reuse grounded evidence when it is still relevant, while the agent reads again when the needed source or coverage layer is missing.
 
@@ -764,13 +894,16 @@ Reading never imports the paper; ask the Agent to import it if you want to keep 
 
 The Agent can find, read, and attach an earlier chat, up to three at a time.
 Type `/` and pick **Add past conversation**, or just ask, for example *"add the chat where I asked about grid cells last week."*
-This works in Agent, Codex, and Claude modes.
+This works in Agent, Codex, Claude Code, and Antigravity chats, and you can attach Antigravity chats too.
+Past chats are read in full, so the oldest messages of a long chat stay reachable.
+A fresh session can also read the chat history it was not given, for example after you switch runtimes.
 
 ### Files the Agent Saves
 
 When the Agent saves a file, such as a web page, a Markdown summary, a picture, or a table, a preview card shows under the answer.
 From the card you can open the file in the full view, show it in its folder, or move it to the side panel.
 The card stays if you delete the file later, and says that the file is gone.
+When the Agent saves a plot and places it in its reply, the picture shows inside the answer instead of as a card under it.
 
 Each paper gets its own folder for saved files.
 In **Preferences** &rarr; **llm-for-zotero** &rarr; **Agent** &rarr; **Saved files**, you can choose where these folders go.
@@ -793,7 +926,7 @@ The table helps you understand the activity trace and the confirmation cards.
 
 | Tool area | Tools | What they do |
 |---|---|---|
-| Library and PDF reading | `library_search`, `library_read`, `library_retrieve`, `paper_read`, `read_attachment`, `context_read` | Search items and collections, read metadata, read papers, search paper passages, render PDF pages, inspect attachments and the chat context |
+| Library and PDF reading | `library_search`, `library_read`, `library_retrieve`, `paper_read`, `paper_digest`, `read_attachment`, `context_read` | Search items and collections, read metadata, read papers, search paper passages by keyword, summarize papers, render PDF pages, inspect attachments and the chat context |
 | Scholarly discovery | `literature_search`, `literature_read`, `literature_review` | Search OpenAlex, arXiv, and Europe PMC for papers, recommendations, references, and citations (metadata lookup via CrossRef and Semantic Scholar), read the abstract and open-access text of an outside paper, then present ranked candidates |
 | General web research | `web_search`, `web_read` | Search the current public web with Tavily, AnySearch, or DeepSeek, read relevant pages, and credit the sources in the answer |
 | Past conversations | `past_chat_search`, `past_chat_read`, `past_chat_attach` | Find an earlier chat, read it, and attach it to the current chat |
@@ -816,7 +949,7 @@ The table helps you understand the activity trace and the confirmation cards.
 
 <div class="rtd-warning">
   <div class="rtd-admonition-title">Important</div>
-  Terminal and file access tools require confirmation before execution. The agent will show you the command or file operation it wants to perform, and you must approve it before it runs.
+  Terminal and file access tools reach your computer. In <strong>Safe</strong> mode the agent shows you each command or file operation and waits for your approval. In <strong>Auto</strong> mode a model reviews them first and asks you when the risk is high. See <a href="#permission-modes">Permission Modes</a>.
 </div>
 
 ### Built-in Actions
@@ -835,15 +968,46 @@ The agent provides high-level actions for common library workflows. These chain 
 
 ### MCP Server
 
-The plugin runs a built-in **Model Context Protocol (MCP)** server, allowing external AI agents and tools to interact with your Zotero library programmatically.
+The plugin runs a local **Model Context Protocol (MCP)** server, called **Zotero MCP**.
+It lets AI agents read your library and, where you allow it, change it.
+Zotero checks every change, keeps recovery data, and verifies the result.
+Its settings are in **Settings** &rarr; **Agent** &rarr; **Zotero MCP**.
 
 - **Endpoint**: `http://localhost:23119/llm-for-zotero/mcp`
-- **Protocol**: JSON-RPC 2.0 (MCP v2024-11-05)
-- **Methods**: `initialize`, `tools/list`, `tools/call`
+- **Protocol**: JSON-RPC 2.0 (MCP `2025-06-18`, and the older `2025-03-26` and `2024-11-05`)
+- **Access**: every request needs the access token, sent as a bearer token
 
-This means you can connect any MCP-compatible AI agent (e.g. Claude Desktop, Cursor, custom agents) to your Zotero library and use all the tools listed above.
+#### Built-in runtimes
 
-Codex, Claude Code, and Antigravity reach your library through this same server.
+Codex, Claude Code, and Antigravity reach your library through this server.
+Keep **Enable Zotero MCP tools for native Codex, Claude Code, and Antigravity turns** on to give them the Zotero tools.
+For Codex, **Install/update Zotero MCP config** writes the server entry into your Codex config.
+Claude Code and Antigravity get a connection for each turn, with nothing to set up.
+
+#### Other AI apps
+
+Since v3.9.23, other AI apps can connect to your library too, for example Cursor, Claude Code in a terminal, or AnythingLLM.
+
+1. Open **Settings** &rarr; **Agent** &rarr; **Zotero MCP** and unfold **Other AI apps**.
+2. Pick the **Settings format**: **JSON (mcpServers)** or **dsh (YAML)**.
+3. Click **Copy settings**, and paste them into the app's MCP configuration.
+
+**What other apps can do** sets which tools a connected app gets:
+
+| Switch | Default | What it allows |
+|---|---|---|
+| **Search and read your library** | Always on | Search items, read PDFs and attachments, format citations |
+| **Search outside literature** | On | Look up papers that are not in your library |
+| **Change your library and files** | Off | Edit items, write notes, import, tag, move, delete, run commands and scripts |
+| **Agent extras** | Off | Planning, skills, paper digests, and opening reader tabs; most apps do not need these |
+
+<div class="rtd-warning">
+  <div class="rtd-admonition-title">Important</div>
+  Anyone with the access token can use the tools you allow. When <strong>Change your library and files</strong> is on, the app's own approval prompts are the only check before a change; Zotero keeps undo data for each change. <strong>Regenerate token…</strong> disconnects every outside app that uses the old token, and the built-in runtimes pick up the new one on their next turn.
+</div>
+
+#### How the runtimes connect
+
 Each turn sends a scope token that names its chat, so a tool call always works on the right library and paper.
 The three runtimes differ in how they connect to the server and show its tools to their model.
 [One library, three agents](/posts/12_01_2026_llm_for_zotero_runtimes_mcp) explains those differences.
@@ -883,15 +1047,57 @@ There are two ways to find related papers:
 
 ### Safety & Confirmation
 
-All write operations go through a **human-in-the-loop confirmation** workflow:
+How much the agent asks depends on the [permission mode](#permission-modes).
+In **Safe** mode, all write operations go through a **human-in-the-loop confirmation** workflow:
 
 - The agent proposes a batch of changes (e.g. add tags, edit metadata).
 - You review the proposed changes in a rich approval form.
 - You can **approve**, **reject**, or **modify** before any changes are applied.
-- If something goes wrong, ask the agent to undo; the `undo` tool reverts recorded write actions newest-first.
 - Terminal commands and file operations also require explicit approval before execution.
+
+In **Auto** mode, the default, ordinary and recoverable changes run without a card, a model reviews the rest, and the agent asks you when your intent is unclear or the risk is high.
+
+In every mode:
+
+- If something goes wrong, ask the agent to undo; the `undo` tool reverts recorded write actions newest-first.
 - Edits over 50 items save their progress as they go. If a run stops part-way, the Agent resumes it without repeating the finished items.
 - One approval card covers a whole merge.
+
+---
+
+## Memory
+
+Since v3.9.23, every runtime shares one memory: the built-in Agent, Codex, Claude Code, and Antigravity.
+Memory is three Markdown files that the agent reads at the start of every chat.
+You and the agent can both edit them.
+
+Open the **Memory** card in **Settings** &rarr; **Customization**.
+It has one tab for each file:
+
+| Tab | What it holds |
+|---|---|
+| **User** | Who you are: your field, your projects, and your preferences. |
+| **Library wiki** | A briefing on your Zotero library, which the agent drafts from your collections, tags, and titles. |
+| **AGENTS.md** | How you want the agent to work, such as language, citation style, and answer length. |
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/556b4ac2-5ba2-4019-9f0e-f51f6336ec22" alt="The Memory card in Customization settings with User, Library wiki, and AGENTS.md tabs" width="627" height="675" loading="lazy">
+  <figcaption>The <strong>Memory</strong> card holds what every runtime reads at the start of a chat.</figcaption>
+</figure>
+
+- **Your old Custom System Prompt moves to AGENTS.md automatically.** There is nothing to copy over.
+- **Edit a file yourself,** or tell the agent about yourself or your preferences in a chat and let it update the file.
+- **Review what the agent changed.** When an agent edits a memory file, **Memory updated** shows under its reply, where you can review and undo the change. The card's **History** keeps earlier versions that you can restore.
+- **View the library briefing two ways:** as research areas, or as a map that links the research areas to your Zotero collections. It refreshes as your library changes, and **Refresh** rebuilds it with the model loaded in the chat panel.
+- **Turn Memory off** with the switch on the card. The agent then no longer reads or updates **User** and **Library wiki**. **AGENTS.md** is always followed.
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/0279cbd7-1201-4862-b46c-80a285aea89e" alt="The Library wiki tab showing research areas linked to Zotero collections as a map" width="561" height="473" loading="lazy">
+  <figcaption>The library briefing as a map of research areas and collections.</figcaption>
+</figure>
+
+A **Memory** row in the standalone window's sidebar shows whether Memory is on and opens these settings.
+The memory files stay on your computer, and their text is sent to your model as part of each chat.
 
 ---
 
@@ -929,11 +1135,19 @@ The plugin ships with **8 built-in skills** covering common research workflows. 
 
 1. At the start of each turn, the Agent sees only the name and description of each skill.
 2. If the Agent decides that the task needs a skill, it calls `load_skill` to read the full instructions. There is no automatic pre-selection.
-3. If you pick a skill from the `/` menu, the plugin applies it directly.
+3. If you pick a skill from the `/` menu, the plugin applies it to that message. This works on every runtime, also for skills that only run when you pick them.
 4. A skill applies only in the contexts its file allows, such as one paper or a whole library.
 5. An approved plan keeps the exact skill versions it was approved with.
 
 Because the Agent chooses skills from their descriptions, a clear and precise description matters more than anything else in a custom skill.
+
+Since v3.9.23, the plugin's skills show in the message box's `/` menu on the built-in Agent, Codex, Claude Code, and Antigravity.
+Antigravity also loads your own `agy` skills, from `~/.gemini/config/skills` and your `skills.json`, as Claude Code and Codex load theirs.
+
+<figure class="rtd-doc-figure rtd-doc-figure--narrow">
+  <img src="https://github.com/user-attachments/assets/0ee55b73-babf-4ac5-98d4-1dbc906bb738" alt="The slash menu in the message box listing the plugin's skills" width="321" height="803" loading="lazy">
+  <figcaption>Type <code>/</code> to pick a skill for one message.</figcaption>
+</figure>
 
 ### Creating Custom Skills
 
@@ -1101,13 +1315,20 @@ Click **+ Add runtime**, choose **Codex**, then set:
 | Setting | Recommended value |
 |---|---|
 | Codex | `On` |
-| Model | e.g. `gpt-5.4` |
+| Model | Codex's own default model, or a model you pick |
 | Reasoning | `auto`, `low`, `medium`, `high`, or `xhigh` |
 
 Click **Test connection** to verify that Zotero can launch `codex app-server`.
 Then click the **Agent** / **Chat** chip in the message box and pick **Codex**.
 
-Codex asks before it writes to your library, and its steps show in Task progress.
+Codex steps show in Task progress.
+Its permission chip offers **Ask for approval**, **Approve for me**, and **Full access**.
+A new chat starts in **Approve for me** where Codex's auto-review is available, and in **Ask for approval** otherwise.
+
+- **Default model.** Since v3.9.22, Codex runs its own default model instead of a fixed `gpt-5.4`. This fixes failed turns on ChatGPT-account Codex.
+- **Fast speed.** Turn on **Fast** under **Speed** in the effort menu for faster output, billed as extra usage. A bolt shows while Fast is on.
+- **Clear errors.** A failed Codex turn shows the reason Codex gives.
+- **Upgrades.** After you upgrade the Codex CLI, the plugin restarts it and uses the new version.
 
 **Codex home folder.**
 By default Codex keeps its sessions and settings in `~/.codex`, shared with the Codex desktop app.
@@ -1126,7 +1347,6 @@ Existing users who need the old path can open the **AI Providers** tab, choose `
 
 - Reads local credentials from `~/.codex/auth.json` (or `$CODEX_HOME/auth.json`).
 - Automatically attempts token refresh on 401 responses.
-- Embeddings are not supported in legacy direct mode yet.
 - Local PDF/reference text grounding and screenshot/image inputs are supported.
 - The Responses `/files` upload + `file_id` attachment flow is not supported yet.
 
@@ -1167,11 +1387,17 @@ Open Zotero &rarr; **Preferences** &rarr; **llm-for-zotero** &rarr; **Agent** ta
 |---|---|
 | **Claude Code** | `On` |
 | **Config source** | `default - user + project + local` |
-| **Permission mode** | `safe` |
+| **Permission mode** | `Auto approval` (the default) |
 | **Default model** | `sonnet` |
 | **Default reasoning** | `auto` |
 
 Then click the **Agent** / **Chat** chip in the message box and pick **Claude Code**.
+
+- **Permission modes.** The permission chip offers **Plan**, **Default**, **Accept edits**, **Auto approval**, and **Bypass permissions**. A change during a turn takes effect right away.
+- **Fast mode.** On models that support it, turn on **Fast** from the effort menu. A bolt shows while it is on, and the panel tells you if Claude Code did not use the fast mode you asked for.
+- **Skills.** The plugin's skills show in the `/` menu, and Claude Code has the skill, library search, and reading tools ready from the start of a chat.
+- **Instructions and quotes.** Claude Code follows your standing instructions in [Memory](#memory) and can link quoted passages back to the paper.
+- **Upgrades.** After you upgrade Claude Code, the plugin restarts it and uses the new version.
 
 <figure class="rtd-doc-figure rtd-doc-figure--wide">
   <img src="/images/llm-for-zotero/agent/claude-settings.png" alt="Claude Code settings showing the bridge status with Restart and Open log buttons" width="1600" height="1331" loading="lazy">
@@ -1266,11 +1492,12 @@ Antigravity chats appear in the same history list as your other chats.
 
 ### What It Can Do
 
-- Read papers, search and read your library, and search and read scholarly literature.
-- Read attachments, write notes, cite items, and undo its own changes.
-- Take screenshots, images, and attached files as input.
-- Its own slash commands appear in the `/` menu.
-- Chats resume where they left off.
+- Use the same Zotero tools as Codex and Claude Code: read papers, search and read your library, search scholarly literature, write notes, tag, edit metadata, import, and undo.
+- Summarize papers with `paper_digest`, and read papers with the chat's own model.
+- Take screenshots, images, and attached files as input, and see the figure crops and page images it reads.
+- Its own slash commands, your own `agy` skills, and the plugin's skills appear in the `/` menu.
+- Attach earlier chats, including Antigravity chats, as past chats.
+- Chats resume where they left off, also after you switch to **Paper chat** and back.
 
 ### 1. Install and Sign In to the Antigravity CLI
 
@@ -1296,7 +1523,7 @@ The settings have these options:
 | Setting | What it does |
 |---|---|
 | **Model** | The model Antigravity uses. The list is read from your installed `agy`; click **Refresh** to load it again. **Default** uses Antigravity's own choice. |
-| **Thinking** | How much the model thinks before it answers. The choices depend on the model. |
+| **Thinking** | How much the model thinks before it answers. The choices depend on the model. Chats start at **Medium**, so routine paper questions spend less time thinking; pick **High** for harder work, or **Default** to use `agy`'s own level. |
 | **Permission level** | When Antigravity asks before it acts. This is the same setting as the permission chip in the chat. |
 | **Advanced** &rarr; **Antigravity CLI path** | Optional. The full path to `agy`, if Zotero cannot find it. |
 
@@ -1307,12 +1534,13 @@ You can also pick the model and thinking level in the message box, as with the o
 | Level | What Antigravity does |
 |---|---|
 | **Default** | Asks before edits, commands, and Zotero writes. Zotero reads run without asking. |
-| **Accept edits** | Edits files without asking, and asks before commands and deletions. |
-| **Auto** | Runs most tools without asking, and asks only before deleting. |
+| **Accept edits** | Edits files without asking, and asks before commands, deletions, and Zotero writes. |
+| **Auto** (default) | Runs most tools without asking, and asks only before deleting. |
 | **Plan** | Plans, and asks before it changes anything. |
 | **Full access** | Runs every tool without asking, including commands and file changes, with the access your computer account has. Zotero asks you to confirm before you turn it on. |
 
 Zotero note writes follow the permission chip: in **Auto** or **Accept edits** they run without a review card; in the other levels you approve each one.
+Zotero tools that reach your computer, such as running commands, file access, and Zotero scripts, ask before they run in every level except **Full access**.
 
 ### How the Plugin Adapts to Antigravity
 
@@ -1320,12 +1548,17 @@ Antigravity works differently from the other runtimes in a few ways.
 To keep it reliable, the plugin handles it specially.
 Here is each difference in plain words.
 
-- **A smaller set of Zotero tools.**
-  The Antigravity CLI lets the model use only as many tools as fit in a fixed size budget (about 42 KB of tool descriptions per session), and it gives no way to reach the rest.
-  The plugin's full tool set is about three times that size, so if all tools were offered, the most important ones, such as paper reading and library search, would be the ones left out.
-  The plugin therefore offers Antigravity a chosen core set: `paper_read`, `library_retrieve`, `library_search`, `library_read`, `read_attachment`, `literature_search`, `literature_read`, `note_write`, `library_cite`, and `undo`.
-  This covers reading, finding papers inside and outside your library, writing notes, and undoing.
-  For tagging, metadata edits, imports, and other library actions, use the built-in [Agent](#agent-mode-beta), which has the full set.
+- **A profile the plugin owns.**
+  The Antigravity CLI lets the model use only as many tools as fit in a fixed size budget.
+  Your own Antigravity plugins and skills used to take up that budget, so Zotero tools such as reading a whole paper were silently dropped.
+  Since v3.9.21 the plugin starts Antigravity with its own configuration, so it sees the same Zotero tools as Codex and Claude Code.
+  Your own Antigravity plugins, rules, and settings do not apply inside Zotero, and your sign-in is unchanged.
+  Your own `agy` skills are still loaded.
+- **Long results are read in full.**
+  Antigravity shows its model only the start and end of a long tool result.
+  The plugin tells it to read the saved full result before answering, so a summary of a long paper covers the middle too.
+- **Standing instructions once per chat.**
+  Antigravity gets its standing instructions once per chat, and again only when they change, which uses fewer tokens.
 - **Fewer permission prompts for reading.**
   Reading files in your Zotero data folder, and the files you attach to the chat, does not ask for permission.
   These are files you already gave to Zotero or to the chat, so a prompt for each one would only slow you down.
@@ -1344,7 +1577,8 @@ Here is each difference in plain words.
 |---|---|
 | **The Antigravity CLI (agy) was not found** | Install `agy`, and check that `agy` runs in a terminal. The plugin looks in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, and `/usr/bin` (on Windows, `%LOCALAPPDATA%\Programs\agy`). If it is somewhere else, paste the full path into **Advanced** &rarr; **Antigravity CLI path**. |
 | `agy` starts, but replies fail | Antigravity is probably not signed in. Run `agy` in a terminal and sign in, then click **Test connection** again. |
-| Antigravity does not use Zotero tools | Check that **Enable Zotero MCP tools for native Codex, Claude Code, and Antigravity turns** is on in the Agent settings. |
+| Antigravity does not use Zotero tools | Check that **Enable Zotero MCP tools for native Codex, Claude Code, and Antigravity turns** is on in **Agent** &rarr; **Zotero MCP**. |
+| An Antigravity chat from before v3.9.21 forgot its earlier turns | The chat keeps its messages in Zotero, but Antigravity starts a new session for it on the plugin's own profile. |
 
 ---
 
@@ -1431,7 +1665,8 @@ The queue respects the same filters as bulk parsing. It skips PDFs that already 
 
 When a parse succeeds, the plugin writes a cache under Zotero's data directory in `llm-for-zotero-mineru/<attachmentId>/`. The canonical files include `full.md`, `manifest.json`, `content_list.json`, extracted assets such as images, and `_llm_source.json` provenance. The manifest is built for AI access: it maps section titles to character ranges, page hints, and section-level figures so the agent can read the relevant slice of `full.md` instead of loading the whole paper for every question.
 
-After writing a MinerU cache, the plugin clears stale in-memory text and embedding caches for that PDF. The next question can then use MinerU-quality chunks and regenerate retrieval data from the better parsed text.
+After writing a MinerU cache, the plugin clears the stale in-memory text cache for that PDF. The next question can then use the better parsed text.
+When a turn names a paper, paper reading keeps that paper's MinerU Markdown.
 
 Advanced parsing filters can skip files before automatic or bulk parsing:
 
@@ -1464,6 +1699,9 @@ Here the agent finds and crops the figure for you, and those same crops are what
 - **No setup.** Crops are produced by a small extraction runtime that the plugin downloads and manages per platform, so you never install Python or any other tool yourself.
 - **Figures, not tables.** Tables are read as structured Markdown text from the MinerU parse, so figure extraction skips them by design.
 - **Requires a MinerU cache.** Figure extraction needs the paper to be parsed by MinerU first. Without a cache, the agent falls back to captions and surrounding text and tells you it could not extract the figure image.
+- **Figures inside the answer.** Since v3.9.22, an answer can place a paper figure inline, right in the text.
+- **Every runtime sees the image.** Claude Code, Codex, and Antigravity see the figure crops and page images they read, not just text.
+- **Cleaner crops.** A crop holds the whole figure, without page headers or body text. Detection finds captions beside the figure, captions without punctuation, and figures drawn inside a frame, and it stops at the gap between columns. Crops are also correct on Windows.
 
 <div class="rtd-tip">
   <div class="rtd-admonition-title">Tip</div>
@@ -1483,7 +1721,9 @@ Here the agent finds and crops the figure for you, and those same crops are what
 - In Antigravity mode, requests go through your local `agy` installation to Google.
 - With general web search, search queries and the URLs the Agent reads are sent to the provider you select: Tavily, AnySearch, or DeepSeek.
 - Scholarly search sends search terms and paper identifiers to OpenAlex, arXiv, Europe PMC, Crossref, and Semantic Scholar.
-- Conversation history, cached paper context, usage statistics, and files the Agent saves are stored locally by the plugin.
+- Conversation history, cached paper context, the library index, usage statistics, and files the Agent saves are stored locally by the plugin.
+- [Memory](#memory) files are stored locally, and their text is sent to your model as part of each chat.
+- Other AI apps you connect through [Zotero MCP](#mcp-server) receive the library content they ask for, within the tools you allow.
 - Agent Mode write operations are routed through reviewable actions and session undo where supported.
 
 ---
@@ -1500,6 +1740,8 @@ Here the agent finds and crops the figure for you, and those same crops are what
 | **Claude Code mode hangs** | Read the **Bridge** status line in the Claude Code settings, press **Open log**, then press **Restart bridge**. See [If It Does Not Work](#3-if-it-does-not-work). |
 | **Web search is unavailable** | In **Preferences** &rarr; **Agent** &rarr; **Web search**, test the selected provider. Web search works only in Agent chats, not in WebChat, Codex, or Claude Code. |
 | **MinerU parsing fails** | Add a personal MinerU API key for cloud mode, or confirm your local `mineru-api` server responds at `/health`, then retry **Test Connection**. |
+| **Another AI app cannot connect to Zotero** | Keep Zotero open, then copy the settings again from **Agent** &rarr; **Zotero MCP** &rarr; **Other AI apps**. A regenerated token disconnects apps that still use the old one. |
+| **Library search misses papers it used to find** | Semantic Search was removed in v3.9.23. Check that **Library index** is on in **Customization**, and [open an issue](https://github.com/yilewang/llm-for-zotero/issues) with what you asked and what you expected to find. |
 
 For bugs or unclear failures, please [open an issue](https://github.com/yilewang/llm-for-zotero/issues).
 
@@ -1518,7 +1760,22 @@ For bugs or unclear failures, please [open an issue](https://github.com/yilewang
 - [x] Customized skills
 - [x] Local MinerU support
 - [x] Cross-device synchronization (MinerU cache)
-- [ ] Agent memory system
+- [x] Agent memory system
+- [ ] Multiple-device chat history sync
+
+---
+
+## Community Plugins
+
+- [Canvas Chat](https://github.com/ForsakenDelusion/zotero-canvas-chat) by [@ForsakenDelusion](https://github.com/ForsakenDelusion) adds a visual reading canvas where you can branch from paper chats or PDF excerpts and save selected paths as Zotero notes.
+  It reuses LLM-for-Zotero's chat controls and the current chat's model.
+  Updates to LLM-for-Zotero may affect compatibility.
+- [Paper Translate for Zotero](https://github.com/Woif-sha/paper-translate-for-zotero) by [@Woif-sha](https://github.com/Woif-sha) translates selected text into Chinese in the Zotero reader.
+  It reads the MinerU Markdown produced by LLM-for-Zotero for paper context and can translate selected or pasted text without a parsed paper.
+  It can use the same local Codex CLI login as LLM-for-Zotero or use an API key.
+
+These third-party plugins are maintained by their authors.
+If you have built a plugin that works with LLM-for-Zotero, [open an issue](https://github.com/yilewang/llm-for-zotero/issues) or submit a PR to have it listed here.
 
 ---
 
