@@ -44,6 +44,10 @@ LEAK = 0.5           # share of readout-visible drift that is NOT cancelled
 # neuron we follow is a clear example: strong at first, moves, then goes quiet.
 SEED = 47
 FOLLOW = 22
+# The neurons whose tuning curves are drawn under the heat map. Picked to show
+# four different fates: moves then goes silent / barely changes /
+# keeps firing but moves far / silent at first then switches on.
+FOLLOW_SET = [22, 32, 37, 53]
 
 
 def _smoothstep(x):
