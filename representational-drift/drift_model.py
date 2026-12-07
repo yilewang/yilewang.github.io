@@ -7,11 +7,15 @@ Story the model tells
 * Each neuron has a bump-shaped tuning curve: it fires around one preferred
   position. From day to day the preferred position wanders, and the neuron's
   strength goes up and down (some neurons fall silent, new ones switch on).
-* A downstream "readout" listens to all neurons through FIXED weights `W`
-  (they never change after Day 1) and reports where the animal is.
-* The drift is only allowed in directions the readout cannot "see"
-  (the null space of `W`). So the neurons change a lot, yet the readout
-  gives the same answer every day.
+* A downstream "readout" listens to all neurons through a set of weights
+  and reports where the animal is.
+* Most of the drift happens in directions the readout cannot "see"
+  (the null space of its weights). But not all of it: a fraction `LEAK`
+  of the drift spills into what the readout sees.
+* So there are two readouts to compare:
+    - "frozen": keeps its Day-1 weights forever. It slowly gets worse.
+    - "tuned":  every day it makes the smallest change to its weights that
+                fixes its output. It stays accurate.
 
 Everything is plain numpy so the numbers can be checked without Manim:
 
@@ -28,9 +32,13 @@ N_TRIALS = 36         # dots shown in the readout plot
 
 KAPPA = 5.0           # sharpness of the tuning bumps
 BASELINE = 0.40       # background firing of every neuron
+GAIN_STEP = 1.0       # how much a neuron's strength wanders per day
 PREF_STEP = 0.42      # how far (radians) a preferred position moves per day
 READOUT_RADIUS = 0.35 # size of the pattern the readout listens to
 READOUT_NOISE = 0.03  # trial-to-trial noise in the readout
+TUNE_RIDGE = 3.0      # keeps the daily weight change of the tuned readout small
+LEAK = 0.5           # share of readout-visible drift that is NOT cancelled
+                      # (0 = drift is perfectly hidden, 1 = nothing is hidden)
 
 # Seed and neuron picked (by `python drift_model.py --search`) so that the
 # neuron we follow is a clear example: strong at first, moves, then goes quiet.
@@ -60,7 +68,7 @@ class DriftModel:
         latent[0, :N_START] = rng.uniform(1.6, 2.6, N_START)   # on
         latent[0, N_START:] = -3.0                             # off
         for d in range(1, DAYS):
-            latent[d] = 0.25 + 0.80 * (latent[d - 1] - 0.25) + rng.normal(0, 1.0, N)
+            latent[d] = 0.25 + 0.80 * (latent[d - 1] - 0.25) + rng.normal(0, GAIN_STEP, N)
         self.gain = 1 / (1 + np.exp(-2.2 * latent))
 
         # --- fixed readout weights: 2 output numbers (x, y on the track) ---
@@ -71,6 +79,17 @@ class DriftModel:
         # --- readout noise for the scatter plot, one set per day ---
         self.trial_idx = np.arange(0, P, P // N_TRIALS)
         self.noise = rng.normal(0, READOUT_NOISE, (DAYS, N_TRIALS, 2))
+
+        # --- the "tuned" readout: start from W, then each day make the
+        #     smallest weight change that puts the output back on target ---
+        self._seen1 = self.W @ self.bumps(1)
+        weights = [self.W]
+        for d in range(2, DAYS + 1):
+            x = self.activity(d)
+            miss = self.target - weights[-1] @ x
+            fix = miss @ x.T @ np.linalg.inv(x @ x.T + TUNE_RIDGE * np.eye(N))
+            weights.append(weights[-1] + fix)
+        self.tuned_W = np.array(weights)                      # (DAYS, 2, N)
 
     # day `t` is continuous: 1.0 = Day 1, 1.5 = half way to Day 2, ...
     def _interp(self, arr, t):
@@ -86,29 +105,44 @@ class DriftModel:
         return BASELINE + gain * np.exp(KAPPA * (np.cos(self.theta[None] - pref) - 1))
 
     def activity(self, t):
-        """Population activity, shape (N, P). The part of it that the readout
-        sees is pinned to the same pattern on every day."""
+        """Population activity, shape (N, P). Most of the drift that the
+        Day-1 readout could see is cancelled; a fraction LEAK is let through."""
         b = self.bumps(t)
-        return b + self.W.T @ (self.target - self.W @ b)
+        seen = self.W @ b
+        wanted = self.target + LEAK * (seen - self._seen1)
+        return b + self.W.T @ (wanted - seen)
 
-    def readout(self, t):
-        """What the fixed readout reports for every track position (2, P)."""
-        return self.W @ self.activity(t)
+    def readout(self, t, which="tuned"):
+        """What a readout reports for every track position, shape (2, P).
+        which = "frozen" (Day-1 weights) or "tuned" (adjusted a bit each day)."""
+        w = self.W if which == "frozen" else self._interp(self.tuned_W, t)
+        return w @ self.activity(t)
 
-    def decoded_trials(self, t):
+    def decoded_trials(self, t, which="tuned"):
         """True and decoded angle (radians) for the noisy example trials."""
         true = self.theta[self.trial_idx]
-        out = self.readout(t)[:, self.trial_idx].T + self._interp(self.noise, t)
+        out = self.readout(t, which)[:, self.trial_idx].T + self._interp(self.noise, t)
         dec = np.arctan2(out[:, 1], out[:, 0])
         err = np.angle(np.exp(1j * (dec - true)))
         return true, err
 
-    def mean_error_deg(self, day):
-        _, err = self.decoded_trials(day)
+    def mean_error_deg(self, day, which="tuned"):
+        _, err = self.decoded_trials(day, which)
         return float(np.degrees(np.mean(np.abs(err))))
 
     def peak_deg(self, day, i):
         return float(np.degrees(self.theta[np.argmax(self.activity(day)[i])]))
+
+    def hidden_share(self, day):
+        """Share of the change since Day 1 that the Day-1 readout cannot see."""
+        diff = self.activity(day) - self.activity(1)
+        return 1 - np.sum((self.W @ diff) ** 2) / np.sum(diff ** 2)
+
+    def weight_change(self, day):
+        """Size of the tuned readout's weight change from the day before,
+        relative to the size of the weights."""
+        a, b = self.tuned_W[day - 2], self.tuned_W[day - 1]
+        return np.linalg.norm(b - a) / np.linalg.norm(a)
 
     def order_day1(self):
         """Row order of the heat map: sorted by Day-1 position, late joiners last."""
@@ -124,11 +158,12 @@ class DriftModel:
         return np.array(on + off)
 
     def hidden_height(self, t):
-        """Change since Day 1 along one direction the readout is blind to.
-        Used as the up/down axis of the 3D geometry view. Shape (P,)."""
+        """Change since Day 1 along one direction the Day-1 readout is blind
+        to. Used as the up/down axis of the 3D geometry view. Shape (P,)."""
         if not hasattr(self, "_u"):
             diffs = np.hstack([self.activity(d) - self.activity(1)
                                for d in range(2, DAYS + 1)])
+            diffs = diffs - self.W.T @ (self.W @ diffs)       # hidden part only
             u, _, _ = np.linalg.svd(diffs, full_matrices=False)
             self._u = u[:, 0]
             zs = [self._u @ (self.activity(d) - self.activity(1))
@@ -156,14 +191,18 @@ if __name__ == "__main__":
         sys.exit()
     m = DriftModel()
     x1, x10 = m.activity(1), m.activity(DAYS)
-    print("readout change Day1 -> Day10 (should be ~0):",
-          np.abs(m.readout(1) - m.readout(DAYS)).max())
+    print("share of the drift hidden from the Day-1 readout, Day 10:",
+          round(float(m.hidden_share(DAYS)), 3))
     r = [np.corrcoef(x1[i], x10[i])[0, 1] for i in range(N)]
     print("median tuning-curve correlation Day1 vs Day10:", round(float(np.median(r)), 2))
     print("activity range:", round(float(min(m.activity(d).min() for d in range(1, 11))), 2),
           round(float(max(m.activity(d).max() for d in range(1, 11))), 2))
     print("active neurons per day:", (m.gain > 0.3).sum(axis=1))
-    print("mean decoding error per day (deg):",
-          [round(m.mean_error_deg(d), 1) for d in range(1, DAYS + 1)])
+    print("error per day, frozen readout (deg):",
+          [round(m.mean_error_deg(d, "frozen"), 1) for d in range(1, DAYS + 1)])
+    print("error per day, tuned readout (deg): ",
+          [round(m.mean_error_deg(d, "tuned"), 1) for d in range(1, DAYS + 1)])
+    print("tuned readout, weight change per day:",
+          [round(float(m.weight_change(d)), 2) for d in range(2, DAYS + 1)])
     print("followed neuron", FOLLOW, "gain:", np.round(m.gain[:, FOLLOW], 2))
     print("followed neuron peak (deg):", [round(m.peak_deg(d, FOLLOW)) for d in range(1, DAYS + 1)])

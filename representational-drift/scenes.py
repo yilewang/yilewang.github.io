@@ -5,8 +5,8 @@ Scenes
 ------
 DriftMain      three panels (task / neurons / readout) + one followed neuron,
                then the "re-sort the neurons" trick on Day 10.
-DriftGeometry  3D view: the activity ring warps, its shadow on the readout
-               plane does not.
+DriftGeometry  3D view: the activity ring warps a lot in directions the
+               readout cannot see, and also in directions it can.
 
 Render both and join them with:   ./render.sh
 (no LaTeX needed - all labels use plain Text)
@@ -16,7 +16,7 @@ import colorsys
 import numpy as np
 from manim import *
 
-from drift_model import DAYS, FOLLOW, N, P, DriftModel
+from drift_model import DAYS, FOLLOW, N, P, READOUT_RADIUS, DriftModel
 
 # ----------------------------------------------------------------- style ---
 BG = "#0e1116"
@@ -98,10 +98,13 @@ class DriftMain(Scene):
             for a in np.linspace(0, 2 * np.pi, 72, endpoint=False)])
         mouse = Dot(radius=0.13, color=WHITE).set_z_index(5)
         guess = Circle(radius=0.2, color=ACCENT, stroke_width=3.5).set_z_index(4)
-        leg1 = VGroup(Dot(radius=0.08, color=WHITE), T("animal", 16, MUTED)).arrange(RIGHT, buff=0.12)
+        guess_old = Circle(radius=0.2, color=MUTED, stroke_width=3.5).set_z_index(3)
+        leg1 = VGroup(Dot(radius=0.08, color=WHITE), T("animal", 15, MUTED)).arrange(RIGHT, buff=0.12)
         leg2 = VGroup(Circle(radius=0.09, color=ACCENT, stroke_width=3),
-                      T("readout's guess", 16, MUTED)).arrange(RIGHT, buff=0.12)
-        legend = VGroup(leg1, leg2).arrange(DOWN, buff=0.1, aligned_edge=LEFT).move_to(tc)
+                      T("re-tuned readout", 15, MUTED)).arrange(RIGHT, buff=0.12)
+        leg3 = VGroup(Circle(radius=0.09, color=MUTED, stroke_width=3),
+                      T("frozen readout", 15, MUTED)).arrange(RIGHT, buff=0.12)
+        legend = VGroup(leg1, leg2, leg3).arrange(DOWN, buff=0.1, aligned_edge=LEFT).move_to(tc)
         t_title = T("The task", 24, weight=BOLD).move_to([tc[0], 2.5, 0])
         t_sub = T("same lap, every day", 17, MUTED).move_to([tc[0], -1.0, 0])
 
@@ -138,12 +141,16 @@ class DriftMain(Scene):
                           stroke_width=1.5, dash_length=0.08)
         true0, _ = model.decoded_trials(1)
         dots = VGroup(*[Dot(radius=0.055, color=pos_color(a)) for a in true0])
+        dots_old = VGroup(*[Dot(radius=0.045, color="#aab1bd") for _ in true0])
         r_title = T("The readout", 24, weight=BOLD).move_to([rc[0], 2.5, 0])
         r_x = T("true position", 17, MUTED).move_to([rc[0], -1.0, 0])
         r_y = T("decoded position", 17, MUTED).rotate(PI / 2).move_to([rc[0] - S / 2 - 0.3, PY, 0])
         err_text = day_stack(
-            lambda d: T(f"average error: {model.mean_error_deg(d):.0f}°", 16, INK),
-            lambda m: m.move_to(rc + [0.35, -S / 2 + 0.25, 0]))
+            lambda d: T(f"re-tuned (color): {model.mean_error_deg(d, 'tuned'):.0f}° off", 15, INK),
+            lambda m: m.move_to(rc + [-S / 2 + 0.12, S / 2 - 0.2, 0], aligned_edge=LEFT))
+        err_old = day_stack(
+            lambda d: T(f"frozen (gray): {model.mean_error_deg(d, 'frozen'):.0f}° off", 15, "#aab1bd"),
+            lambda m: m.move_to(rc + [-S / 2 + 0.12, S / 2 - 0.46, 0], aligned_edge=LEFT))
 
         # ------------------------------------ bottom: one neuron's curve ---
         CW, CH = HW, 0.95
@@ -188,19 +195,23 @@ class DriftMain(Scene):
                 im.pixel_array[0, :, 3] = 255
             curve.set_points_as_corners(curve_points(x[FOLLOW]))
 
-            true, err = model.decoded_trials(t)
-            for dot, a, e in zip(dots, true, err):
-                u = a / (2 * np.pi)
-                v = float(np.clip(u + e / (2 * np.pi), 0, 1))
-                dot.move_to(rc + [(u - 0.5) * S, (v - 0.5) * S, 0])
+            true, err = model.decoded_trials(t, "tuned")
+            _, err_f = model.decoded_trials(t, "frozen")
+            for group, errs in ((dots, err), (dots_old, err_f)):
+                for dot, a, e in zip(group, true, errs):
+                    u = a / (2 * np.pi)
+                    v = float(np.clip(u + e / (2 * np.pi), 0, 1))
+                    dot.move_to(rc + [(u - 0.5) * S, (v - 0.5) * S, 0])
 
             mouse.move_to(tc + R * np.array([np.cos(ang), np.sin(ang), 0]))
             j = int(self.lap * len(true)) % len(true)
             ga = ang + err[j]
             guess.move_to(tc + R * np.array([np.cos(ga), np.sin(ga), 0]))
+            gf = ang + err_f[j]
+            guess_old.move_to(tc + R * np.array([np.cos(gf), np.sin(gf), 0]))
             sweep.move_to([hc[0] - HW / 2 + self.lap * HW, hc[1], 0])
 
-            for group in (day_text, err_text, notes):
+            for group in (day_text, err_text, err_old, notes):
                 show_only(group, k)
             for j2, tick in enumerate(ticks):
                 tick.set_color(ACCENT if j2 <= k else MUTED)
@@ -223,13 +234,13 @@ class DriftMain(Scene):
         # ------------------------------------------------------- Day 1 ---
         everything = Group(
             day_text, ticks, track, legend, t_title, t_sub, heat, frame, h_title, h_x, h_y,
-            box, diag, dots, r_title, r_x, r_y, err_text, baseline, ghost, curve,
-            c_title, g_leg, notes, mouse, guess, sweep, mark)
+            box, diag, dots_old, dots, r_title, r_x, r_y, err_text, err_old, baseline, ghost, curve,
+            c_title, g_leg, notes, mouse, guess_old, guess, sweep, mark)
         self.add(driver)
         self.play(FadeIn(everything), run_time=1.0)
         self.play(*say("Day 1: each neuron fires at its own spot on the track."), run_time=0.6)
         self.wait(2.6)
-        self.play(*say("A fixed readout listens to all of them and tells where the animal is."),
+        self.play(*say("A readout listens to all of them and tells where the animal is."),
                   run_time=0.6)
         self.wait(2.6)
 
@@ -237,8 +248,9 @@ class DriftMain(Scene):
         lines = {
             2: "Now the days go by. Same track, same behavior...",
             4: "...but neurons shift their favorite spot, fade out, or switch on.",
-            7: "The readout was never re-trained - and it still works.",
-            9: "One neuron does not stand for one thing forever.",
+            6: "A readout frozen on Day 1 (gray) drifts off target.",
+            8: "A readout that re-tunes a little each day (color) stays accurate.",
+            10: "One neuron does not stand for one thing forever.",
         }
         for d in range(2, DAYS + 1):
             anims = [day.animate(rate_func=smooth).set_value(d)]
@@ -277,45 +289,45 @@ class DriftGeometry(ThreeDScene):
         self.camera.frame_center = np.array([0.0, 0.0, -0.1])
 
         # fixed (2D) labels
-        head = T("Why does the readout stay stable?", 34, weight=BOLD).to_edge(UP, buff=0.35)
+        head = T("Where does the drift go?", 34, weight=BOLD).to_edge(UP, buff=0.35)
         day_text = day_stack(lambda d: T(f"Day {d}", 34, ACCENT, BOLD),
                              lambda m: m.to_corner(UL, buff=0.5).shift(DOWN * 0.9))
         key = VGroup(
-            T("bright ring: activity of all the neurons", 19, INK),
-            T("ring on the floor: the part the readout sees", 19, MUTED),
-            T("up / down: a direction the readout is blind to", 19, MUTED),
-        ).arrange(DOWN, buff=0.14, aligned_edge=LEFT).to_corner(DL, buff=0.45).shift(UP * 0.8)
+            T("bright ring: activity of all the neurons", 18, INK),
+            T("its shadow on the floor: what a frozen readout sees", 18, INK),
+            T("white circle: the shadow on Day 1", 18, MUTED),
+            T("up / down: a direction that readout is blind to", 18, MUTED),
+        ).arrange(DOWN, buff=0.12, aligned_edge=LEFT).to_corner(DL, buff=0.45).shift(UP * 0.8)
         self.add_fixed_in_frame_mobjects(head, day_text, key)
         self.remove(head, day_text, key)
 
-        def ring_xy(a):
-            return np.array([RAD * np.cos(a), RAD * np.sin(a), 0.0])
-
-        # floor = the readout plane, with the shadow ring on it
-        floor = Square(2 * RAD + 1.3, color=MUTED, stroke_width=1.5,
+        # floor = the readout plane
+        floor = Square(2 * RAD + 1.6, color=MUTED, stroke_width=1.5,
                        fill_color="#1a2030", fill_opacity=0.55).shift(OUT * FLOOR)
-        step = 2 * np.pi / P
-        shadow = VGroup(*[
-            Line(ring_xy(a) + OUT * FLOOR, ring_xy(a + step) + OUT * FLOOR,
-                 color=pos_color(a), stroke_width=5).set_opacity(0.45) for a in theta])
-        c = RAD + 0.65
+        day1 = Circle(radius=RAD, stroke_width=2.5).set_stroke(WHITE, opacity=0.7).shift(OUT * FLOOR)
+        c = RAD + 0.8
         up = Arrow([-c, c, FLOOR], [-c, c, FLOOR + 2.6], color=MUTED, stroke_width=3,
                    buff=0, max_tip_length_to_length_ratio=0.08)
 
         ring = VGroup(*[Line(ORIGIN, RIGHT, color=pos_color(a), stroke_width=8) for a in theta])
+        shadow = VGroup(*[Line(ORIGIN, RIGHT, color=pos_color(a), stroke_width=5).set_opacity(0.6)
+                          for a in theta])
         drop_idx = list(range(0, P, 3))
         drops = VGroup(*[Line(ORIGIN, RIGHT, color=pos_color(theta[i]), stroke_width=1.5).set_opacity(0.5)
                          for i in drop_idx])
 
         def refresh(_m=None):
             t = day.get_value()
-            z = LIFT * model.hidden_height(t)
-            pts = np.array([ring_xy(a) for a in theta])
-            pts[:, 2] = z
-            for i, seg in enumerate(ring):
-                seg.put_start_and_end_on(pts[i], pts[(i + 1) % P] + 1e-6)
+            seen = model.readout(t, "frozen") / READOUT_RADIUS * RAD      # (2, P)
+            top = np.column_stack([seen[0], seen[1], LIFT * model.hidden_height(t)])
+            low = top.copy()
+            low[:, 2] = FLOOR
+            for i in range(P):
+                k = (i + 1) % P
+                ring[i].put_start_and_end_on(top[i], top[k] + 1e-6)
+                shadow[i].put_start_and_end_on(low[i], low[k] + 1e-6)
             for seg, i in zip(drops, drop_idx):
-                seg.put_start_and_end_on(pts[i] * [1, 1, 0] + OUT * FLOOR, pts[i] + OUT * 1e-4)
+                seg.put_start_and_end_on(low[i], top[i] + OUT * 1e-4)
             show_only(day_text, int(np.clip(round(t), 1, DAYS)) - 1)
 
         driver = Mobject()
@@ -336,21 +348,23 @@ class DriftGeometry(ThreeDScene):
 
         self.add(driver)
         self.begin_ambient_camera_rotation(rate=0.07)
-        self.play(FadeIn(head), FadeIn(floor), FadeIn(shadow), FadeIn(up), run_time=0.8)
-        self.play(FadeIn(ring), FadeIn(drops), FadeIn(day_text), FadeIn(key), run_time=0.8)
+        self.play(FadeIn(head), FadeIn(floor), FadeIn(day1), FadeIn(up), run_time=0.8)
+        self.play(FadeIn(ring), FadeIn(shadow), FadeIn(drops), FadeIn(day_text), FadeIn(key),
+                  run_time=0.8)
         self.play(*say("Day 1: the ring sits right above its shadow."), run_time=0.5)
         self.wait(2.2)
-        lines = {2: "Over days the ring bends and twists...",
-                 6: "...but its shadow on the floor never moves."}
+        lines = {2: "The ring bends up and down: drift the readout cannot see.",
+                 5: "But the shadow changes too: some drift leaks into what the readout sees.",
+                 8: "That leak is why a frozen readout drifts off target."}
         for d in range(2, DAYS + 1):
             anims = [day.animate(rate_func=smooth).set_value(d)]
             if d in lines:
                 anims += say(lines[d])
             self.play(*anims, run_time=1.3)
-            self.wait(0.5)
-        self.play(*say("The neurons only change in ways the readout cannot see.", ACCENT),
+            self.wait(0.7)
+        self.play(*say("Drift is partly hidden, partly not. Re-tuning the readout covers the rest.", ACCENT),
                   run_time=0.6)
-        self.wait(3.5)
+        self.wait(3.8)
         driver.clear_updaters()
         self.stop_ambient_camera_rotation()
         self.play(*[FadeOut(m) for m in self.mobjects], run_time=0.8)

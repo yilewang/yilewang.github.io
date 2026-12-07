@@ -1,8 +1,9 @@
 # Representational drift, Day 1 → Day 10
 
 A short [Manim](https://www.manim.community/) animation of representational
-drift: the behavior (and what a downstream readout reports) stays the same,
-while the neurons that carry it keep changing.
+drift: the behavior stays the same while the neurons that carry it keep
+changing. Part of that drift is hidden from the downstream readout, part of it
+is not, and a readout that keeps re-tuning itself covers the rest.
 
 Video: [`output/representational_drift.mp4`](output/representational_drift.mp4) (about 70 seconds)
 
@@ -14,8 +15,10 @@ Video: [`output/representational_drift.mp4`](output/representational_drift.mp4) 
 | --- | --- | --- |
 | The task | An animal running laps on a circular track | Never changes |
 | The neurons | Heat map, one row per neuron, sorted by where it fired on Day 1 | The clean diagonal scrambles: neurons shift, fade out, or switch on |
-| The readout | Decoded position against true position | Stays on the same line |
+| The readout | Decoded position against true position, for two readouts | The frozen one (gray) drifts off target; the re-tuned one (color) stays on the line |
 
+- **Two readouts:** one keeps its Day 1 weights forever, the other adjusts its
+  weights a little every day. Only the second one stays accurate.
 - **Follow one neuron:** one row is outlined and its tuning curve is drawn
   underneath. It fires near 165° on Day 1, near 55° on Day 5, and is almost
   silent by Day 9.
@@ -25,23 +28,28 @@ Video: [`output/representational_drift.mp4`](output/representational_drift.mp4) 
 
 **Part 2 – geometry view**
 
-The activity of all neurons is drawn as a ring in 3D. Over days the ring bends
-and twists, but its shadow on the floor (the part the readout sees) does not
-move. The drift only happens in directions the readout is blind to.
+The activity of all neurons is drawn as a ring in 3D. Its shadow on the floor
+is what the frozen readout sees. Over days the ring bends up and down (drift
+that readout cannot see), and the shadow also changes shape (drift that leaks
+into what it sees). Drift is not perfectly hidden, which is why the frozen
+readout goes off target and some re-tuning is needed.
 
 ## The toy model (`drift_model.py`)
 
-This is simulated data, built to illustrate the "hidden drift" idea. It is not
-a fit to real recordings.
+This is simulated data, built to illustrate the idea. It is not a fit to real
+recordings.
 
 - 58 neurons with bump-shaped tuning curves; 48 are active on Day 1, 10 switch on later.
 - Each day every neuron's preferred position takes a random step, and its
   strength wanders up and down.
-- The readout has fixed weights that never change. A small part of the
-  population activity (the part those weights listen to) is held constant;
-  everything else is free to drift.
-- The up/down axis of the 3D view is the change since Day 1 along the single
-  hidden direction that changes the most.
+- `LEAK` sets how much of the drift spills into what the Day 1 readout sees:
+  0 means the drift is perfectly hidden, 1 means nothing is hidden. The video
+  uses 0.5. How large this is in a real brain is an open, empirical question –
+  here it is simply a knob.
+- The frozen readout ends up about 15° off (it starts 3° off). The re-tuned
+  readout stays about 4–6° off, changing its weights by roughly 15% a day.
+- The 3D view shows only three directions: the two the readout uses, and the
+  one hidden direction that changes the most (out of 56 hidden ones).
 - The random seed and the followed neuron were picked so that neuron is a
   clear example.
 
@@ -71,7 +79,8 @@ For a quick low-quality draft:
 
 ## Things to tweak
 
-- `drift_model.py`: `PREF_STEP` (how fast neurons drift), `N_START` / `N_NEW`
+- `drift_model.py`: `PREF_STEP` (how fast neurons drift), `LEAK`
+  (how much drift the readout can see), `N_START` / `N_NEW`
   (how many neurons), `SEED`, `FOLLOW` (which neuron to follow).
 - `scenes.py`: captions, colors, and timing. `DriftMain` is part 1,
   `DriftGeometry` is part 2.
