@@ -3,7 +3,7 @@ Manim animation of representational drift, Day 1 -> Day 10.
 
 Scenes
 ------
-DriftMain      three panels (task / neurons / readout) + one followed neuron,
+DriftMain      three panels (task / neurons / readout) + a few followed neurons,
                then the "re-sort the neurons" trick on Day 10.
 DriftGeometry  3D view: the activity ring warps a lot in directions the
                readout cannot see, and also in directions it can.
@@ -16,13 +16,14 @@ import colorsys
 import numpy as np
 from manim import *
 
-from drift_model import DAYS, FOLLOW, N, P, READOUT_RADIUS, DriftModel
+from drift_model import DAYS, FOLLOW_SET, N, P, READOUT_RADIUS, DriftModel
 
 # ----------------------------------------------------------------- style ---
 BG = "#0e1116"
 INK = "#e6e9ef"
 MUTED = "#8b93a1"
 ACCENT = "#ffd166"
+FOLLOW_COLORS = ["#ffd166", "#4cc9f0", "#80ed99", "#ff8fa3"]   # one per followed neuron
 FONT = "Inter"
 config.background_color = BG
 
@@ -130,8 +131,10 @@ class DriftMain(Scene):
         h_y = T("neurons, sorted by Day 1", 17, MUTED).rotate(PI / 2).move_to([-HW / 2 - 0.3, PY, 0])
         h_y2 = T("same neurons, sorted by Day 10", 17, ACCENT).rotate(PI / 2).move_to(h_y)
         sweep = Line(UP * HH / 2, DOWN * HH / 2, color=WHITE, stroke_width=1.5).set_opacity(0.55)
-        mark = Rectangle(width=HW + 0.1, height=row_h + 0.05, color=ACCENT, stroke_width=2.5).set_z_index(6)
-        mark.add_updater(lambda m: m.move_to(rows[FOLLOW].get_center()))
+        marks = VGroup(*[Rectangle(width=HW + 0.1, height=row_h + 0.05, color=c, stroke_width=2.5).set_z_index(6)
+                         for c in FOLLOW_COLORS])
+        for mk, i in zip(marks, FOLLOW_SET):
+            mk.add_updater(lambda m, i=i: m.move_to(rows[i].get_center()))
 
         # --------------------------------------------- right: readout ---
         S = 2.75
@@ -152,34 +155,38 @@ class DriftMain(Scene):
             lambda d: T(f"frozen (gray): {model.mean_error_deg(d, 'frozen'):.0f}° off", 15, "#aab1bd"),
             lambda m: m.move_to(rc + [-S / 2 + 0.12, S / 2 - 0.46, 0], aligned_edge=LEFT))
 
-        # ------------------------------------ bottom: one neuron's curve ---
-        CW, CH = HW, 0.95
-        base_y = -2.95
-        cx0 = -CW / 2
+        # ------------------------------ bottom: a few neurons' curves ---
+        n_f = len(FOLLOW_SET)
+        PW, GAP, CH = 2.75, 0.55, 0.8
+        base_y = -2.88
+        starts = [-(n_f * PW + (n_f - 1) * GAP) / 2 + j * (PW + GAP) for j in range(n_f)]
 
-        def curve_points(values):
-            x = cx0 + np.arange(P + 1) / P * CW
+        def curve_points(values, x0):
+            x = x0 + np.arange(P + 1) / P * PW
             v = np.append(values, values[0])
             y = base_y + np.clip((v - VMIN) / (VMAX - VMIN), 0, 1.05) * CH
             return np.column_stack([x, y, np.zeros(P + 1)])
 
-        baseline = Line([cx0, base_y, 0], [cx0 + CW, base_y, 0], color=MUTED, stroke_width=1.5)
-        ghost = VMobject(color=MUTED, stroke_width=2).set_points_as_corners(
-            curve_points(model.activity(1)[FOLLOW]))
-        ghost = DashedVMobject(ghost, num_dashes=60)
-        curve = VMobject(color=ACCENT, stroke_width=4)
-        c_title = VGroup(T("Follow one neuron", 20, ACCENT, BOLD),
-                         T("(the outlined row)", 16, MUTED)).arrange(DOWN, buff=0.08, aligned_edge=RIGHT)
-        c_title.move_to([cx0 - 0.3, base_y + 0.45, 0], aligned_edge=RIGHT)
-        g_leg = T("dashed = its Day 1 tuning", 15, MUTED).move_to([0, base_y - 0.22, 0])
+        day1 = model.activity(1)
+        baseline = VGroup(*[Line([x0, base_y, 0], [x0 + PW, base_y, 0], color=MUTED, stroke_width=1.5)
+                            for x0 in starts])
+        ghost = VGroup(*[
+            DashedVMobject(VMobject(color=MUTED, stroke_width=2).set_points_as_corners(
+                curve_points(day1[i], x0)), num_dashes=50)
+            for i, x0 in zip(FOLLOW_SET, starts)])
+        curves = VGroup(*[VMobject(color=c, stroke_width=4) for c in FOLLOW_COLORS])
+        c_title = VGroup(T(f"Follow {n_f} neurons", 20, INK, BOLD),
+                         T("(the outlined rows)   ·   dashed = Day 1 tuning", 16, MUTED))
+        c_title.arrange(RIGHT, buff=0.2).move_to([0, -1.62, 0])
 
-        def note(d):
-            if model.gain[d - 1, FOLLOW] < 0.2:
-                s = f"Day {d}: almost silent"
-            else:
-                s = f"Day {d}: fires near {model.peak_deg(d, FOLLOW):.0f}°"
-            return T(s, 20, INK)
-        notes = day_stack(note, lambda m: m.move_to([CW / 2 + 0.3, base_y + 0.45, 0], aligned_edge=LEFT))
+        def make_note(i, color):
+            def note(d):
+                if model.gain[d - 1, i] < 0.2:
+                    return T("almost silent", 17, MUTED)
+                return T(f"fires near {model.peak_deg(d, i):.0f}°", 17, color)
+            return note
+        notes = [day_stack(make_note(i, c), lambda m, x0=x0: m.move_to([x0 + PW / 2, base_y - 0.24, 0]))
+                 for i, c, x0 in zip(FOLLOW_SET, FOLLOW_COLORS, starts)]
 
         # ---------------------------------------------- live updating ---
         def refresh(_m=None, dt=0):
@@ -193,7 +200,8 @@ class DriftMain(Scene):
             for i, im in enumerate(rows):
                 im.pixel_array[0, :, :3] = rgb[i]
                 im.pixel_array[0, :, 3] = 255
-            curve.set_points_as_corners(curve_points(x[FOLLOW]))
+            for cv, i, x0 in zip(curves, FOLLOW_SET, starts):
+                cv.set_points_as_corners(curve_points(x[i], x0))
 
             true, err = model.decoded_trials(t, "tuned")
             _, err_f = model.decoded_trials(t, "frozen")
@@ -211,7 +219,7 @@ class DriftMain(Scene):
             guess_old.move_to(tc + R * np.array([np.cos(gf), np.sin(gf), 0]))
             sweep.move_to([hc[0] - HW / 2 + self.lap * HW, hc[1], 0])
 
-            for group in (day_text, err_text, err_old, notes):
+            for group in (day_text, err_text, err_old, *notes):
                 show_only(group, k)
             for j2, tick in enumerate(ticks):
                 tick.set_color(ACCENT if j2 <= k else MUTED)
@@ -234,8 +242,8 @@ class DriftMain(Scene):
         # ------------------------------------------------------- Day 1 ---
         everything = Group(
             day_text, ticks, track, legend, t_title, t_sub, heat, frame, h_title, h_x, h_y,
-            box, diag, dots_old, dots, r_title, r_x, r_y, err_text, err_old, baseline, ghost, curve,
-            c_title, g_leg, notes, mouse, guess_old, guess, sweep, mark)
+            box, diag, dots_old, dots, r_title, r_x, r_y, err_text, err_old, baseline, ghost, curves,
+            c_title, *notes, mouse, guess_old, guess, sweep, marks)
         self.add(driver)
         self.play(FadeIn(everything), run_time=1.0)
         self.play(*say("Day 1: each neuron fires at its own spot on the track."), run_time=0.6)
@@ -272,7 +280,8 @@ class DriftMain(Scene):
         self.play(*say("...and the map is back. It is just carried by different neurons.", ACCENT),
                   run_time=0.6)
         self.wait(3.2)
-        mark.clear_updaters()
+        for mk in marks:
+            mk.clear_updaters()
         driver.clear_updaters()
         self.play(*[FadeOut(m) for m in self.mobjects], run_time=0.8)
 
