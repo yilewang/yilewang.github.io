@@ -24,10 +24,6 @@ GAIN_STEP = 1.0       # how much a neuron's strength wanders per day
 PREF_STEP = 0.42      # how far (radians) a preferred position moves per day
 
 SEED = 47
-# The neurons whose tuning curves are drawn next to the heat map. Picked by
-# hand to show four different fates: moves then goes silent / barely changes /
-# keeps firing but moves far / silent at first then switches on.
-FOLLOW_SET = [22, 32, 37, 53]
 
 
 def _smoothstep(x):
@@ -88,6 +84,3 @@ if __name__ == "__main__":
     r = [np.corrcoef(x1[i], x10[i])[0, 1] for i in range(N_START)]
     print("median tuning-curve correlation Day1 vs Day10:", round(float(np.median(r)), 2))
     print("active neurons per day:", (m.gain > 0.3).sum(axis=1))
-    for i in FOLLOW_SET:
-        print("neuron", i, "strength:", np.round(m.gain[:, i], 1).tolist(),
-              "peak (deg):", [round(m.peak_deg(d, i)) for d in range(1, DAYS + 1)])
