@@ -1,51 +1,52 @@
-# A rotation with more than one speed
+# One rotation, three different angles
 
-A short [Manim](https://www.manim.community/) animation about drift that is a
-rotation, but not the same rotation for every mode: the big modes of a
-representation turn slowly, the small ones turn fast. Procrustes alignment
-still closes the gap completely, and that is exactly why the different speeds
-are easy to miss.
+A short 3D [Manim](https://www.manim.community/) animation. A cloud of points
+is turned as one rigid object, yet its three main axes (its modes) end up at
+three different angles from where they started. Because it is still a single
+rotation, Procrustes alignment brings all three back.
 
 Video: [`output/anisotropic_rotation.mp4`](output/anisotropic_rotation.mp4)
 
 ## What you see
 
-1. **The usual picture.** A cloud of points (one point per stimulus) turns a
-   little every day, like one rigid object. Procrustes finds the one turn that
-   puts it back. One angle describes everything.
-2. **One turn per mode.** Three modes of the same representation, each drawn as
-   an arrow on its own dial. Arrow length is the size of the mode. Over ten
-   days the biggest mode turns 3° a day, the middle one 8°, the smallest 16°.
-   A plot on the right draws the turn of each mode against the day.
-3. **Procrustes still closes the gap.** Without alignment the match to Day 1
-   has dropped to 52%. Procrustes brings it back to 100% with a single matrix,
-   which undoes all three turns at once. The three speeds are hidden inside
-   that matrix.
+A cloud of dots in 3D with its three main axes drawn as colored arrows: long
+(mode 1), medium (mode 2) and short (mode 3). For each axis, a dashed line
+marks where it pointed on Day 1, and a shaded fan shows how far it has moved
+since. The angles are also written on the right.
+
+1. **Same angle for every axis.** The cloud turns around the diagonal between
+   its three axes. Every axis moves by the same amount (63° by Day 10).
+   Procrustes rotates the cloud back.
+2. **A different angle per axis.** The cloud turns around a line that lies
+   close to mode 1. It is still one rigid rotation, but mode 1 moves 53°,
+   mode 2 moves 87° and mode 3 moves 110°. Procrustes rotates the cloud back
+   again, and all three axes return to their Day 1 directions.
 
 ## The idea in plain words
 
-- In two dimensions a rotation is one angle. In many dimensions a rotation is
-  a set of angles, one per plane. They do not have to be equal.
-- Procrustes looks for the best rotation of the whole space. Any set of
-  per-plane angles is still a rotation, so Procrustes can undo it exactly.
-- So "Procrustes closes the gap" tells you the drift is a rotation. It does
-  not tell you that every mode drifts at the same rate.
-- To see the rates, measure the turn mode by mode instead of looking only at
-  the overall fit.
+- A rigid rotation turns the whole cloud around one line.
+- An axis that lies close to that line barely moves. An axis at right angles
+  to it swings by the full angle.
+- So "each mode drifts by a different amount" and "the drift is a rotation"
+  can both be true at the same time.
+- Procrustes looks for the best rotation of the whole cloud. It does not care
+  how the movement is shared between the axes, so it undoes both cases exactly.
+- In more than three dimensions a rotation can turn several separate planes at
+  once, each by its own angle, so the modes can differ even more freely. The
+  3D picture is the simplest case you can actually draw.
 
 ## The toy model (`rotation_model.py`)
 
 Simulated data, built to illustrate the idea. It is not a fit to real
 recordings.
 
-- 30 neurons, 60 stimuli, three modes with sizes 1.0, 0.7 and 0.45.
-- Each mode turns in its own plane, towards a fresh direction, at its own
-  constant speed.
-- Which modes are fast is a choice. Here the small modes are the fast ones;
-  swap the numbers in `RATES_DEG` to try the opposite.
-- `measured_angles_deg` recovers each mode's turn from the data alone: it
-  compares where a mode points on Day 1 with where the same stimulus pattern
-  points on a later day.
+- 90 points in 3D, with axis lengths 2.0, 1.3 and 0.8.
+- Each day the cloud is turned a bit further around one fixed line
+  (80° in total for the first case, 110° for the second).
+- Procrustes is computed from the two clouds with an SVD. The script checks
+  that it is the exact inverse of the drift and that the gap goes to zero.
+- Which mode is the slow one is a choice. Change the rotation axis in `CASES`
+  to put it next to a different mode.
 
 Check the numbers without rendering anything:
 
