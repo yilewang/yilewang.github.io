@@ -27,6 +27,10 @@ manim -pqh trial_similarity.py TrialSimilarity
 manim -pqh geometry_drift.py GeometryDrift
 ```
 
+```bash
+manim -pqh drift_subspace.py DriftSubspace
+```
+
 Or render all three into `output/`:
 
 ```bash
@@ -74,3 +78,16 @@ LaTeX is not needed: every label is drawn with `Text`.
   the 50% describes this toy mix, not a measurement of those datasets.
 - If the best fit from `scipy.linalg.orthogonal_procrustes` is a mirror image,
   it is replaced by the best true rotation.
+
+### `DriftSubspace` (about 37 s)
+
+Asks where drift falls: inside the Day-1 coding plane, or in the direction that plane
+cannot see (the null space). It splits one drift arrow into those two parts, defines
+α as the share of drift inside the plane, shows three cases (all inside, all outside,
+random), and ends with a bar chart.
+
+- The formula uses `MathTex` when LaTeX is installed and plain text otherwise.
+- In a 3-neuron picture with a 2D plane, chance is 2 of 3 directions (0.67), not the
+  lower values real data gives. The four "random" arrows are the draw, out of 200
+  seeded draws, whose α is closest to that chance value.
+- The bars in the last part are made-up example values, not measurements.
