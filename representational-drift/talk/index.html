@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Representational drift talk</title>
-<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
+<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. A last slide shows a 3D rat brain that can be turned, with the nine brain regions of the talk in colour. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
 <style>
   :root { --bg: #0e1116; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
   * { box-sizing: border-box; }
@@ -18,6 +18,10 @@
   #videoBox video, #videoBox img { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
                     visibility: hidden; background: var(--bg); }
   #videoBox video.on, #videoBox img.on { visibility: visible; }
+  #atlasBox { display: none; }
+  #atlasBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #atlasBox canvas:active { cursor: grabbing; }
+  #atlasBox .grip { top: 4px; left: 4px; }
   #stage { cursor: pointer; }
   body.editing #stage { cursor: default; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
@@ -68,6 +72,7 @@
       <video muted playsinline preload="auto" src="clips/04.mp4"></video>
       <video muted playsinline preload="auto" src="clips/05.mp4"></video>
     </div>
+    <div id="atlasBox" class="item"><canvas></canvas></div>
   </div>
 </div>
 
@@ -92,8 +97,10 @@
 </div>
 <div id="hint"></div>
 
-<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}]}</script>
-<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
+<script src="atlas/three.min.js" defer></script>
+<script src="atlas/atlas_data.js" defer></script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}, {"title": "Brain regions", "clips": 0, "atlas": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]]}}</script>
+<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Rat brain: Waxholm Space atlas, Kleven et al. (2023), CC BY 4.0.  Drag to turn the brain.", "color": "#8b93a1"}]}]}</script>
 <script>
 (function () {
   "use strict";
@@ -103,6 +110,10 @@
   var KEY = "drift-talk-layout-" + deck.version;
   var layout = JSON.parse(JSON.stringify(baked));
   try { var kept = localStorage.getItem(KEY); if (kept) layout = JSON.parse(kept); } catch (e) {}
+  baked.slides.forEach(function (b, i) {      // slides added since the edits were kept
+    if (!layout.slides[i]) layout.slides[i] = JSON.parse(JSON.stringify(b));
+    if (b.atlas && !layout.slides[i].atlas) layout.slides[i].atlas = JSON.parse(JSON.stringify(b.atlas));
+  });
 
   var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
   var videoBox = document.getElementById("videoBox");
@@ -165,8 +176,123 @@
   }
   document.addEventListener("pointerdown", prime, true);
   document.addEventListener("keydown", prime, true);
+  // ------------------------------------------------- the 3D brain ---
+  // A see-through rat brain with the regions of the talk in colour. Drag it to turn it.
+  var atlasBox = document.getElementById("atlasBox"), atlasCanvas = atlasBox.querySelector("canvas");
+  var ATLAS_RATIO = 0.52, START_VIEW = [0.46, 0.58], atlas = null;
+  function atlasInit() {
+    if (atlas || !window.THREE || !window.ATLAS_DATA) return;
+    var T = THREE, bin = atob(window.ATLAS_DATA), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var data = bytes.buffer, at = 0;
+    function read(Type, n) { var a = new Type(data.slice(at, at + n * Type.BYTES_PER_ELEMENT)); at += a.byteLength; return a; }
+    var scene = new T.Scene(), group = new T.Group(), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
+    cam.position.z = 2000;
+    var sun = new T.DirectionalLight(0xffffff, 2.1); sun.position.set(-2, 4, 3);
+    scene.add(group, new T.HemisphereLight(0xffffff, 0x8899bb, 1.5), sun);
+    var regions = deck.atlas.regions;
+    for (var k = 0; k <= regions.length; k++) {          // the first shape is the whole brain
+      var head = read(Uint32Array, 2), v = read(Float32Array, head[0] * 3), f = read(Uint16Array, head[1] * 3);
+      var g = new T.BufferGeometry();
+      g.setAttribute("position", new T.BufferAttribute(v, 3)); g.setIndex(new T.BufferAttribute(f, 1));
+      g.translate(-450, -215, -266); g.scale(1, -1, -1); g.computeVertexNormals();
+      var mat = new T.MeshPhongMaterial({ color: k ? regions[k - 1][1] : 0xb6cee9, shininess: 24,
+                                          specular: 0x313542, side: T.DoubleSide, transparent: !k });
+      if (!k) {
+        mat.side = T.BackSide; mat.opacity = 0.28;
+        mat.onBeforeCompile = function (sh) {
+          sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>",
+            "diffuseColor.a *= 0.87 + 2.05*pow(1.0-abs(normal.z),2.0);\n#include <opaque_fragment>");
+        };
+      }
+      group.add(new T.Mesh(g, mat));
+    }
+    atlas = { T: T, scene: scene, group: group, cam: cam, x: START_VIEW[0], y: START_VIEW[1], zoom: 1,
+              renderer: new T.WebGLRenderer({ alpha: true, antialias: true }), ctx: atlasCanvas.getContext("2d") };
+  }
+  function atlasDraw() {
+    atlasInit();
+    if (!atlas || atlasBox.style.display === "none") return;
+    var a = atlas, T = a.T, w = atlasBox.offsetWidth, h = atlasBox.offsetHeight;
+    var d = Math.max(1, Math.min(2, scale * (window.devicePixelRatio || 1)));      // sharpness
+    var cw = Math.round(w * d), ch = Math.round(h * d);
+    if (atlasCanvas.width !== cw || atlasCanvas.height !== ch) {
+      atlasCanvas.width = cw; atlasCanvas.height = ch; a.renderer.setSize(cw, ch, false);
+    }
+    var ctx = a.ctx; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+    var s = Math.min(w / 1020, h / 600) * a.zoom;
+    a.cam.right = w / 2 / s; a.cam.left = -a.cam.right; a.cam.top = h / 2 / s; a.cam.bottom = -a.cam.top;
+    a.cam.updateProjectionMatrix();
+    a.group.rotation.set(a.x, a.y, 0, "XYZ");
+    a.renderer.render(a.scene, a.cam); ctx.drawImage(a.renderer.domElement, 0, 0, w, h);
+    // name tags: half of them on the left, half on the right, each pointing at its region
+    var p = new T.Vector3(), tags = deck.atlas.regions.map(function (r, i) {
+      var pts = a.group.children[i + 1].geometry.attributes.position, xs = [], ys = [], sum = 0;
+      for (var j = 0; j < pts.count; j += 3) {
+        p.fromBufferAttribute(pts, j).applyMatrix4(a.group.matrixWorld);
+        xs.push(w / 2 + p.x * s); ys.push(h / 2 - p.y * s); sum += xs[xs.length - 1];
+      }
+      return { name: r[0], color: r[1], xs: xs, ys: ys, cx: sum / xs.length };
+    });
+    tags.sort(function (m, n) { return m.cx - n.cx; });
+    var nLeft = Math.ceil(tags.length / 2);
+    [tags.slice(0, nLeft), tags.slice(nLeft)].forEach(function (side, which) {
+      side.forEach(function (t) {             // point at the part of the region nearest to its tag
+        var lo = Math.min.apply(null, t.xs), hi = Math.max.apply(null, t.xs), n = 0;
+        var edge = which ? hi - 0.3 * (hi - lo) : lo + 0.3 * (hi - lo);
+        t.ax = 0; t.ay = 0;
+        t.xs.forEach(function (x, j) { if (which ? x >= edge : x <= edge) { t.ax += x; t.ay += t.ys[j]; n++; } });
+        t.ax /= n; t.ay /= n;
+      });
+      side.sort(function (m, n) { return m.ay - n.ay; });
+      ctx.font = "600 27px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
+      side.forEach(function (t, j) {
+        var ty = h * (0.5 + 0.8 * ((j + 0.5) / side.length - 0.5));
+        var tw = ctx.measureText(t.name).width + 34, left = which ? w - tw - 8 : 8;
+        ctx.strokeStyle = t.color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(which ? left : left + tw, ty); ctx.stroke();
+        ctx.beginPath(); ctx.arc(t.ax, t.ay, 6, 0, 7); ctx.fillStyle = t.color; ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = "#101928f5"; ctx.strokeStyle = t.color; ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(left, ty - 26, tw, 52, 10); else ctx.rect(left, ty - 26, tw, 52);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = t.color; ctx.fillText(t.name, left + 17, ty + 1);
+      });
+    });
+  }
+  var turning = null, turned = false;
+  atlasCanvas.addEventListener("pointerdown", function (ev) {
+    if (!atlas) return;
+    turning = { x: ev.clientX, y: ev.clientY, far: 0 }; turned = false;
+    atlasCanvas.setPointerCapture(ev.pointerId);
+  });
+  atlasCanvas.addEventListener("pointermove", function (ev) {
+    if (!turning || !atlas) return;
+    var dx = ev.clientX - turning.x, dy = ev.clientY - turning.y;
+    turning.x = ev.clientX; turning.y = ev.clientY; turning.far += Math.abs(dx) + Math.abs(dy);
+    if (turning.far > 5) turned = true;
+    atlas.x += dy * 0.008; atlas.y += dx * 0.008; atlasDraw();
+  });
+  ["pointerup", "pointercancel"].forEach(function (n) {
+    atlasCanvas.addEventListener(n, function () { turning = null; });
+  });
+  atlasCanvas.addEventListener("dblclick", function () {      // double click: back to the first view
+    if (atlas) { atlas.x = START_VIEW[0]; atlas.y = START_VIEW[1]; atlas.zoom = 1; atlasDraw(); }
+  });
+  atlasCanvas.addEventListener("wheel", function (ev) {
+    if (!atlas) return;
+    ev.preventDefault();
+    atlas.zoom = Math.max(0.5, Math.min(4, atlas.zoom * Math.exp(-ev.deltaY * 0.001))); atlasDraw();
+  }, { passive: false });
+  // a drag turns the brain; only a plain click or tap moves on to the next step
+  atlasBox.addEventListener("click", function (ev) { if (turned) { ev.stopPropagation(); turned = false; } });
+  window.addEventListener("load", function () { atlasDraw(); });
+  window.addEventListener("resize", function () { setTimeout(atlasDraw, 80); });
+
   function show(animate) {                  // put the current stop on screen
     var stop = stops[pos];
+    atlasBox.style.display = deck.slides[stop.slide].atlas ? "block" : "none";
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
@@ -216,6 +342,7 @@
   function boxOf(el) {
     var sl = slideLayout();
     if (el === videoBox) return sl.video;
+    if (el === atlasBox) return sl.atlas;
     return sl.texts.filter(function (t) { return t.id === el.dataset.id; })[0];
   }
   function drag(handle, el, mode) {
@@ -230,6 +357,7 @@
         else { box.w = Math.max(80, Math.round(start.w + dx)); }
         place(el, box);
         if (el === videoBox) el.style.height = box.w * H / W + "px";
+        if (el === atlasBox) { el.style.height = box.w * ATLAS_RATIO + "px"; atlasDraw(); }
       };
       var up = function () {
         handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); save();
@@ -269,10 +397,12 @@
     Array.prototype.forEach.call(stage.querySelectorAll(".text"), function (n) { n.remove(); });
     var sl = slideLayout();
     place(videoBox, sl.video); videoBox.style.height = sl.video.w * H / W + "px";
+    if (sl.atlas) { place(atlasBox, sl.atlas); atlasBox.style.height = sl.atlas.w * ATLAS_RATIO + "px"; }
     sl.texts.forEach(makeText);
   }
   function refresh() {
     drawSlide(false);
+    atlasDraw();
     var stop = stops[pos], sl = deck.slides[stop.slide];
     document.getElementById("where").textContent =
       sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "");
@@ -297,6 +427,8 @@
   }
   if (!videoBox.querySelector(".grip")) addHandles(videoBox);
   videoBox.addEventListener("pointerdown", function () { if (editing) select(videoBox); });
+  addHandles(atlasBox);
+  atlasBox.addEventListener("pointerdown", function () { if (editing) select(atlasBox); });
 
   document.getElementById("edit").onclick = function () { setEditing(!editing); };
   document.getElementById("addText").onclick = function () {
@@ -304,14 +436,14 @@
     slideLayout().texts.push(t); select(makeText(t)); save();
   };
   function resizeText(f) {
-    if (!selected || selected === videoBox) { flash("Select a text box first"); return; }
+    if (!selected || selected === videoBox || selected === atlasBox) { flash("Select a text box first"); return; }
     var t = boxOf(selected); t.size = Math.max(12, Math.round(t.size * f));
     selected.style.fontSize = t.size + "px"; save();
   }
   document.getElementById("smaller").onclick = function () { resizeText(1 / 1.12); };
   document.getElementById("bigger").onclick = function () { resizeText(1.12); };
   document.getElementById("remove").onclick = function () {
-    if (!selected || selected === videoBox) { flash("Select a text box first"); return; }
+    if (!selected || selected === videoBox || selected === atlasBox) { flash("Select a text box first"); return; }
     var sl = slideLayout(), id = selected.dataset.id;
     sl.texts = sl.texts.filter(function (t) { return t.id !== id; });
     selected.remove(); select(null); save();
@@ -344,7 +476,7 @@
       document.documentElement.requestFullscreen().catch(function () {});
     }
     if (!on && document.fullscreenElement) document.exitFullscreen();
-    setTimeout(fit, 60);
+    setTimeout(function () { fit(); atlasDraw(); }, 60);
   }
   document.getElementById("full").onclick = function () { present(true); };
   document.addEventListener("fullscreenchange", function () {

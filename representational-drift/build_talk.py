@@ -19,6 +19,20 @@ SLIDES = [
     {"title": "Cover", "clips": 0},
     {"title": "Video 1", "clips": 1},
     {"title": "Video 2", "clips": 4},
+    {"title": "Brain regions", "clips": 0, "atlas": True},
+]
+# The 3D brain (talk/atlas/, made by build_atlas.py). The shapes in atlas_data.js come in this
+# order, after the whole-brain shell. Names and colours of the regions in the talk:
+ATLAS_REGIONS = [
+    ["Hippocampus CA1", "#ff9766"],
+    ["Posterior parietal cortex", "#bb96ff"],
+    ["Visual cortex", "#4fdbc7"],
+    ["Auditory cortex", "#61aaff"],
+    ["Retrosplenial cortex", "#ffd166"],
+    ["Orbitofrontal cortex", "#ff7eb6"],
+    ["Medial prefrontal cortex", "#a3e635"],
+    ["Postsubiculum", "#d9b38c"],
+    ["Anterior cingulate cortex", "#f2665f"],
 ]
 DEFAULT_VIDEO = {"x": 160, "y": 150, "w": 1600}        # on a 1920 x 1080 slide
 
@@ -38,7 +52,12 @@ def default_layout():
     videos = [{"video": dict(DEFAULT_VIDEO), "texts": [
         text(f"title{i}", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
         for i in (1, 2)]
-    return {"slides": [cover] + videos}
+    brain = {"video": dict(DEFAULT_VIDEO), "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [
+        text("brain-title", 48, 54, "Brain regions in this talk", bold=True),
+        text("brain-credit", 1010, 22, "Rat brain: Waxholm Space atlas, Kleven et al. (2023), CC BY 4.0."
+             "  Drag to turn the brain.", color="#8b93a1"),
+    ]}
+    return {"slides": [cover] + videos + [brain]}
 
 
 def main():
@@ -67,7 +86,7 @@ def main():
 
     layout_file = HERE / "talk_layout.json"
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
-    deck = {"version": 2, "slides": SLIDES}
+    deck = {"version": 2, "slides": SLIDES, "atlas": {"regions": ATLAS_REGIONS}}
 
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))

@@ -79,3 +79,12 @@ python build_talk.py
 - Edits made in the page are kept in the browser. "Save page" downloads a copy with
   the edits inside it. To make edits permanent here, save the text from "Show layout"
   as `talk_layout.json` and run `build_talk.py` again.
+
+### The brain regions slide
+
+The last slide shows a 3D rat brain (Waxholm Space atlas, Kleven et al. 2023, CC BY 4.0) with the
+nine regions of the talk in colour. Drag it to turn it, scroll to zoom, double click to reset.
+`build_atlas.py` made `talk/atlas/atlas_data.js`: it takes the shapes from the atlas page that was
+supplied (whole brain, CA1, posterior parietal, visual, auditory) and adds five more from the same
+atlas (retrosplenial, orbitofrontal, medial prefrontal = prelimbic + infralimbic, postsubiculum =
+the atlas's presubiculum, anterior cingulate = cingulate areas 1 and 2).
