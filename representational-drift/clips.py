@@ -9,13 +9,14 @@ one pass along a straight track. A vertical line rises from the device, so the
 x-axis of the curve (the stimulus) reads as "where the rat is".
 
 Video 2 starts on the last frame of Video 1. The plot and track move up, the
-rat goes back to the start, the tuning curve turns into the top row of a heat
-map, and the heat map of all neurons appears (y = neurons, x = stimulus).
+tuning curve turns into one row of colour (the middle row, because it peaks
+mid-track), the other neurons fill in to make the heat map, and then the heat
+map drifts over the days. The track and the rat stay still at the top.
 """
 import numpy as np
 from manim import *
 
-from drift_model import FOLLOW, N_START, LinearDriftModel
+from drift_model import DAYS, FOLLOW, N_START, LinearDriftModel
 from scenes import ACCENT, BG, INK, MUTED, T, heat_rgb
 
 P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot, track and heat map
@@ -24,7 +25,9 @@ PASS_TIME = 5                    # seconds for the rat's single pass along the t
 # layout before (Video 1) and after (end of Video 2) the move up
 BASE_0, TALL_0, TRACK_0 = 0.3, 2.8, -2.3
 BASE_1, TALL_1, TRACK_1 = 2.05, 1.5, 1.35
-HEAT_TOP, HEAT_H = 0.8, 3.9      # heat map: top edge and height
+TRACK_TOP = 3.25                 # where the track rests while the heat map plays
+HEAT_TOP, HEAT_H = 2.6, 5.7      # heat map: top edge and height
+DRIFT_TIME = 12                  # seconds for the heat map to drift over all the days
 
 
 def lerp(a, b, t):
@@ -60,6 +63,7 @@ class Stage:
         n = len(self.rate)
         self.xs = P_LEFT + np.arange(n) / (n - 1) * P_WIDTH
         self.where, self.up = ValueTracker(where), ValueTracker(up)
+        self.lift = ValueTracker(0.0)            # extra rise of the track (Video 2)
         self.faces_left = False
 
         self.x_axis = Line(LEFT, RIGHT, color=MUTED, stroke_width=2)
@@ -85,7 +89,7 @@ class Stage:
         return lerp(TALL_0, TALL_1, self.up.get_value())
 
     def track_y(self):
-        return lerp(TRACK_0, TRACK_1, self.up.get_value())
+        return lerp(TRACK_0, TRACK_1, self.up.get_value()) + self.lift.get_value()
 
     def curve_points(self, base, tall):
         return np.column_stack([self.xs, base + self.rate * tall, np.zeros(len(self.xs))])
@@ -125,22 +129,16 @@ class Video1(Scene):
 class Video2(Scene):
     def construct(self):
         stage = Stage(where=1.0)                 # exactly the last frame of Video 1
+        model = stage.model
         self.add(*stage.parts())
         self.wait(0.4)
 
         # 1. the plot and the track move up, making room below
         self.play(stage.up.animate.set_value(1), FadeOut(stage.x_label), run_time=1.6)
 
-        # 2. the rat goes back to the start
-        stage.faces_left = True
-        self.play(stage.where.animate.set_value(0), run_time=1.8)
-        stage.faces_left = False
-        self.wait(0.3)
-
-        # ---- the heat map: this neuron on top, the others sorted below ----
-        order = [FOLLOW] + [i for i in range(N_START) if i != FOLLOW]
-        rgb = heat_rgb(stage.model.activity(1))
-        n_rows, n_cols = len(order), rgb.shape[1]
+        # ---- the heat map: neurons sorted by where they fire on Day 1 ----
+        day = ValueTracker(1.0)
+        n_rows, n_cols = N_START, len(stage.rate)
         row_h = HEAT_H / n_rows
         centre_x = P_LEFT + P_WIDTH / 2
 
@@ -148,43 +146,68 @@ class Video2(Scene):
             return HEAT_TOP - (k + 0.5) * row_h
 
         rows = []
-        for k, i in enumerate(order):
-            pixels = np.zeros((1, n_cols, 4), dtype=np.uint8)
-            pixels[0, :, :3], pixels[0, :, 3] = rgb[i], 255
-            im = ImageMobject(pixels)
+        for k in range(n_rows):
+            im = ImageMobject(np.zeros((1, n_cols, 4), dtype=np.uint8))
             im.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
             im.stretch_to_fit_width(P_WIDTH).stretch_to_fit_height(row_h * 1.06)
             rows.append(im.move_to([centre_x, slot_y(k), 0]))
 
-        # 3. the tuning curve becomes the top row
-        DROP_BASE, STRIP_Y, STRIP_H = -0.75, -1.0, 0.34
+        def paint(_m=None):
+            rgb = heat_rgb(model.activity(day.get_value()))
+            for k, im in enumerate(rows):
+                im.pixel_array[0, :, :3] = rgb[k]
+                im.pixel_array[0, :, 3] = 255
+
+        painter = Mobject()
+        painter.add_updater(paint)
+        paint()
+        self.add(painter)
+
+        # 2. the tuning curve comes down and turns into one row of colour.
+        #    It peaks mid-track, so its row is in the middle of the heat map.
+        ROW_Y, STRIP_H, SMALL = slot_y(FOLLOW), 0.34, 0.8
         drop, squash = ValueTracker(0.0), ValueTracker(0.0)
 
-        def copy_points():
-            base = lerp(BASE_1, DROP_BASE, drop.get_value())
-            pts = stage.curve_points(base, TALL_1)
-            pts[:, 1] = lerp(pts[:, 1], STRIP_Y, squash.get_value())
+        def twin_points():
+            d = drop.get_value()
+            pts = stage.curve_points(lerp(BASE_1, ROW_Y + STRIP_H / 2 + 0.06, d), lerp(TALL_1, SMALL, d))
+            pts[:, 1] = lerp(pts[:, 1], ROW_Y, squash.get_value())
             return pts
 
-        twin = VMobject(color=INK, stroke_width=5).set_points_smoothly(copy_points())
-        twin.add_updater(lambda m: m.set_points_smoothly(copy_points()))
+        twin = VMobject(color=INK, stroke_width=5).set_points_smoothly(twin_points())
+        twin.add_updater(lambda m: m.set_points_smoothly(twin_points()))
+        self.remove(stage.curve)
         self.add(twin)
-        self.play(drop.animate.set_value(1), run_time=1.2)          # a copy of the curve comes down
-        strip = rows[0]
-        strip.stretch_to_fit_height(STRIP_H).move_to([centre_x, STRIP_Y, 0])
+        self.play(drop.animate.set_value(1), FadeOut(stage.x_axis), FadeOut(stage.y_axis),
+                  FadeOut(stage.y_label), FadeOut(stage.line), run_time=1.4)
+        strip = rows[FOLLOW]
+        strip.stretch_to_fit_height(STRIP_H)
         self.play(FadeIn(strip), run_time=0.8)                      # its colours: bright = high
         self.wait(0.4)
         self.play(squash.animate.set_value(1), run_time=1.2)        # the curve flattens into them
         twin.clear_updaters()
-        self.play(FadeOut(twin), run_time=0.4)
-        self.play(strip.animate.stretch_to_fit_height(row_h * 1.06)
-                  .move_to([centre_x, slot_y(0), 0]), run_time=1.0)  # ...and it is the top row
+        # the strip thins to one row; the track and the rat settle at the top and stay there
+        self.play(FadeOut(twin), strip.animate.stretch_to_fit_height(row_h * 1.06),
+                  stage.lift.animate.set_value(TRACK_TOP - TRACK_1), run_time=1.2)
 
-        # 4. the heat map of all the neurons
+        # only that one row for now, clearly marked
+        pointer = Triangle(color=ACCENT, fill_opacity=1, stroke_width=0).scale(0.1).rotate(PI / 2)
+        pointer.move_to([P_LEFT + P_WIDTH + 0.22, ROW_Y, 0])
+        outline = Rectangle(width=P_WIDTH + 0.04, height=row_h * 1.5, color=ACCENT, stroke_width=1.8
+                            ).move_to([centre_x, ROW_Y, 0]).set_z_index(4)
         frame = Rectangle(width=P_WIDTH + 0.04, height=HEAT_H + 0.04, color=MUTED, stroke_width=1.5
                           ).move_to([centre_x, HEAT_TOP - HEAT_H / 2, 0])
         y_label = T("neurons", 20, MUTED).rotate(PI / 2).move_to([P_LEFT - 0.4, HEAT_TOP - HEAT_H / 2, 0])
         x_label = T("stimulus", 20, MUTED).move_to([0, HEAT_TOP - HEAT_H - 0.35, 0])
-        self.play(LaggedStart(*[FadeIn(r) for r in rows[1:]], lag_ratio=0.04),
-                  FadeIn(frame), FadeIn(y_label), FadeIn(x_label), run_time=2.4)
-        self.wait(0.8)
+        self.play(FadeIn(pointer), FadeIn(outline), FadeIn(frame), FadeIn(y_label), FadeIn(x_label),
+                  run_time=0.6)
+        self.wait(1.0)
+
+        # 3. all the other neurons: bright along the diagonal
+        others = [r for k, r in enumerate(rows) if k != FOLLOW]
+        self.play(LaggedStart(*[FadeIn(r) for r in others], lag_ratio=0.04), run_time=2.4)
+        self.wait(1.5)
+
+        # 4. the days go by: the pattern drifts
+        self.play(day.animate(rate_func=linear).set_value(DAYS), run_time=DRIFT_TIME)
+        self.wait(1.0)
