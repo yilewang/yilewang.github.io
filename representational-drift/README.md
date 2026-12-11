@@ -62,3 +62,20 @@ For a quick low-quality draft:
   (how many neurons), `SEED`.
 - `scenes.py`: `SHOWN` (how many traces in the third column), captions,
   colors, and timing.
+
+## The talk as a web page
+
+`talk/index.html` is one self-contained page that plays the clips step by step
+(right arrow = next, left arrow = back) and has an edit mode (press `E`) for
+moving, resizing and retyping the boxes on each slide.
+
+```bash
+manim-slides render --quality=h --fps 30 talk.py Talk
+python build_talk.py
+```
+
+- `clips.py` holds the animations (`Video1`, `Video2`), `talk.py` cuts them into
+  click-through pieces, and `build_talk.py` puts the pieces into `talk_template.html`.
+- Edits made in the page are kept in the browser. "Save page" downloads a copy with
+  the edits inside it. To make edits permanent here, save the text from "Show layout"
+  as `talk_layout.json` and run `build_talk.py` again.

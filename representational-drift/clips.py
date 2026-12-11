@@ -118,8 +118,9 @@ class Stage:
                 self.track, self.line, self.rat]
 
 
-class Video1(Scene):
-    def construct(self):
+def video1(self):
+    """Body of Video 1; `self` is the scene."""
+    if True:
         stage = Stage(where=0.0)
         self.add(*stage.parts())
         self.wait(0.5)
@@ -127,8 +128,10 @@ class Video1(Scene):
         self.wait(0.5)
 
 
-class Video2(Scene):
-    def construct(self):
+def video2(self, pause=lambda: None):
+    """Body of Video 2; `pause` is called at each point where a talk would stop."""
+    if True:
+        self.clear()
         stage = Stage(where=1.0)                 # exactly the last frame of Video 1
         model = stage.model
         self.add(*stage.parts())
@@ -140,6 +143,7 @@ class Video2(Scene):
                   FadeOut(stage.x_label), run_time=1.8)
         stage.faces_left = False
         self.wait(0.2)
+        pause()
 
         # ---- the heat map: neurons sorted by where they fire on Day 1 ----
         day = ValueTracker(1.0)
@@ -214,6 +218,7 @@ class Video2(Scene):
         self.play(FadeIn(pointer), FadeIn(outline), FadeIn(frame), FadeIn(y_label), FadeIn(x_label),
                   run_time=0.6)
         self.wait(1.0)
+        pause()
 
         # 3. the other neurons arrive row by row, as a wave travelling up and down from that row
         front = ValueTracker(0.0)                 # how many rows away the wave has reached
@@ -236,9 +241,20 @@ class Video2(Scene):
         self.play(front.animate(rate_func=linear).set_value(far), run_time=WAVE_TIME)
         waver.clear_updaters()
         self.wait(0.6)
+        pause()
         self.play(FadeOut(outline), FadeOut(pointer), run_time=0.6)   # the yellow marks go away
         self.wait(0.8)
 
         # 4. the days go by: the pattern drifts
         self.play(day.animate(rate_func=linear).set_value(DAYS), run_time=DRIFT_TIME)
         self.wait(1.0)
+
+
+class Video1(Scene):
+    def construct(self):
+        video1(self)
+
+
+class Video2(Scene):
+    def construct(self):
+        video2(self)
