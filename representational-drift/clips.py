@@ -14,7 +14,7 @@ from scenes import ACCENT, BG, INK, MUTED, T
 from slides import FOLLOW, LinearDriftModel
 
 P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot and track
-PASS_TIME = 10                   # seconds for the rat's single pass along the track
+PASS_TIME = 5                    # seconds for the rat's single pass along the track
 
 
 def make_rat(length=1.9):
