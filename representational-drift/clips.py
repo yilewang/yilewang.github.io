@@ -1,23 +1,37 @@
 """
 Short clips for a talk, one scene per clip (plain Manim, no slide add-on).
 
-    manim -qh --fps 30 clips.py Clip01TuningCurve
+    manim -qh --fps 30 clips.py Video1
+    manim -qh --fps 30 clips.py Video2
 
-Clip 01: one tuning curve on top; below it a rat with a recording device makes
-one slow pass along a straight track. A vertical line follows the rat, so the
+Video 1: one tuning curve on top; below it a rat with a recording device makes
+one pass along a straight track. A vertical line rises from the device, so the
 x-axis of the curve (the stimulus) reads as "where the rat is".
+
+Video 2 starts on the last frame of Video 1. The plot and track move up, the
+rat goes back to the start, the tuning curve turns into the top row of a heat
+map, and the heat map of all neurons appears (y = neurons, x = stimulus).
 """
 import numpy as np
 from manim import *
 
-from scenes import ACCENT, BG, INK, MUTED, T
-from slides import FOLLOW, LinearDriftModel
+from drift_model import FOLLOW, N_START, LinearDriftModel
+from scenes import ACCENT, BG, INK, MUTED, T, heat_rgb
 
-P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot and track
+P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot, track and heat map
 PASS_TIME = 5                    # seconds for the rat's single pass along the track
 
+# layout before (Video 1) and after (end of Video 2) the move up
+BASE_0, TALL_0, TRACK_0 = 0.3, 2.8, -2.3
+BASE_1, TALL_1, TRACK_1 = 2.05, 1.5, 1.35
+HEAT_TOP, HEAT_H = 0.8, 3.9      # heat map: top edge and height
 
-def make_rat(length=1.9):
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def make_rat(length=1.1):
     """A top-down rat with a small recording device on its head, facing right."""
     fur, pink, device = "#eceef2", "#ffb3c1", "#3a86ff"
     tail = ArcBetweenPoints([-0.38, 0, 0], [-0.95, 0.10, 0], angle=-0.9, color=pink, stroke_width=4)
@@ -29,46 +43,148 @@ def make_rat(length=1.9):
     box = RoundedRectangle(width=0.2, height=0.17, corner_radius=0.03, color=WHITE, stroke_width=1.5,
                            fill_color=device, fill_opacity=1).move_to([0.27, 0, 0])
     light = Dot([0.27, 0, 0], radius=0.03, color="#7CFFB2")
-    rat = VGroup(tail, ears, body, head, nose, box, light)
+    rat = VGroup(tail, ears, body, head, nose, box, light)      # box is rat[5]
     return rat.scale(length / rat.width)
 
 
-class Clip01TuningCurve(Scene):
+class Stage:
+    """The tuning-curve plot, the track, the rat and its vertical line.
+
+    `where` is the rat's place on the track (0 = start, 1 = end) and `up`
+    slides the whole picture from the Video 1 layout (0) to the raised one (1).
+    """
+
+    def __init__(self, where=0.0, up=0.0):
+        self.model = LinearDriftModel()
+        self.rate = self.model.activity(1)[FOLLOW]
+        n = len(self.rate)
+        self.xs = P_LEFT + np.arange(n) / (n - 1) * P_WIDTH
+        self.where, self.up = ValueTracker(where), ValueTracker(up)
+        self.faces_left = False
+
+        self.x_axis = Line(LEFT, RIGHT, color=MUTED, stroke_width=2)
+        self.y_axis = Line(DOWN, UP, color=MUTED, stroke_width=2)
+        self.curve = VMobject(color=INK, stroke_width=5)
+        self.y_label = T("firing rate", 20, MUTED).rotate(PI / 2)
+        self.x_label = T("stimulus", 20, MUTED)
+        self.x_label.add_background_rectangle(color=BG, opacity=1, buff=0.1).set_z_index(3)
+        self.track = Rectangle(width=P_WIDTH, height=0.46, color=INK, stroke_width=2,
+                               fill_color="#2a303b", fill_opacity=1)
+        self.rat_shape = make_rat().set_z_index(5)
+        self.rat = self.rat_shape.copy()
+        self.line = Line(ORIGIN, UP, color=ACCENT, stroke_width=2.5).set_opacity(0.8)
+
+        self.driver = Mobject()
+        self.driver.add_updater(self.place)
+        self.place()
+
+    def base(self):
+        return lerp(BASE_0, BASE_1, self.up.get_value())
+
+    def tall(self):
+        return lerp(TALL_0, TALL_1, self.up.get_value())
+
+    def track_y(self):
+        return lerp(TRACK_0, TRACK_1, self.up.get_value())
+
+    def curve_points(self, base, tall):
+        return np.column_stack([self.xs, base + self.rate * tall, np.zeros(len(self.xs))])
+
+    def place(self, _m=None):
+        base, tall, track_y = self.base(), self.tall(), self.track_y()
+        top = base + tall * 1.125
+        self.x_axis.put_start_and_end_on([P_LEFT, base, 0], [P_LEFT + P_WIDTH, base, 0])
+        self.y_axis.put_start_and_end_on([P_LEFT, base, 0], [P_LEFT, top, 0])
+        self.curve.set_points_smoothly(self.curve_points(base, tall))
+        self.y_label.move_to([P_LEFT - 0.4, base + tall / 2, 0])
+        self.x_label.move_to([0, base - 0.4, 0])
+        self.track.move_to([P_LEFT + P_WIDTH / 2, track_y, 0])
+        x = P_LEFT + self.where.get_value() * P_WIDTH          # the full length of the axis
+        shape = self.rat_shape.copy()
+        if self.faces_left:
+            shape.rotate(PI)
+        self.rat.become(shape.move_to([x, track_y, 0]))
+        self.rat.shift(RIGHT * (x - self.rat[5].get_x()))      # the recording device sits at x
+        self.line.put_start_and_end_on([x, track_y, 0], [x, top, 0])
+
+    def parts(self):
+        """Everything, with the driver first so that all of it is redrawn each frame."""
+        return [self.driver, self.x_axis, self.y_axis, self.curve, self.y_label, self.x_label,
+                self.track, self.line, self.rat]
+
+
+class Video1(Scene):
     def construct(self):
-        model = LinearDriftModel()
-        rate = model.activity(1)[FOLLOW]
-        n = len(rate)
-        BASE, TALL, TRACK_Y = 0.3, 2.8, -2.3
-        xs = P_LEFT + np.arange(n) / (n - 1) * P_WIDTH
-
-        # ---- the tuning curve (simply there from the first frame) --------
-        x_axis = Line([P_LEFT, BASE, 0], [P_LEFT + P_WIDTH, BASE, 0], color=MUTED, stroke_width=2)
-        y_axis = Line([P_LEFT, BASE, 0], [P_LEFT, BASE + TALL + 0.35, 0], color=MUTED, stroke_width=2)
-        curve = VMobject(color=INK, stroke_width=5).set_points_smoothly(
-            np.column_stack([xs, BASE + rate * TALL, np.zeros(n)]))
-        y_label = T("firing rate", 20, MUTED).rotate(PI / 2).move_to([P_LEFT - 0.4, BASE + TALL / 2, 0])
-        x_label = T("stimulus", 20, MUTED).move_to([0, BASE - 0.4, 0])
-        x_label.add_background_rectangle(color=BG, opacity=1, buff=0.1).set_z_index(3)
-
-        # ---- the track and the rat: one slow pass, left to right ---------
-        # the track spans exactly the stimulus axis of the plot above it
-        track = Rectangle(width=P_WIDTH, height=0.46, color=INK, stroke_width=2,
-                          fill_color="#2a303b", fill_opacity=1
-                          ).move_to([P_LEFT + P_WIDTH / 2, TRACK_Y, 0])
-        rat = make_rat(1.1).set_z_index(5)
-        line = Line(ORIGIN, UP, color=ACCENT, stroke_width=2.5).set_opacity(0.8)
-        where = ValueTracker(0.0)            # 0 = start of the track, 1 = end
-
-        def follow(_m=None):
-            x = P_LEFT + where.get_value() * P_WIDTH      # the full length of the axis
-            rat.move_to([x, TRACK_Y, 0])
-            rat.shift(RIGHT * (x - rat[5].get_x()))      # the recording device sits at x
-            line.put_start_and_end_on([x, TRACK_Y, 0], [x, BASE + TALL + 0.35, 0])
-
-        runner = Mobject()
-        runner.add_updater(follow)
-        follow()
-        self.add(runner, x_axis, y_axis, curve, y_label, x_label, track, line, rat)
+        stage = Stage(where=0.0)
+        self.add(*stage.parts())
         self.wait(0.5)
-        self.play(where.animate(rate_func=linear).set_value(1), run_time=PASS_TIME)
+        self.play(stage.where.animate(rate_func=linear).set_value(1), run_time=PASS_TIME)
         self.wait(0.5)
+
+
+class Video2(Scene):
+    def construct(self):
+        stage = Stage(where=1.0)                 # exactly the last frame of Video 1
+        self.add(*stage.parts())
+        self.wait(0.4)
+
+        # 1. the plot and the track move up, making room below
+        self.play(stage.up.animate.set_value(1), FadeOut(stage.x_label), run_time=1.6)
+
+        # 2. the rat goes back to the start
+        stage.faces_left = True
+        self.play(stage.where.animate.set_value(0), run_time=1.8)
+        stage.faces_left = False
+        self.wait(0.3)
+
+        # ---- the heat map: this neuron on top, the others sorted below ----
+        order = [FOLLOW] + [i for i in range(N_START) if i != FOLLOW]
+        rgb = heat_rgb(stage.model.activity(1))
+        n_rows, n_cols = len(order), rgb.shape[1]
+        row_h = HEAT_H / n_rows
+        centre_x = P_LEFT + P_WIDTH / 2
+
+        def slot_y(k):
+            return HEAT_TOP - (k + 0.5) * row_h
+
+        rows = []
+        for k, i in enumerate(order):
+            pixels = np.zeros((1, n_cols, 4), dtype=np.uint8)
+            pixels[0, :, :3], pixels[0, :, 3] = rgb[i], 255
+            im = ImageMobject(pixels)
+            im.set_resampling_algorithm(RESAMPLING_ALGORITHMS["nearest"])
+            im.stretch_to_fit_width(P_WIDTH).stretch_to_fit_height(row_h * 1.06)
+            rows.append(im.move_to([centre_x, slot_y(k), 0]))
+
+        # 3. the tuning curve becomes the top row
+        DROP_BASE, STRIP_Y, STRIP_H = -0.75, -1.0, 0.34
+        drop, squash = ValueTracker(0.0), ValueTracker(0.0)
+
+        def copy_points():
+            base = lerp(BASE_1, DROP_BASE, drop.get_value())
+            pts = stage.curve_points(base, TALL_1)
+            pts[:, 1] = lerp(pts[:, 1], STRIP_Y, squash.get_value())
+            return pts
+
+        twin = VMobject(color=INK, stroke_width=5).set_points_smoothly(copy_points())
+        twin.add_updater(lambda m: m.set_points_smoothly(copy_points()))
+        self.add(twin)
+        self.play(drop.animate.set_value(1), run_time=1.2)          # a copy of the curve comes down
+        strip = rows[0]
+        strip.stretch_to_fit_height(STRIP_H).move_to([centre_x, STRIP_Y, 0])
+        self.play(FadeIn(strip), run_time=0.8)                      # its colours: bright = high
+        self.wait(0.4)
+        self.play(squash.animate.set_value(1), run_time=1.2)        # the curve flattens into them
+        twin.clear_updaters()
+        self.play(FadeOut(twin), run_time=0.4)
+        self.play(strip.animate.stretch_to_fit_height(row_h * 1.06)
+                  .move_to([centre_x, slot_y(0), 0]), run_time=1.0)  # ...and it is the top row
+
+        # 4. the heat map of all the neurons
+        frame = Rectangle(width=P_WIDTH + 0.04, height=HEAT_H + 0.04, color=MUTED, stroke_width=1.5
+                          ).move_to([centre_x, HEAT_TOP - HEAT_H / 2, 0])
+        y_label = T("neurons", 20, MUTED).rotate(PI / 2).move_to([P_LEFT - 0.4, HEAT_TOP - HEAT_H / 2, 0])
+        x_label = T("stimulus", 20, MUTED).move_to([0, HEAT_TOP - HEAT_H - 0.35, 0])
+        self.play(LaggedStart(*[FadeIn(r) for r in rows[1:]], lag_ratio=0.04),
+                  FadeIn(frame), FadeIn(y_label), FadeIn(x_label), run_time=2.4)
+        self.wait(0.8)

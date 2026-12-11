@@ -18,32 +18,10 @@ import numpy as np
 from manim import *
 from manim_slides import Slide
 
-from drift_model import DAYS, N, N_START, P, SEED, DriftModel
+from drift_model import DAYS, FOLLOW, N, P, LinearDriftModel
 from scenes import ACCENT, INK, MUTED, T, heat_rgb, make_mouse
 
-FOLLOW = 22           # the neuron whose tuning curve opens the deck
-WIDTH = 0.42          # width of a tuning bump (track length = 2 * pi)
-SPREAD = 1.5          # how much further bumps wander than on the round track
 TRIP = 4.4            # seconds for the mouse to run there and back
-
-
-class LinearDriftModel(DriftModel):
-    """Same drift as DriftModel, but on a straight track (no wrap-around)."""
-
-    def __init__(self, seed=SEED):
-        super().__init__(seed)
-        length = 2 * np.pi
-        walk = SPREAD * (self.pref - self.pref[0])
-        start = np.concatenate([np.linspace(0.06, 0.94, N_START) * length,
-                                self.pref[0, N_START:]])
-        p = np.abs(start + walk) % (2 * length)          # bounce off both ends
-        self.pref = np.where(p > length, 2 * length - p, p)
-        self.theta = np.linspace(0, length, P)
-
-    def activity(self, t):
-        pref = self._interp(self.pref, t)[:, None]
-        gain = self._interp(self.gain, t)[:, None]
-        return gain * np.exp(-(self.theta[None] - pref) ** 2 / (2 * WIDTH ** 2))
 
 
 class DriftSlides(Slide):
