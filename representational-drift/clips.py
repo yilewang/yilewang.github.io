@@ -140,8 +140,9 @@ def video2(self, pause=lambda: None):
         # 1. the plot and the track move up, and the rat walks back to the start
         stage.faces_left = True
         self.play(stage.up.animate.set_value(1), stage.where.animate.set_value(0),
-                  FadeOut(stage.x_label), run_time=1.8)
-        stage.faces_left = False
+                  FadeOut(stage.x_label), FadeOut(stage.line), run_time=1.8)
+        stage.faces_left = False                 # at the start again, facing forward
+        stage.place()
         self.wait(0.2)
         pause()
 
@@ -198,8 +199,7 @@ def video2(self, pause=lambda: None):
         self.remove(stage.curve)
         self.add(strip, twin)
         self.play(morph.animate(rate_func=linear).set_value(1),
-                  FadeOut(stage.x_axis), FadeOut(stage.y_axis), FadeOut(stage.y_label),
-                  FadeOut(stage.line), run_time=1.6)
+                  FadeOut(stage.x_axis), FadeOut(stage.y_axis), FadeOut(stage.y_label), run_time=1.6)
         twin.clear_updaters()
         strip.clear_updaters()
         shown[FOLLOW] = 1
