@@ -15,18 +15,29 @@ from pathlib import Path
 HERE = Path(__file__).parent
 # the slides of the talk, and how many click-through pieces each one has
 SLIDES = [
+    {"title": "Cover", "clips": 0},
     {"title": "Video 1", "clips": 1},
     {"title": "Video 2", "clips": 4},
 ]
 DEFAULT_VIDEO = {"x": 160, "y": 150, "w": 1600}        # on a 1920 x 1080 slide
 
 
+def text(ident, y, size, words, **more):
+    return {"id": ident, "x": 160, "y": y, "w": 1600, "size": size, "text": words,
+            "color": "#e6e9ef", **more}
+
+
 def default_layout():
-    return {"slides": [
-        {"video": dict(DEFAULT_VIDEO),
-         "texts": [{"id": f"title{i}", "x": 160, "y": 48, "w": 1600, "size": 54, "bold": True,
-                    "text": "Title: press Edit, then click here to type", "color": "#e6e9ef"}]}
-        for i, _ in enumerate(SLIDES)]}
+    cover = {"video": dict(DEFAULT_VIDEO), "texts": [
+        text("cover-title", 330, 92, "Geometry of Representational Drift\nacross brains",
+             bold=True, align="center"),
+        text("cover-author", 640, 48, "Yile Wang", align="center"),
+        text("cover-event", 730, 36, "MoMo meeting · 12/15/26", align="center", color="#8b93a1"),
+    ]}
+    videos = [{"video": dict(DEFAULT_VIDEO), "texts": [
+        text(f"title{i}", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
+        for i in (1, 2)]
+    return {"slides": [cover] + videos}
 
 
 def main():
@@ -40,7 +51,7 @@ def main():
 
     layout_file = HERE / "talk_layout.json"
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
-    deck = {"version": 1, "slides": SLIDES}
+    deck = {"version": 2, "slides": SLIDES}
 
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))
