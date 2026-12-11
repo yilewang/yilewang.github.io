@@ -27,6 +27,7 @@ BASE_0, TALL_0, TRACK_0 = 0.3, 2.8, -2.3
 BASE_1, TALL_1, TRACK_1 = 2.05, 1.5, 1.35
 TRACK_TOP = 3.25                 # where the track rests while the heat map plays
 HEAT_TOP, HEAT_H = 2.6, 5.7      # heat map: top edge and height
+WAVE_TIME = 3.5                  # seconds for the heat map to spread out row by row
 DRIFT_TIME = 12                  # seconds for the heat map to drift over all the days
 
 
@@ -156,11 +157,13 @@ class Video2(Scene):
             im.stretch_to_fit_width(P_WIDTH).stretch_to_fit_height(row_h * 1.06)
             rows.append(im.move_to([centre_x, slot_y(k), 0]))
 
+        shown = np.zeros(n_rows)                  # how visible each row is, 0 to 1
+
         def paint(_m=None):
             rgb = heat_rgb(model.activity(day.get_value()))
             for k, im in enumerate(rows):
                 im.pixel_array[0, :, :3] = rgb[k]
-                im.pixel_array[0, :, 3] = 255
+                im.pixel_array[0, :, 3] = int(255 * shown[k])
 
         painter = Mobject()
         painter.add_updater(paint)
@@ -181,8 +184,13 @@ class Video2(Scene):
 
         twin = VMobject(color=INK, stroke_width=5).set_points_smoothly(twin_points())
         twin.add_updater(lambda m: m.set_points_smoothly(twin_points()))
-        strip = rows[FOLLOW].set_opacity(0)
-        strip.add_updater(lambda m: m.set_opacity(flatness()))      # colour comes in as it flattens
+        strip = rows[FOLLOW]
+
+        def colour_in(_m):                        # the colour comes in as the curve flattens
+            shown[FOLLOW] = flatness()
+            paint()
+
+        strip.add_updater(colour_in)
         self.remove(stage.curve)
         self.add(strip, twin)
         self.play(morph.animate(rate_func=linear).set_value(1),
@@ -190,6 +198,7 @@ class Video2(Scene):
                   FadeOut(stage.line), run_time=1.6)
         twin.clear_updaters()
         strip.clear_updaters()
+        shown[FOLLOW] = 1
         # the track and the rat settle at the top and stay there
         self.play(FadeOut(twin), stage.lift.animate.set_value(TRACK_TOP - TRACK_1), run_time=0.7)
 
@@ -206,9 +215,26 @@ class Video2(Scene):
                   run_time=0.6)
         self.wait(1.0)
 
-        # 3. the other neurons spread out from that row, upward and downward at once
-        near_first = sorted((k for k in range(n_rows) if k != FOLLOW), key=lambda k: abs(k - FOLLOW))
-        self.play(LaggedStart(*[FadeIn(rows[k]) for k in near_first], lag_ratio=0.04), run_time=2.4)
+        # 3. the other neurons arrive row by row, as a wave travelling up and down from that row
+        front = ValueTracker(0.0)                 # how many rows away the wave has reached
+        others = [k for k in range(n_rows) if k != FOLLOW]
+
+        def wave(_m=None):
+            for k in others:
+                side = np.sign(k - FOLLOW)
+                arrived = smooth(np.clip((front.get_value() - abs(k - FOLLOW) + 1) / 2.5, 0, 1))
+                shown[k] = arrived                # each row slides out from under its neighbour
+                rows[k].set_y(slot_y(k) + side * (1 - arrived) * 2.5 * row_h)
+
+            paint()
+
+        waver = Mobject()
+        waver.add_updater(wave)
+        wave()
+        self.add(waver, *[rows[k] for k in others])
+        far = max(FOLLOW, n_rows - 1 - FOLLOW) + 2
+        self.play(front.animate(rate_func=linear).set_value(far), run_time=WAVE_TIME)
+        waver.clear_updaters()
         self.wait(0.6)
         self.play(FadeOut(outline), FadeOut(pointer), run_time=0.6)   # the yellow marks go away
         self.wait(0.8)
