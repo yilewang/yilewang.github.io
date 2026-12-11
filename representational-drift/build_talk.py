@@ -54,8 +54,8 @@ def default_layout():
         for i in (1, 2)]
     brain = {"video": dict(DEFAULT_VIDEO), "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [
         text("brain-title", 48, 54, "Brain regions in this talk", bold=True),
-        text("brain-credit", 1010, 22, "Rat brain: Waxholm Space atlas, Kleven et al. (2023), CC BY 4.0."
-             "  Drag to turn the brain.", color="#8b93a1"),
+        text("brain-credit-mouse", 1010, 22, "Mouse brain: Allen Mouse Brain Common Coordinate Framework"
+             " (CCFv3), Wang et al. (2020).  Drag to turn the brain.", color="#8b93a1"),
     ]}
     return {"slides": [cover] + videos + [brain]}
 

@@ -82,9 +82,10 @@ python build_talk.py
 
 ### The brain regions slide
 
-The last slide shows a 3D rat brain (Waxholm Space atlas, Kleven et al. 2023, CC BY 4.0) with the
-nine regions of the talk in colour. Drag it to turn it, scroll to zoom, double click to reset.
-`build_atlas.py` made `talk/atlas/atlas_data.js`: it takes the shapes from the atlas page that was
-supplied (whole brain, CA1, posterior parietal, visual, auditory) and adds five more from the same
-atlas (retrosplenial, orbitofrontal, medial prefrontal = prelimbic + infralimbic, postsubiculum =
-the atlas's presubiculum, anterior cingulate = cingulate areas 1 and 2).
+The last slide shows a 3D mouse brain (Allen Mouse Brain Common Coordinate Framework, CCFv3,
+Wang et al. 2020) with the nine regions of the talk in colour. Drag it to turn it, scroll to zoom,
+double click to reset. `build_atlas.py` makes `talk/atlas/atlas_data.js` from the atlas (fetched
+with brainglobe-atlasapi). The regions, by their atlas labels: CA1, PTLp (posterior parietal),
+VIS (visual), AUD (auditory), RSP (retrosplenial), ORB (orbitofrontal), PL + ILA (medial
+prefrontal), POST (postsubiculum), ACA (anterior cingulate). `three.min.js` is the three.js
+library (MIT licence).

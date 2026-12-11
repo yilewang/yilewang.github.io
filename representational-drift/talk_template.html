@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Representational drift talk</title>
-<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. A last slide shows a 3D rat brain that can be turned, with the nine brain regions of the talk in colour. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
+<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. A last slide shows a 3D mouse brain that can be turned, with the nine brain regions of the talk in colour. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
 <style>
   :root { --bg: #0e1116; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
   * { box-sizing: border-box; }
@@ -108,6 +108,12 @@
   baked.slides.forEach(function (b, i) {      // slides added since the edits were kept
     if (!layout.slides[i]) layout.slides[i] = JSON.parse(JSON.stringify(b));
     if (b.atlas && !layout.slides[i].atlas) layout.slides[i].atlas = JSON.parse(JSON.stringify(b.atlas));
+    // the brain was a rat brain at first: swap its credit line for the mouse one
+    var texts = layout.slides[i].texts, old = texts.filter(function (t) { return t.id === "brain-credit"; })[0];
+    if (old) {
+      texts.splice(texts.indexOf(old), 1);
+      b.texts.forEach(function (t) { if (t.id === "brain-credit-mouse") texts.push(JSON.parse(JSON.stringify(t))); });
+    }
   });
 
   var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
@@ -172,7 +178,7 @@
   document.addEventListener("pointerdown", prime, true);
   document.addEventListener("keydown", prime, true);
   // ------------------------------------------------- the 3D brain ---
-  // A see-through rat brain with the regions of the talk in colour. Drag it to turn it.
+  // A see-through mouse brain with the regions of the talk in colour. Drag it to turn it.
   var atlasBox = document.getElementById("atlasBox"), atlasCanvas = atlasBox.querySelector("canvas");
   var ATLAS_RATIO = 0.52, START_VIEW = [0.46, 0.58], atlas = null;
   function atlasInit() {
