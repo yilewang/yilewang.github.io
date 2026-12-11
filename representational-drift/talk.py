@@ -15,4 +15,4 @@ class Talk(Slide):
         self.wait_time_between_slides = 0.1
         video1(self)
         self.next_slide()
-        video2(self, pause=self.next_slide)
+        video2(self, pause=self.next_slide, lead=0)

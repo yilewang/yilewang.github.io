@@ -128,21 +128,22 @@ def video1(self):
         self.wait(0.5)
 
 
-def video2(self, pause=lambda: None):
-    """Body of Video 2; `pause` is called at each point where a talk would stop."""
+def video2(self, pause=lambda: None, lead=0.4):
+    """Body of Video 2; `pause` is called at each point where a talk would stop.
+    `lead` is how long the last frame of Video 1 is held before anything changes."""
     if True:
         self.clear()
         stage = Stage(where=1.0)                 # exactly the last frame of Video 1
         model = stage.model
         self.add(*stage.parts())
-        self.wait(0.4)
+        if lead:
+            self.wait(lead)
 
-        # 1. the plot and the track move up, and the rat walks back to the start
-        stage.faces_left = True
+        # 1. the yellow line goes away at once; then the plot and the track move up
+        #    while the rat slides back to the start (still facing forward)
+        self.play(FadeOut(stage.line), run_time=0.15)
         self.play(stage.up.animate.set_value(1), stage.where.animate.set_value(0),
-                  FadeOut(stage.x_label), FadeOut(stage.line), run_time=1.8)
-        stage.faces_left = False                 # at the start again, facing forward
-        stage.place()
+                  FadeOut(stage.x_label), run_time=1.8)
         self.wait(0.2)
         pause()
 
