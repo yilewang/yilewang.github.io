@@ -87,8 +87,8 @@
 </div>
 <div id="hint"></div>
 
-<script id="deck" type="application/json">{"version": 1, "slides": [{"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}]}</script>
-<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title0", "x": 160, "y": 48, "w": 1600, "size": 54, "bold": true, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "bold": true, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef"}]}]}</script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}]}</script>
+<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
 <script>
 (function () {
   "use strict";
@@ -102,10 +102,18 @@
   var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
   var videoBox = document.getElementById("videoBox");
   var videos = Array.prototype.slice.call(videoBox.querySelectorAll("video"));
-  var clipSlide = [];                       // which slide each clip belongs to
-  deck.slides.forEach(function (s, i) { for (var k = 0; k < s.clips; k++) clipSlide.push(i); });
+  // The talk is a list of stops. A slide without video is one stop. A slide with video has one
+  // stop per clip (shown after that clip has played), plus a stop on its first frame when the
+  // slide before it has no video to continue from.
+  var stops = [], firstClip = 0;
+  deck.slides.forEach(function (s, i) {
+    if (!s.clips) { stops.push({ slide: i, clip: -1, step: 0 }); return; }
+    if (i === 0 || !deck.slides[i - 1].clips) stops.push({ slide: i, clip: firstClip, step: 0, atStart: true });
+    for (var k = 0; k < s.clips; k++) stops.push({ slide: i, clip: firstClip + k, step: k + 1 });
+    firstClip += s.clips;
+  });
 
-  var played = 0;        // how many clips have been played; 0 = the very first frame
+  var pos = 0;           // which stop is on screen
   var editing = false, selected = null, scale = 1, shownSlide = -1;
 
   // ---------------------------------------------------------- fitting ---
@@ -117,7 +125,6 @@
   window.addEventListener("resize", fit);
 
   // ------------------------------------------------------- the clips ---
-  function shownClip() { return Math.max(played - 1, 0); }
   function showOnly(v) { videos.forEach(function (o) { o.classList.toggle("on", o === v); }); }
   function hold(i, atEnd) {                 // show clip i frozen on its first or last frame
     var v = videos[i];
@@ -125,28 +132,36 @@
     var go = function () { v.currentTime = atEnd ? Math.max(v.duration - 0.03, 0) : 0; showOnly(v); };
     if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
   }
-  function next() {
-    var now = videos[shownClip()];
-    if (played > 0 && !now.paused && !now.ended) { hold(played - 1, true); return; }   // skip to its end
-    if (played >= videos.length) { flash("End of the talk"); return; }
-    var v = videos[played];
-    played += 1;
-    v.currentTime = 0;
-    var p = v.play();
-    var swap = function () { showOnly(v); };
-    v.addEventListener("playing", swap, { once: true });
-    if (p && p.catch) p.catch(function () { hold(played - 1, true); });
+  function show(animate) {                  // put the current stop on screen
+    var stop = stops[pos];
+    videoBox.style.display = stop.clip < 0 ? "none" : "";
+    if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
+    else if (stop.atStart) hold(stop.clip, false);
+    else if (!animate) hold(stop.clip, true);
+    else {
+      var v = videos[stop.clip], at = pos;
+      v.currentTime = 0;
+      v.addEventListener("playing", function () { showOnly(v); }, { once: true });
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { if (pos === at) hold(stop.clip, true); });
+    }
     refresh();
   }
+  function next() {
+    var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
+    if (now && !stop.atStart && !now.paused && !now.ended) { hold(stop.clip, true); return; }  // skip to its end
+    if (pos >= stops.length - 1) { flash("End of the talk"); return; }
+    pos += 1;
+    show(true);
+  }
   function back() {
-    if (played === 0) return;
-    played -= 1;
-    hold(shownClip(), played > 0);
-    refresh();
+    if (pos === 0) return;
+    pos -= 1;
+    show(false);
   }
 
   // ---------------------------------------------- boxes on the slide ---
-  function slideLayout() { return layout.slides[clipSlide[shownClip()]]; }
+  function slideLayout() { return layout.slides[stops[pos].slide]; }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(layout)); } catch (e) {}
     document.getElementById("layoutText").value = JSON.stringify(layout, null, 1);
@@ -210,7 +225,7 @@
     return el;
   }
   function drawSlide(force) {
-    var i = clipSlide[shownClip()];
+    var i = stops[pos].slide;
     if (i === shownSlide && !force) return;
     shownSlide = i;
     select(null);
@@ -221,10 +236,9 @@
   }
   function refresh() {
     drawSlide(false);
-    var i = clipSlide[shownClip()], first = clipSlide.indexOf(i);
-    var step = played === 0 ? 0 : played - first;
+    var stop = stops[pos], sl = deck.slides[stop.slide];
     document.getElementById("where").textContent =
-      deck.slides[i].title + " · step " + Math.max(step, 0) + " of " + deck.slides[i].clips;
+      sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "");
   }
 
   // -------------------------------------------------------- edit mode ---
@@ -266,7 +280,7 @@
     selected.remove(); select(null); save();
   };
   document.getElementById("reset").onclick = function () {
-    var i = clipSlide[shownClip()];
+    var i = stops[pos].slide;
     layout.slides[i] = JSON.parse(JSON.stringify(baked.slides[i]));
     drawSlide(true); setEditing(true); save();
   };
@@ -279,6 +293,7 @@
     var copy = document.documentElement.cloneNode(true);
     Array.prototype.forEach.call(copy.querySelectorAll("#stage .text, .grip, .size"), function (n) { n.remove(); });
     copy.querySelector("body").className = "";
+    copy.querySelector("#videoBox").removeAttribute("style");
     copy.querySelector("#layout-data").textContent = JSON.stringify(layout);
     Array.prototype.forEach.call(copy.querySelectorAll("video"), function (v) { v.className = ""; });
     var blob = new Blob(["<!DOCTYPE html>\n" + copy.outerHTML], { type: "text/html" });
@@ -319,8 +334,8 @@
     else if (ev.key === "f" || ev.key === "F") present(!document.body.classList.contains("presenting"));
   });
 
-  fit(); hold(0, false); refresh(); save();
-  window.driftTalk = { layout: function () { return layout; }, played: function () { return played; } };
+  fit(); show(false); save();
+  window.driftTalk = { layout: function () { return layout; }, stop: function () { return stops[pos]; } };
 })();
 </script>
 </body>
