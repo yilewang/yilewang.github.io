@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Representational drift talk</title>
+<style>
+  :root { --bg: #0e1116; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--ink);
+               font-family: Inter, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  #viewport { position: absolute; inset: 0 0 46px 0; overflow: hidden; }
+  body.presenting #viewport { inset: 0; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+           background: var(--bg); transform-origin: 0 0; overflow: hidden; }
+  .item { position: absolute; }
+  #videoBox video { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+                    visibility: hidden; background: var(--bg); }
+  #videoBox video.on { visibility: visible; }
+  .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
+          cursor: default; }
+  /* ---- edit mode ---- */
+  body.editing .item { outline: 2px dashed rgba(255, 209, 102, .55); }
+  body.editing .item.selected { outline: 2px solid var(--accent); }
+  body.editing .text { cursor: text; }
+  .grip, .size { display: none; position: absolute; width: 30px; height: 30px; background: var(--accent);
+                 color: #111; font: 700 20px/30px sans-serif; text-align: center; border-radius: 4px;
+                 user-select: none; z-index: 5; touch-action: none; }
+  .grip { left: -2px; top: -34px; cursor: move; }
+  .size { right: -16px; bottom: -16px; cursor: nwse-resize; }
+  body.editing .item.selected > .grip, body.editing .item.selected > .size { display: block; }
+  #videoBox .grip { top: 4px; left: 4px; }
+  /* ---- control bar ---- */
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: var(--bar);
+         display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 14px;
+         border-top: 1px solid #262c36; }
+  body.presenting #bar { display: none; }
+  #bar button { background: #232a35; color: var(--ink); border: 1px solid #323a47; border-radius: 6px;
+                padding: 6px 11px; font: inherit; cursor: pointer; }
+  #bar button:hover { background: #2c3441; }
+  #bar button.active { background: var(--accent); color: #111; border-color: var(--accent); }
+  #where { color: var(--muted); min-width: 170px; }
+  #bar .gap { flex: 1; }
+  .editOnly { display: none; }
+  body.editing .editOnly { display: inline-block; }
+  #panel { position: absolute; right: 12px; bottom: 58px; width: 520px; max-width: 90vw; display: none;
+           background: var(--bar); border: 1px solid #323a47; border-radius: 8px; padding: 12px; z-index: 20; }
+  #panel textarea { width: 100%; height: 220px; background: #0b0e12; color: var(--ink);
+                    border: 1px solid #323a47; border-radius: 6px; font: 12px/1.4 monospace; }
+  #panel p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  #hint { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: #000a;
+          padding: 6px 12px; border-radius: 6px; font-size: 13px; color: var(--muted); pointer-events: none;
+          opacity: 0; transition: opacity .3s; }
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="videoBox" class="item">
+/*VIDEOS*/
+    </div>
+  </div>
+</div>
+
+<div id="bar">
+  <button id="prev" title="Left arrow">◀ Back</button>
+  <button id="next" title="Right arrow or space">Next ▶</button>
+  <span id="where"></span>
+  <button id="edit" title="E">Edit</button>
+  <button class="editOnly" id="addText">+ Text</button>
+  <button class="editOnly" id="smaller" title="Smaller text">A−</button>
+  <button class="editOnly" id="bigger" title="Bigger text">A+</button>
+  <button class="editOnly" id="remove">Delete box</button>
+  <button class="editOnly" id="reset" title="Undo all my edits on this slide">Reset slide</button>
+  <span class="gap"></span>
+  <button class="editOnly" id="showLayout">Show layout</button>
+  <button class="editOnly" id="download">Save page</button>
+  <button id="full" title="F">Present</button>
+</div>
+<div id="panel">
+  <p>This text describes your edits. Copy it and send it to Claude to make them permanent.</p>
+  <textarea id="layoutText" readonly></textarea>
+</div>
+<div id="hint"></div>
+
+<script id="deck" type="application/json">/*DECK*/</script>
+<script id="layout-data" type="application/json">/*LAYOUT*/</script>
+<script>
+(function () {
+  "use strict";
+  var W = 1920, H = 1080;
+  var deck = JSON.parse(document.getElementById("deck").textContent);        // slides and their clips
+  var baked = JSON.parse(document.getElementById("layout-data").textContent); // layout saved in the page
+  var KEY = "drift-talk-layout-" + deck.version;
+  var layout = JSON.parse(JSON.stringify(baked));
+  try { var kept = localStorage.getItem(KEY); if (kept) layout = JSON.parse(kept); } catch (e) {}
+
+  var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
+  var videoBox = document.getElementById("videoBox");
+  var videos = Array.prototype.slice.call(videoBox.querySelectorAll("video"));
+  var clipSlide = [];                       // which slide each clip belongs to
+  deck.slides.forEach(function (s, i) { for (var k = 0; k < s.clips; k++) clipSlide.push(i); });
+
+  var played = 0;        // how many clips have been played; 0 = the very first frame
+  var editing = false, selected = null, scale = 1, shownSlide = -1;
+
+  // ---------------------------------------------------------- fitting ---
+  function fit() {
+    var r = viewport.getBoundingClientRect();
+    scale = Math.min(r.width / W, r.height / H);
+    stage.style.transform = "scale(" + scale + ") translate(-50%, -50%)";
+  }
+  window.addEventListener("resize", fit);
+
+  // ------------------------------------------------------- the clips ---
+  function shownClip() { return Math.max(played - 1, 0); }
+  function showOnly(v) { videos.forEach(function (o) { o.classList.toggle("on", o === v); }); }
+  function hold(i, atEnd) {                 // show clip i frozen on its first or last frame
+    var v = videos[i];
+    videos.forEach(function (o) { o.pause(); });
+    var go = function () { v.currentTime = atEnd ? Math.max(v.duration - 0.03, 0) : 0; showOnly(v); };
+    if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
+  }
+  function next() {
+    var now = videos[shownClip()];
+    if (played > 0 && !now.paused && !now.ended) { hold(played - 1, true); return; }   // skip to its end
+    if (played >= videos.length) { flash("End of the talk"); return; }
+    var v = videos[played];
+    played += 1;
+    v.currentTime = 0;
+    var p = v.play();
+    var swap = function () { showOnly(v); };
+    v.addEventListener("playing", swap, { once: true });
+    if (p && p.catch) p.catch(function () { hold(played - 1, true); });
+    refresh();
+  }
+  function back() {
+    if (played === 0) return;
+    played -= 1;
+    hold(shownClip(), played > 0);
+    refresh();
+  }
+
+  // ---------------------------------------------- boxes on the slide ---
+  function slideLayout() { return layout.slides[clipSlide[shownClip()]]; }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(layout)); } catch (e) {}
+    document.getElementById("layoutText").value = JSON.stringify(layout, null, 1);
+  }
+  function place(el, box) {
+    el.style.left = box.x + "px"; el.style.top = box.y + "px"; el.style.width = box.w + "px";
+  }
+  function addHandles(el) {
+    var g = document.createElement("div"); g.className = "grip"; g.textContent = "✥"; g.title = "Drag to move";
+    var s = document.createElement("div"); s.className = "size"; s.textContent = "⤡"; s.title = "Drag to resize";
+    g.contentEditable = "false"; s.contentEditable = "false";
+    el.appendChild(g); el.appendChild(s);
+    drag(g, el, "move"); drag(s, el, "size");
+  }
+  function boxOf(el) {
+    var sl = slideLayout();
+    if (el === videoBox) return sl.video;
+    return sl.texts.filter(function (t) { return t.id === el.dataset.id; })[0];
+  }
+  function drag(handle, el, mode) {
+    handle.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      select(el);
+      var box = boxOf(el), x0 = ev.clientX, y0 = ev.clientY, start = { x: box.x, y: box.y, w: box.w };
+      handle.setPointerCapture(ev.pointerId);
+      var move = function (e) {
+        var dx = (e.clientX - x0) / scale, dy = (e.clientY - y0) / scale;
+        if (mode === "move") { box.x = Math.round(start.x + dx); box.y = Math.round(start.y + dy); }
+        else { box.w = Math.max(80, Math.round(start.w + dx)); }
+        place(el, box);
+        if (el === videoBox) el.style.height = box.w * H / W + "px";
+      };
+      var up = function () {
+        handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); save();
+      };
+      handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up);
+    });
+  }
+  function select(el) {
+    if (selected) selected.classList.remove("selected");
+    selected = el;
+    if (el) el.classList.add("selected");
+  }
+  function textOf(el) {                      // the words in a text box, without the handles
+    var c = el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll(".grip, .size"), function (n) { n.remove(); });
+    return c.innerText.replace(/\n$/, "");
+  }
+  function makeText(t) {
+    var el = document.createElement("div");
+    el.className = "item text"; el.dataset.id = t.id;
+    el.textContent = t.text;
+    el.style.fontSize = t.size + "px"; el.style.color = t.color || "#e6e9ef";
+    el.style.fontWeight = t.bold ? "700" : "400"; el.style.textAlign = t.align || "left";
+    place(el, t);
+    el.contentEditable = editing ? "true" : "false";
+    addHandles(el);
+    el.addEventListener("pointerdown", function () { if (editing) select(el); });
+    el.addEventListener("input", function () { t.text = textOf(el); save(); });
+    stage.appendChild(el);
+    return el;
+  }
+  function drawSlide(force) {
+    var i = clipSlide[shownClip()];
+    if (i === shownSlide && !force) return;
+    shownSlide = i;
+    select(null);
+    Array.prototype.forEach.call(stage.querySelectorAll(".text"), function (n) { n.remove(); });
+    var sl = slideLayout();
+    place(videoBox, sl.video); videoBox.style.height = sl.video.w * H / W + "px";
+    sl.texts.forEach(makeText);
+  }
+  function refresh() {
+    drawSlide(false);
+    var i = clipSlide[shownClip()], first = clipSlide.indexOf(i);
+    var step = played === 0 ? 0 : played - first;
+    document.getElementById("where").textContent =
+      deck.slides[i].title + " · step " + Math.max(step, 0) + " of " + deck.slides[i].clips;
+  }
+
+  // -------------------------------------------------------- edit mode ---
+  function setEditing(on) {
+    editing = on;
+    document.body.classList.toggle("editing", on);
+    document.getElementById("edit").classList.toggle("active", on);
+    document.getElementById("edit").textContent = on ? "Done editing" : "Edit";
+    Array.prototype.forEach.call(stage.querySelectorAll(".text"), function (n) {
+      n.contentEditable = on ? "true" : "false";
+    });
+    if (!on) { select(null); document.getElementById("panel").style.display = "none"; }
+    if (on) flash("Click a box to select it. Drag ✥ to move, ⤡ to resize. Click text to type.");
+  }
+  var hintTimer;
+  function flash(msg) {
+    var h = document.getElementById("hint"); h.textContent = msg; h.style.opacity = 1;
+    clearTimeout(hintTimer); hintTimer = setTimeout(function () { h.style.opacity = 0; }, 3500);
+  }
+  if (!videoBox.querySelector(".grip")) addHandles(videoBox);
+  videoBox.addEventListener("pointerdown", function () { if (editing) select(videoBox); });
+
+  document.getElementById("edit").onclick = function () { setEditing(!editing); };
+  document.getElementById("addText").onclick = function () {
+    var t = { id: "t" + Date.now(), x: 660, y: 480, w: 600, size: 44, text: "New text", color: "#e6e9ef" };
+    slideLayout().texts.push(t); select(makeText(t)); save();
+  };
+  function resizeText(f) {
+    if (!selected || selected === videoBox) { flash("Select a text box first"); return; }
+    var t = boxOf(selected); t.size = Math.max(12, Math.round(t.size * f));
+    selected.style.fontSize = t.size + "px"; save();
+  }
+  document.getElementById("smaller").onclick = function () { resizeText(1 / 1.12); };
+  document.getElementById("bigger").onclick = function () { resizeText(1.12); };
+  document.getElementById("remove").onclick = function () {
+    if (!selected || selected === videoBox) { flash("Select a text box first"); return; }
+    var sl = slideLayout(), id = selected.dataset.id;
+    sl.texts = sl.texts.filter(function (t) { return t.id !== id; });
+    selected.remove(); select(null); save();
+  };
+  document.getElementById("reset").onclick = function () {
+    var i = clipSlide[shownClip()];
+    layout.slides[i] = JSON.parse(JSON.stringify(baked.slides[i]));
+    drawSlide(true); setEditing(true); save();
+  };
+  document.getElementById("showLayout").onclick = function () {
+    var p = document.getElementById("panel");
+    p.style.display = p.style.display === "block" ? "none" : "block";
+    save(); document.getElementById("layoutText").select();
+  };
+  document.getElementById("download").onclick = function () {     // a copy of this page with the edits kept
+    var copy = document.documentElement.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll("#stage .text, .grip, .size"), function (n) { n.remove(); });
+    copy.querySelector("body").className = "";
+    copy.querySelector("#layout-data").textContent = JSON.stringify(layout);
+    Array.prototype.forEach.call(copy.querySelectorAll("video"), function (v) { v.className = ""; });
+    var blob = new Blob(["<!DOCTYPE html>\n" + copy.outerHTML], { type: "text/html" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "drift_talk.html";
+    document.body.appendChild(a); a.click(); a.remove();
+    flash("Saved a copy with your edits as drift_talk.html");
+  };
+
+  // ------------------------------------------------------- presenting ---
+  function present(on) {
+    document.body.classList.toggle("presenting", on);
+    if (on) setEditing(false);
+    if (on && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+    if (!on && document.fullscreenElement) document.exitFullscreen();
+    setTimeout(fit, 60);
+  }
+  document.getElementById("full").onclick = function () { present(true); };
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement) document.body.classList.remove("presenting");
+    setTimeout(fit, 60);
+  });
+  document.getElementById("next").onclick = next;
+  document.getElementById("prev").onclick = back;
+  viewport.addEventListener("click", function (ev) { if (!editing && ev.target.closest("#stage")) next(); });
+  document.addEventListener("keydown", function (ev) {
+    var typing = ev.target.isContentEditable || ev.target.tagName === "TEXTAREA";
+    if (ev.key === "Escape") {
+      if (typing) ev.target.blur(); else if (document.body.classList.contains("presenting")) present(false);
+      return;
+    }
+    if (typing) return;
+    if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") { ev.preventDefault(); next(); }
+    else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { ev.preventDefault(); back(); }
+    else if (ev.key === "e" || ev.key === "E") setEditing(!editing);
+    else if (ev.key === "f" || ev.key === "F") present(!document.body.classList.contains("presenting"));
+  });
+
+  fit(); hold(0, false); refresh(); save();
+  window.driftTalk = { layout: function () { return layout; }, played: function () { return played; } };
+})();
+</script>
+</body>
+</html>
