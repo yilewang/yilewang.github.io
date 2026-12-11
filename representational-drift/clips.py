@@ -3,18 +3,18 @@ Short clips for a talk, one scene per clip (plain Manim, no slide add-on).
 
     manim -qh --fps 30 clips.py Clip01TuningCurve
 
-Clip 01: one neuron's tuning curve on top; below it a rat with a recording
-device runs on a straight track. A vertical line follows the rat, so the
-x-axis of the curve reads as "where the rat is".
+Clip 01: one tuning curve on top; below it a rat with a recording device makes
+one slow pass along a straight track. A vertical line follows the rat, so the
+x-axis of the curve (the stimulus) reads as "where the rat is".
 """
 import numpy as np
 from manim import *
 
-from scenes import ACCENT, INK, MUTED, T
+from scenes import ACCENT, BG, INK, MUTED, T
 from slides import FOLLOW, LinearDriftModel
 
 P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot and track
-ONE_WAY = 2.6                    # seconds for the rat to run one length
+PASS_TIME = 30                   # seconds for the rat's single pass along the track
 
 
 def make_rat(length=1.9):
@@ -41,45 +41,32 @@ class Clip01TuningCurve(Scene):
         BASE, TALL, TRACK_Y = 0.3, 2.8, -2.3
         xs = P_LEFT + np.arange(n) / (n - 1) * P_WIDTH
 
-        def rate_at(frac):
-            return float(np.interp(frac * (n - 1), np.arange(n), rate))
-
-        # ---- the tuning curve -------------------------------------------
+        # ---- the tuning curve (simply there from the first frame) --------
         x_axis = Line([P_LEFT, BASE, 0], [P_LEFT + P_WIDTH, BASE, 0], color=MUTED, stroke_width=2)
         y_axis = Line([P_LEFT, BASE, 0], [P_LEFT, BASE + TALL + 0.35, 0], color=MUTED, stroke_width=2)
         curve = VMobject(color=INK, stroke_width=5).set_points_smoothly(
             np.column_stack([xs, BASE + rate * TALL, np.zeros(n)]))
         y_label = T("firing rate", 20, MUTED).rotate(PI / 2).move_to([P_LEFT - 0.4, BASE + TALL / 2, 0])
-        x_label = T("position on the track", 20, MUTED).move_to([0, BASE - 0.4, 0])
-        tag = T("one neuron", 22, INK).move_to([xs[int(np.argmax(rate))] + 1.6, BASE + TALL * 0.8, 0])
+        x_label = T("stimulus", 20, MUTED).move_to([0, BASE - 0.4, 0])
+        x_label.add_background_rectangle(color=BG, opacity=1, buff=0.1).set_z_index(3)
 
-        # ---- the track and the rat --------------------------------------
-        track = RoundedRectangle(width=P_WIDTH + 1.5, height=1.1, corner_radius=0.55, color=MUTED,
+        # ---- the track and the rat: one slow pass, left to right ---------
+        track = RoundedRectangle(width=P_WIDTH + 2.2, height=1.1, corner_radius=0.55, color=MUTED,
                                  stroke_width=1.5, fill_color="#1a1f28", fill_opacity=1
                                  ).move_to([0, TRACK_Y, 0])
-        rat_shape = make_rat().set_z_index(5)
-        rat = rat_shape.copy()
+        rat = make_rat().set_z_index(5)
         line = Line(ORIGIN, UP, color=ACCENT, stroke_width=2.5).set_opacity(0.8)
-        dot = Dot(radius=0.1, color=ACCENT).set_z_index(6)
-        trip = ValueTracker(0.0)             # 0 -> 1 is there and back
+        where = ValueTracker(0.0)            # 0 = start of the track, 1 = end
 
-        def run(_m=None):
-            u = trip.get_value() % 1.0
-            frac = 2 * u if u < 0.5 else 2 - 2 * u
-            x = P_LEFT + frac * P_WIDTH
-            shape = rat_shape.copy() if u < 0.5 else rat_shape.copy().rotate(PI)
-            rat.become(shape.move_to([x, TRACK_Y, 0]))
+        def follow(_m=None):
+            x = P_LEFT + where.get_value() * P_WIDTH
+            rat.move_to([x, TRACK_Y, 0])
             line.put_start_and_end_on([x, TRACK_Y + 0.55, 0], [x, BASE + TALL + 0.35, 0])
-            dot.move_to([x, BASE + rate_at(frac) * TALL, 0])
 
         runner = Mobject()
-        runner.add_updater(run)
-        run()
-
-        self.play(Create(x_axis), Create(y_axis), FadeIn(y_label), FadeIn(x_label), run_time=0.8)
-        self.play(Create(curve), FadeIn(tag), run_time=1.4)
-        self.play(FadeIn(track), run_time=0.7)
-        self.add(runner)
-        self.play(FadeIn(rat), FadeIn(line), FadeIn(dot), run_time=0.6)
-        self.play(trip.animate(rate_func=linear).set_value(2), run_time=4 * ONE_WAY)
-        self.wait(0.4)
+        runner.add_updater(follow)
+        follow()
+        self.add(runner, x_axis, y_axis, curve, y_label, x_label, track, line, rat)
+        self.wait(0.5)
+        self.play(where.animate(rate_func=linear).set_value(1), run_time=PASS_TIME)
+        self.wait(0.5)
