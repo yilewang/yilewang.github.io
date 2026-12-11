@@ -51,9 +51,10 @@ class Clip01TuningCurve(Scene):
         x_label.add_background_rectangle(color=BG, opacity=1, buff=0.1).set_z_index(3)
 
         # ---- the track and the rat: one slow pass, left to right ---------
-        track = RoundedRectangle(width=P_WIDTH + 2.2, height=1.1, corner_radius=0.55, color=MUTED,
+        # the track is longer on the left, so the rat's body and tail fit at the start
+        track = RoundedRectangle(width=P_WIDTH + 2.7, height=1.1, corner_radius=0.55, color=MUTED,
                                  stroke_width=1.5, fill_color="#1a1f28", fill_opacity=1
-                                 ).move_to([0, TRACK_Y, 0])
+                                 ).move_to([-0.6, TRACK_Y, 0])
         rat = make_rat().set_z_index(5)
         line = Line(ORIGIN, UP, color=ACCENT, stroke_width=2.5).set_opacity(0.8)
         where = ValueTracker(0.0)            # 0 = start of the track, 1 = end
@@ -61,7 +62,8 @@ class Clip01TuningCurve(Scene):
         def follow(_m=None):
             x = P_LEFT + where.get_value() * P_WIDTH
             rat.move_to([x, TRACK_Y, 0])
-            line.put_start_and_end_on([x, TRACK_Y + 0.55, 0], [x, BASE + TALL + 0.35, 0])
+            rat.shift(RIGHT * (x - rat[5].get_x()))      # the recording device sits at x
+            line.put_start_and_end_on([x, TRACK_Y, 0], [x, BASE + TALL + 0.35, 0])
 
         runner = Mobject()
         runner.add_updater(follow)
