@@ -52,9 +52,8 @@ class Clip01TuningCurve(Scene):
 
         # ---- the track and the rat: one slow pass, left to right ---------
         # the track is longer on the left, so the rat's body and tail fit at the start
-        track = RoundedRectangle(width=P_WIDTH + 2.7, height=1.1, corner_radius=0.55, color=MUTED,
-                                 stroke_width=1.5, fill_color="#1a1f28", fill_opacity=1
-                                 ).move_to([-0.6, TRACK_Y, 0])
+        track = Rectangle(width=P_WIDTH + 2.7, height=0.62, color=INK, stroke_width=2,
+                          fill_color="#2a303b", fill_opacity=1).move_to([-0.6, TRACK_Y, 0])
         rat = make_rat().set_z_index(5)
         line = Line(ORIGIN, UP, color=ACCENT, stroke_width=2.5).set_opacity(0.8)
         where = ValueTracker(0.0)            # 0 = start of the track, 1 = end
