@@ -78,6 +78,30 @@ class DriftModel:
         return np.array(on + off)
 
 
+FOLLOW = 22           # straight track: the neuron whose tuning curve is shown first
+WIDTH = 0.42          # straight track: width of a tuning bump (track length = 2 * pi)
+SPREAD = 1.5          # straight track: how much further bumps wander than on the circle
+
+
+class LinearDriftModel(DriftModel):
+    """Same drift as DriftModel, but on a straight track (no wrap-around)."""
+
+    def __init__(self, seed=SEED):
+        super().__init__(seed)
+        length = 2 * np.pi
+        walk = SPREAD * (self.pref - self.pref[0])
+        start = np.concatenate([np.linspace(0.06, 0.94, N_START) * length,
+                                self.pref[0, N_START:]])
+        p = np.abs(start + walk) % (2 * length)          # bounce off both ends
+        self.pref = np.where(p > length, 2 * length - p, p)
+        self.theta = np.linspace(0, length, P)
+
+    def activity(self, t):
+        pref = self._interp(self.pref, t)[:, None]
+        gain = self._interp(self.gain, t)[:, None]
+        return gain * np.exp(-(self.theta[None] - pref) ** 2 / (2 * WIDTH ** 2))
+
+
 if __name__ == "__main__":
     m = DriftModel()
     x1, x10 = m.activity(1), m.activity(DAYS)
