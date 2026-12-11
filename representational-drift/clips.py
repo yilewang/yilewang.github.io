@@ -56,14 +56,11 @@ class Clip01TuningCurve(Scene):
                           fill_color="#2a303b", fill_opacity=1
                           ).move_to([P_LEFT + P_WIDTH / 2, TRACK_Y, 0])
         rat = make_rat(1.1).set_z_index(5)
-        # the rat stays fully on the track: its device stops short of each end
-        back = rat[5].get_x() - rat.get_left()[0] + 0.06
-        front = rat.get_right()[0] - rat[5].get_x() + 0.06
         line = Line(ORIGIN, UP, color=ACCENT, stroke_width=2.5).set_opacity(0.8)
         where = ValueTracker(0.0)            # 0 = start of the track, 1 = end
 
         def follow(_m=None):
-            x = P_LEFT + back + where.get_value() * (P_WIDTH - back - front)
+            x = P_LEFT + where.get_value() * P_WIDTH      # the full length of the axis
             rat.move_to([x, TRACK_Y, 0])
             rat.shift(RIGHT * (x - rat[5].get_x()))      # the recording device sits at x
             line.put_start_and_end_on([x, TRACK_Y, 0], [x, BASE + TALL + 0.35, 0])
