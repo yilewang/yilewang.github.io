@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Representational drift talk</title>
+<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
 <style>
   :root { --bg: #0e1116; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
   * { box-sizing: border-box; }
@@ -14,9 +15,11 @@
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
            background: var(--bg); transform-origin: 0 0; overflow: hidden; }
   .item { position: absolute; }
-  #videoBox video { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  #videoBox video, #videoBox img { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
                     visibility: hidden; background: var(--bg); }
-  #videoBox video.on { visibility: visible; }
+  #videoBox video.on, #videoBox img.on { visibility: visible; }
+  #stage { cursor: pointer; }
+  body.editing #stage { cursor: default; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* ---- edit mode ---- */
@@ -33,7 +36,8 @@
   /* ---- control bar ---- */
   #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: var(--bar);
          display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 14px;
-         border-top: 1px solid #262c36; }
+         border-top: 1px solid #262c36; overflow-x: auto; white-space: nowrap; }
+  #bar > * { flex-shrink: 0; }
   body.presenting #bar { display: none; }
   #bar button { background: #232a35; color: var(--ink); border: 1px solid #323a47; border-radius: 6px;
                 padding: 6px 11px; font: inherit; cursor: pointer; }
@@ -73,8 +77,8 @@
   <button class="editOnly" id="remove">Delete box</button>
   <button class="editOnly" id="reset" title="Undo all my edits on this slide">Reset slide</button>
   <span class="gap"></span>
-  <button class="editOnly" id="showLayout">Show layout</button>
-  <button class="editOnly" id="download">Save page</button>
+  <button class="editOnly" id="showLayout">Show my edits</button>
+  <button class="editOnly" id="copyLayout">Copy my edits</button>
   <button id="full" title="F">Present</button>
 </div>
 <div id="panel">
@@ -98,6 +102,7 @@
   var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
   var videoBox = document.getElementById("videoBox");
   var videos = Array.prototype.slice.call(videoBox.querySelectorAll("video"));
+  var still = document.getElementById("still");   // a picture of a clip's first or last frame
   // The talk is a list of stops. A slide without video is one stop. A slide with video has one
   // stop per clip (shown after that clip has played), plus a stop on its first frame when the
   // slide before it has no video to continue from.
@@ -121,12 +126,15 @@
   window.addEventListener("resize", fit);
 
   // ------------------------------------------------------- the clips ---
-  function showOnly(v) { videos.forEach(function (o) { o.classList.toggle("on", o === v); }); }
+  function showOnly(v) {
+    videos.forEach(function (o) { o.classList.toggle("on", o === v); });
+    still.classList.toggle("on", v === still);
+  }
+  function stillName(i, atEnd) { return "stills/" + ("0" + (i + 1)).slice(-2) + (atEnd ? "_end" : "_start") + ".jpg"; }
   function hold(i, atEnd) {                 // show clip i frozen on its first or last frame
-    var v = videos[i];
     videos.forEach(function (o) { o.pause(); });
-    var go = function () { v.currentTime = atEnd ? Math.max(v.duration - 0.03, 0) : 0; showOnly(v); };
-    if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
+    still.src = stillName(i, atEnd);
+    showOnly(still);
   }
   function show(animate) {                  // put the current stop on screen
     var stop = stops[pos];
@@ -136,8 +144,9 @@
     else if (!animate) hold(stop.clip, true);
     else {
       var v = videos[stop.clip], at = pos;
-      v.currentTime = 0;
-      v.addEventListener("playing", function () { showOnly(v); }, { once: true });
+      try { v.currentTime = 0; } catch (e) {}
+      v.addEventListener("playing", function () { if (pos === at) showOnly(v); }, { once: true });
+      v.onended = function () { if (pos === at) hold(stop.clip, true); };
       var p = v.play();
       if (p && p.catch) p.catch(function () { if (pos === at) hold(stop.clip, true); });
     }
@@ -146,6 +155,7 @@
   function next() {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) { hold(stop.clip, true); return; }  // skip to its end
+    (new Image()).src = stillName(Math.min(stop.clip + 1, videos.length - 1), true);     // warm up the next still
     if (pos >= stops.length - 1) { flash("End of the talk"); return; }
     pos += 1;
     show(true);
@@ -285,18 +295,14 @@
     p.style.display = p.style.display === "block" ? "none" : "block";
     save(); document.getElementById("layoutText").select();
   };
-  document.getElementById("download").onclick = function () {     // a copy of this page with the edits kept
-    var copy = document.documentElement.cloneNode(true);
-    Array.prototype.forEach.call(copy.querySelectorAll("#stage .text, .grip, .size"), function (n) { n.remove(); });
-    copy.querySelector("body").className = "";
-    copy.querySelector("#videoBox").removeAttribute("style");
-    copy.querySelector("#layout-data").textContent = JSON.stringify(layout);
-    Array.prototype.forEach.call(copy.querySelectorAll("video"), function (v) { v.className = ""; });
-    var blob = new Blob(["<!DOCTYPE html>\n" + copy.outerHTML], { type: "text/html" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "drift_talk.html";
-    document.body.appendChild(a); a.click(); a.remove();
-    flash("Saved a copy with your edits as drift_talk.html");
+  document.getElementById("copyLayout").onclick = function () {
+    save();
+    var text = document.getElementById("layoutText").value;
+    var shown = function () { document.getElementById("panel").style.display = "block"; };
+    try {
+      navigator.clipboard.writeText(text).then(function () { flash("Copied. Paste it in a message to Claude."); },
+                                               function () { shown(); flash("Could not copy. Select the text and copy it by hand."); });
+    } catch (e) { shown(); flash("Could not copy. Select the text and copy it by hand."); }
   };
 
   // ------------------------------------------------------- presenting ---

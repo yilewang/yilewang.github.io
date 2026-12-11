@@ -1,5 +1,5 @@
 """
-Build the talk web page: one self-contained file, talk/index.html.
+Build the talk web page in talk/: index.html, the clips and their still frames.
 
 It takes the click-through pieces that Manim Slides rendered (slides/Talk.json),
 puts them inside talk_template.html, and adds the saved layout (talk_layout.json:
@@ -8,8 +8,9 @@ where the video and the text boxes sit on each slide).
     manim-slides render --quality=h --fps 30 talk.py Talk
     python build_talk.py
 """
-import base64
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -43,11 +44,19 @@ def default_layout():
 def main():
     pieces = json.loads((HERE / "slides" / "Talk.json").read_text())["slides"]
     assert len(pieces) == sum(s["clips"] for s in SLIDES), "pieces do not match SLIDES"
-    videos = []
-    for piece in pieces:
-        data = base64.b64encode(Path(piece["file"]).read_bytes()).decode()
-        videos.append(f'      <video muted playsinline preload="auto" '
-                      f'src="data:video/mp4;base64,{data}"></video>')
+    out = HERE / "talk"
+    for folder in ("clips", "stills"):
+        shutil.rmtree(out / folder, ignore_errors=True)
+        (out / folder).mkdir(parents=True)
+    videos = ['      <img id="still" alt="">']
+    for n, piece in enumerate(pieces, start=1):
+        clip = out / "clips" / f"{n:02d}.mp4"
+        shutil.copy(piece["file"], clip)
+        # a picture of the first and of the last frame, shown while the clip is not playing
+        for seek, name in ((["-ss", "0"], "start"), (["-sseof", "-0.05"], "end")):
+            subprocess.run(["ffmpeg", "-v", "error", "-y", *seek, "-i", str(clip), "-frames:v", "1",
+                            "-update", "1", "-q:v", "2", str(out / "stills" / f"{n:02d}_{name}.jpg")], check=True)
+        videos.append(f'      <video muted playsinline preload="metadata" src="clips/{n:02d}.mp4"></video>')
 
     layout_file = HERE / "talk_layout.json"
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
@@ -57,10 +66,8 @@ def main():
     page = page.replace("/*VIDEOS*/", "\n".join(videos))
     page = page.replace("/*DECK*/", json.dumps(deck))
     page = page.replace("/*LAYOUT*/", json.dumps(layout))
-    out = HERE / "talk" / "index.html"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(page)
-    print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {len(videos)} pieces)")
+    (out / "index.html").write_text(page)
+    print(f"wrote {out}/index.html with {len(pieces)} clips")
 
 
 if __name__ == "__main__":
