@@ -62,11 +62,11 @@
   <div id="stage">
     <div id="videoBox" class="item">
       <img id="still" alt="">
-      <video muted playsinline preload="metadata" src="clips/01.mp4"></video>
-      <video muted playsinline preload="metadata" src="clips/02.mp4"></video>
-      <video muted playsinline preload="metadata" src="clips/03.mp4"></video>
-      <video muted playsinline preload="metadata" src="clips/04.mp4"></video>
-      <video muted playsinline preload="metadata" src="clips/05.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/01.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/02.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/03.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/04.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/05.mp4"></video>
     </div>
   </div>
 </div>
@@ -135,12 +135,36 @@
     videos.forEach(function (o) { o.classList.toggle("on", o === v); });
     still.classList.toggle("on", v === still);
   }
-  function stillName(i, atEnd) { return "stills/" + ("0" + (i + 1)).slice(-2) + (atEnd ? "_end" : "_start") + ".jpg"; }
-  function hold(i, atEnd) {                 // show clip i frozen on its first or last frame
+  function stillName(i, atEnd) { return "stills/" + ("0" + (i + 1)).slice(-2) + (atEnd ? "_end" : "_start") + ".png"; }
+  var holdCount = 0, playing = null;
+  // Show clip i frozen on its first or last frame. The frame comes from the video itself, so its
+  // colours are the same as when it plays; the still picture only fills in until the video is ready.
+  function hold(i, atEnd) {
+    var v = videos[i], mine = ++holdCount;
+    playing = null;
     videos.forEach(function (o) { o.pause(); });
-    still.src = stillName(i, atEnd);
-    showOnly(still);
+    if (!v.classList.contains("on")) { still.src = stillName(i, atEnd); showOnly(still); }
+    var seek = function () {
+      if (mine !== holdCount) return;
+      var done = function () { if (mine === holdCount) showOnly(v); };
+      v.addEventListener("seeked", done, { once: true });
+      try { v.currentTime = atEnd ? Math.max(v.duration - 0.03, 0) : 0; } catch (e) {}
+    };
+    if (v.readyState >= 2) seek(); else v.addEventListener("loadeddata", seek, { once: true });
   }
+  // Phones load a video only after a tap: on the first tap, wake every clip up.
+  var primed = false;
+  function prime() {
+    if (primed) return;
+    primed = true;
+    videos.forEach(function (v) {
+      if (v.readyState >= 2) return;
+      var p = v.play();
+      if (p && p.then) p.then(function () { if (v !== playing) v.pause(); }, function () {});
+    });
+  }
+  document.addEventListener("pointerdown", prime, true);
+  document.addEventListener("keydown", prime, true);
   function show(animate) {                  // put the current stop on screen
     var stop = stops[pos];
     videoBox.style.display = stop.clip < 0 ? "none" : "";
@@ -149,9 +173,12 @@
     else if (!animate) hold(stop.clip, true);
     else {
       var v = videos[stop.clip], at = pos;
+      holdCount += 1;
+      playing = v;
+      videos.forEach(function (o) { if (o !== v) o.pause(); });
       try { v.currentTime = 0; } catch (e) {}
-      v.addEventListener("playing", function () { if (pos === at) showOnly(v); }, { once: true });
-      v.onended = function () { if (pos === at) hold(stop.clip, true); };
+      v.addEventListener("playing", function () { if (pos === at && playing === v) showOnly(v); }, { once: true });
+      v.onended = function () { if (playing === v) playing = null; };   // it rests on its last frame
       var p = v.play();
       if (p && p.catch) p.catch(function () { if (pos === at) hold(stop.clip, true); });
     }
@@ -160,7 +187,6 @@
   function next() {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) { hold(stop.clip, true); return; }  // skip to its end
-    (new Image()).src = stillName(Math.min(stop.clip + 1, videos.length - 1), true);     // warm up the next still
     if (pos >= stops.length - 1) { flash("End of the talk"); return; }
     pos += 1;
     show(true);

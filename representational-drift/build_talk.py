@@ -51,12 +51,19 @@ def main():
     videos = ['      <img id="still" alt="">']
     for n, piece in enumerate(pieces, start=1):
         clip = out / "clips" / f"{n:02d}.mp4"
-        shutil.copy(piece["file"], clip)
-        # a picture of the first and of the last frame, shown while the clip is not playing
+        # Re-encode with the colour standard written into the file (BT.709). Without it, browsers
+        # guess, and some show the video darker than the still pictures.
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", piece["file"], "-vf",
+                        "scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv,"
+                        "format=yuv420p", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
+                        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                        "-color_range", "tv", "-movflags", "+faststart", "-an", str(clip)], check=True)
+        # a picture of the first and of the last frame, shown until the video itself is ready
         for seek, name in ((["-ss", "0"], "start"), (["-sseof", "-0.05"], "end")):
             subprocess.run(["ffmpeg", "-v", "error", "-y", *seek, "-i", str(clip), "-frames:v", "1",
-                            "-update", "1", "-q:v", "2", str(out / "stills" / f"{n:02d}_{name}.jpg")], check=True)
-        videos.append(f'      <video muted playsinline preload="metadata" src="clips/{n:02d}.mp4"></video>')
+                            "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
+                            "-update", "1", str(out / "stills" / f"{n:02d}_{name}.png")], check=True)
+        videos.append(f'      <video muted playsinline preload="auto" src="clips/{n:02d}.mp4"></video>')
 
     layout_file = HERE / "talk_layout.json"
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
