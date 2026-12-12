@@ -14,8 +14,9 @@
   body.presenting #viewport { inset: 0; }
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
            background: var(--bg); transform-origin: 0 0; overflow: hidden; }
-  /* The slide's background is itself a tiny video of the videos' background colour, stretched over
-     the slide. A browser then draws both the same way, so no box shows around the videos. */
+  /* The videos cover the whole slide (their picture sits inside a frame of their own background),
+     so there is no edge between video and slide. On slides without video, the background is a
+     plain video of that same colour, so a browser draws it the same way too. */
   #bgVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
   .item { position: absolute; }
   #videoBox video, #videoBox img { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
@@ -116,7 +117,7 @@
 <script src="atlas/three.min.js" defer></script>
 <script src="atlas/atlas_data.js" defer></script>
 <script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 5}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]]}}</script>
-<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
+<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
 <script>
 (function () {
   "use strict";
@@ -127,6 +128,8 @@
   var layout = JSON.parse(JSON.stringify(baked));
   try { var kept = localStorage.getItem(KEY); if (kept) layout = JSON.parse(kept); } catch (e) {}
   baked.slides.forEach(function (b, i) {      // slides added since the edits were kept
+    var kv = layout.slides[i] && layout.slides[i].video;   // the video used to sit in a smaller box
+    if (kv && kv.x === 160 && kv.y === 150 && kv.w === 1600) layout.slides[i].video = JSON.parse(JSON.stringify(b.video));
     if (!layout.slides[i]) layout.slides[i] = JSON.parse(JSON.stringify(b));
     if (b.atlas && !layout.slides[i].atlas) layout.slides[i].atlas = JSON.parse(JSON.stringify(b.atlas));
     // the brain was a rat brain at first: swap its credit line for the mouse one
