@@ -14,6 +14,9 @@
   body.presenting #viewport { inset: 0; }
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
            background: var(--bg); transform-origin: 0 0; overflow: hidden; }
+  /* The slide's background is itself a tiny video of the videos' background colour, stretched over
+     the slide. A browser then draws both the same way, so no box shows around the videos. */
+  #bgVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
   .item { position: absolute; }
   #videoBox video, #videoBox img { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
                     visibility: hidden; background: var(--bg); }
@@ -68,6 +71,7 @@
 <body>
 <div id="viewport">
   <div id="stage">
+    <video id="bgVideo" muted playsinline autoplay loop preload="auto" src="clips/bg.mp4"></video>
     <div id="videoBox" class="item">
 /*VIDEOS*/
     </div>
@@ -174,6 +178,8 @@
   function prime() {
     if (primed) return;
     primed = true;
+    var bg = document.getElementById("bgVideo");
+    if (bg.paused) { var q = bg.play(); if (q && q.catch) q.catch(function () {}); }
     videos.concat(halves).forEach(function (v) {
       if (v.readyState >= 2) return;
       var p = v.play();

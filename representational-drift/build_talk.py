@@ -71,12 +71,12 @@ TAGS = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-colorspace", "bt70
         "-movflags", "+faststart", "-an"]
 
 
-def encode(source, target, crop=""):
+def encode(source, target, crop="", more=()):
     """Re-encode with the colour standard written into the file (BT.709). Without it, browsers
     guess, and some show the video darker than the still pictures."""
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-vf", crop +
                     "scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv,"
-                    "format=yuv420p", *TAGS, str(target)], check=True)
+                    "format=yuv420p", *TAGS, *more, str(target)], check=True)
 
 
 def main():
@@ -98,6 +98,9 @@ def main():
                             "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
                             "-update", "1", str(out / "stills" / f"{n:02d}_{name}.png")], check=True)
         videos.append(f'      <video muted playsinline preload="auto" src="clips/{n:02d}.mp4"></video>')
+    # one second of plain background, cut from a corner of the first clip: the page stretches it
+    # over the whole slide, so slide and videos get their background colour the same way
+    encode(pieces[0]["file"], out / "clips" / "bg.mp4", "crop=64:64:0:0,", ("-t", "1"))
     videos.append('      <div id="halves">')
     for side, crop in (("left", "crop=iw/2:ih:0:0,"), ("right", "crop=iw/2:ih:iw/2:0,")):
         encode(halves["file"], out / "clips" / f"half_{side}.mp4", crop)
