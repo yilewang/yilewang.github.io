@@ -89,3 +89,13 @@ with brainglobe-atlasapi). The regions, by their atlas labels: CA1, PTLp (poster
 VIS (visual), AUD (auditory), RSP (retrosplenial), ORB (orbitofrontal), PL + ILA (medial
 prefrontal), POST (postsubiculum), ACA (anterior cingulate). `three.min.js` is the three.js
 library (MIT licence).
+
+### The geometry slide
+
+`geometry.py` (scene `Geometry`) makes the last slide: two tuning curves with a colour bar for the
+stimulus (sound frequency, dark = low, light = high), the two plots folding into one picture with
+neuron 1 against neuron 2, and that picture splitting into "Geometry preserved" and "Geometry
+deformed". Its last piece is cut by `build_talk.py` into a left and a right half; on the page a
+click on a half plays it (left: the shape turns and moves, right: the shape is bent).
+
+    manim-slides render --quality=h --fps 30 geometry.py Geometry

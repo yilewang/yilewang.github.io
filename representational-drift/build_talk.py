@@ -20,7 +20,11 @@ SLIDES = [
     {"title": "Video 1", "clips": 1},
     {"title": "Video 2", "clips": 4},
     {"title": "Brain regions", "clips": 0, "atlas": True},
+    {"title": "Geometry", "clips": 3, "halves": True},
 ]
+# Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
+# not a clip of its own: it is cut into a left and a right half, each played by a click on it.
+DECKS = ["Talk", "Geometry"]
 # The 3D brain (talk/atlas/, made by build_atlas.py). The shapes in atlas_data.js come in this
 # order, after the whole-brain shell. Names and colours of the regions in the talk:
 ATLAS_REGIONS = [
@@ -57,11 +61,28 @@ def default_layout():
         text("brain-credit-mouse", 1010, 22, "Mouse brain: Allen Mouse Brain Common Coordinate Framework"
              " (CCFv3), Wang et al. (2020).  Drag to turn the brain.", color="#8b93a1"),
     ]}
-    return {"slides": [cover] + videos + [brain]}
+    geometry = {"video": dict(DEFAULT_VIDEO), "texts": [
+        text("geometry-title", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
+    return {"slides": [cover] + videos + [brain, geometry]}
+
+
+TAGS = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-colorspace", "bt709",
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+        "-movflags", "+faststart", "-an"]
+
+
+def encode(source, target, crop=""):
+    """Re-encode with the colour standard written into the file (BT.709). Without it, browsers
+    guess, and some show the video darker than the still pictures."""
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-vf", crop +
+                    "scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv,"
+                    "format=yuv420p", *TAGS, str(target)], check=True)
 
 
 def main():
-    pieces = json.loads((HERE / "slides" / "Talk.json").read_text())["slides"]
+    pieces = [p for deck in DECKS
+              for p in json.loads((HERE / "slides" / f"{deck}.json").read_text())["slides"]]
+    halves = pieces.pop()                       # the last piece of the Geometry deck
     assert len(pieces) == sum(s["clips"] for s in SLIDES), "pieces do not match SLIDES"
     out = HERE / "talk"
     for folder in ("clips", "stills"):
@@ -70,19 +91,19 @@ def main():
     videos = ['      <img id="still" alt="">']
     for n, piece in enumerate(pieces, start=1):
         clip = out / "clips" / f"{n:02d}.mp4"
-        # Re-encode with the colour standard written into the file (BT.709). Without it, browsers
-        # guess, and some show the video darker than the still pictures.
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", piece["file"], "-vf",
-                        "scale=in_color_matrix=bt601:in_range=tv:out_color_matrix=bt709:out_range=tv,"
-                        "format=yuv420p", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
-                        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                        "-color_range", "tv", "-movflags", "+faststart", "-an", str(clip)], check=True)
+        encode(piece["file"], clip)
         # a picture of the first and of the last frame, shown until the video itself is ready
         for seek, name in ((["-ss", "0"], "start"), (["-sseof", "-0.05"], "end")):
             subprocess.run(["ffmpeg", "-v", "error", "-y", *seek, "-i", str(clip), "-frames:v", "1",
                             "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
                             "-update", "1", str(out / "stills" / f"{n:02d}_{name}.png")], check=True)
         videos.append(f'      <video muted playsinline preload="auto" src="clips/{n:02d}.mp4"></video>')
+    videos.append('      <div id="halves">')
+    for side, crop in (("left", "crop=iw/2:ih:0:0,"), ("right", "crop=iw/2:ih:iw/2:0,")):
+        encode(halves["file"], out / "clips" / f"half_{side}.mp4", crop)
+        videos.append(f'        <video muted playsinline preload="auto" data-side="{side}" '
+                      f'src="clips/half_{side}.mp4"></video>')
+    videos.append('      </div>')
 
     layout_file = HERE / "talk_layout.json"
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()

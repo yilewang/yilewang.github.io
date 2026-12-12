@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Representational drift talk</title>
-<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. A last slide shows a 3D mouse brain that can be turned, with the nine brain regions of the talk in colour. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
+<meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. A last slide shows a 3D mouse brain that can be turned, with the nine brain regions of the talk in colour, and a slide that turns two tuning curves into a shape in neuron space, then lets the viewer click to see that shape either keep or lose its geometry. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
 <style>
   :root { --bg: #0e1116; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
   * { box-sizing: border-box; }
@@ -22,6 +22,10 @@
   #atlasBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   #atlasBox canvas:active { cursor: grabbing; }
   #atlasBox .grip { top: 4px; left: 4px; }
+  /* two half-width videos that play on their own: click the left or the right one */
+  #halves { position: absolute; inset: 0; display: none; }
+  #videoBox #halves video { visibility: visible; width: 50%; inset: 0 auto 0 0; background: transparent; }
+  #videoBox #halves video[data-side="right"] { left: 50%; }
   #stage { cursor: pointer; }
   body.editing #stage { cursor: default; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
@@ -71,6 +75,13 @@
       <video muted playsinline preload="auto" src="clips/03.mp4"></video>
       <video muted playsinline preload="auto" src="clips/04.mp4"></video>
       <video muted playsinline preload="auto" src="clips/05.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/06.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/07.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/08.mp4"></video>
+      <div id="halves">
+        <video muted playsinline preload="auto" data-side="left" src="clips/half_left.mp4"></video>
+        <video muted playsinline preload="auto" data-side="right" src="clips/half_right.mp4"></video>
+      </div>
     </div>
     <div id="atlasBox" class="item"><canvas></canvas></div>
   </div>
@@ -99,8 +110,8 @@
 
 <script src="atlas/three.min.js" defer></script>
 <script src="atlas/atlas_data.js" defer></script>
-<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}, {"title": "Brain regions", "clips": 0, "atlas": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]]}}</script>
-<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}]}</script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]]}}</script>
+<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
 <script>
 (function () {
   "use strict";
@@ -123,7 +134,7 @@
 
   var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
   var videoBox = document.getElementById("videoBox");
-  var videos = Array.prototype.slice.call(videoBox.querySelectorAll("video"));
+  var videos = Array.prototype.slice.call(document.querySelectorAll("#videoBox > video"));
   var still = document.getElementById("still");   // a picture of a clip's first or last frame
   // The talk is a list of stops. A slide without video is one stop. A slide with video has one
   // stop per clip (shown after that clip has played), plus a stop on its first frame when the
@@ -133,6 +144,7 @@
     if (!s.clips) { stops.push({ slide: i, clip: -1, step: 0 }); return; }
     if (i === 0 || !deck.slides[i - 1].clips) stops.push({ slide: i, clip: firstClip, step: 0, atStart: true });
     for (var k = 0; k < s.clips; k++) stops.push({ slide: i, clip: firstClip + k, step: k + 1 });
+    if (s.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
     firstClip += s.clips;
   });
 
@@ -174,10 +186,10 @@
   function prime() {
     if (primed) return;
     primed = true;
-    videos.forEach(function (v) {
+    videos.concat(halves).forEach(function (v) {
       if (v.readyState >= 2) return;
       var p = v.play();
-      if (p && p.then) p.then(function () { if (v !== playing) v.pause(); }, function () {});
+      if (p && p.then) p.then(function () { if (v !== playing && !v.dataset.played) v.pause(); }, function () {});
     });
   }
   document.addEventListener("pointerdown", prime, true);
@@ -296,13 +308,36 @@
   window.addEventListener("load", function () { atlasDraw(); });
   window.addEventListener("resize", function () { setTimeout(atlasDraw, 80); });
 
+  // ------------------------------------------------ the two halves ---
+  var halvesBox = document.getElementById("halves");
+  var halves = halvesBox ? Array.prototype.slice.call(halvesBox.querySelectorAll("video")) : [];
+  var halvesOn = false;
+  function hideHalves() {
+    if (!halvesBox) return;
+    halvesOn = false; halvesBox.style.display = "none";
+    halves.forEach(function (v) { v.pause(); });
+  }
+  function showHalves() {                   // both halves frozen on their first frame, waiting for a click
+    if (!halvesBox || halvesOn) return;
+    halvesOn = true;
+    halves.forEach(function (v) { v.pause(); v.dataset.played = ""; try { v.currentTime = 0; } catch (e) {} });
+    halvesBox.style.display = "block";
+    refresh();
+  }
+  function playHalf(v) {
+    v.dataset.played = "yes";
+    try { v.currentTime = 0; } catch (e) {}
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+
   function show(animate) {                  // put the current stop on screen
     var stop = stops[pos];
+    hideHalves();
     atlasBox.style.display = deck.slides[stop.slide].atlas ? "block" : "none";
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
-    else if (!animate) hold(stop.clip, true);
+    else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); }
     else {
       var v = videos[stop.clip], at = pos;
       holdCount += 1;
@@ -310,7 +345,10 @@
       videos.forEach(function (o) { if (o !== v) o.pause(); });
       try { v.currentTime = 0; } catch (e) {}
       v.addEventListener("playing", function () { if (pos === at && playing === v) showOnly(v); }, { once: true });
-      v.onended = function () { if (playing === v) playing = null; };   // it rests on its last frame
+      v.onended = function () {                                          // it rests on its last frame
+        if (playing === v) playing = null;
+        if (pos === at && stop.halves) showHalves();
+      };
       var p = v.play();
       if (p && p.catch) p.catch(function () { if (pos === at) hold(stop.clip, true); });
     }
@@ -318,7 +356,13 @@
   }
   function next() {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
-    if (now && !stop.atStart && !now.paused && !now.ended) { hold(stop.clip, true); return; }  // skip to its end
+    if (now && !stop.atStart && !now.paused && !now.ended) {          // skip to its end
+      hold(stop.clip, true); if (stop.halves) showHalves(); return;
+    }
+    if (halvesOn) {                          // Next plays the left half, then the right half
+      var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
+      if (waiting) { playHalf(waiting); return; }
+    }
     if (pos >= stops.length - 1) { flash("End of the talk"); return; }
     pos += 1;
     show(true);
@@ -411,7 +455,8 @@
     atlasDraw();
     var stop = stops[pos], sl = deck.slides[stop.slide];
     document.getElementById("where").textContent =
-      sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "");
+      sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
+      (halvesOn ? " · click the left or the right picture" : "");
   }
 
   // -------------------------------------------------------- edit mode ---
@@ -491,7 +536,11 @@
   });
   document.getElementById("next").onclick = next;
   document.getElementById("prev").onclick = back;
-  viewport.addEventListener("click", function (ev) { if (!editing && ev.target.closest("#stage")) next(); });
+  viewport.addEventListener("click", function (ev) {
+    if (editing || !ev.target.closest("#stage")) return;
+    var half = halvesOn && ev.target.closest("#halves video");
+    if (half) playHalf(half); else next();     // a click on a half plays (or replays) that half
+  });
   document.addEventListener("keydown", function (ev) {
     var typing = ev.target.isContentEditable || ev.target.tagName === "TEXTAREA";
     if (ev.key === "Escape") {
