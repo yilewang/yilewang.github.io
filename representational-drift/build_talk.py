@@ -18,7 +18,7 @@ HERE = Path(__file__).parent
 SLIDES = [
     {"title": "Cover", "clips": 0},
     {"title": "Video 1", "clips": 1},
-    {"title": "Video 2", "clips": 4},
+    {"title": "Video 2", "clips": 5},
     {"title": "Brain regions", "clips": 0, "atlas": True},
     {"title": "Geometry", "clips": 3, "halves": True},
 ]

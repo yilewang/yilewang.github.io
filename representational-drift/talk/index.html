@@ -6,7 +6,7 @@
 <title>Representational drift talk</title>
 <meta name="claude:search" content="A slide deck about representational drift in the brain. It opens on a cover page, then plays short animations step by step: a tuning curve with a rat on a linear track, the curve turning into one row of a heat map, and the heat map drifting over days. A last slide shows a 3D mouse brain that can be turned, with the nine brain regions of the talk in colour, and a slide that turns two tuning curves into a shape in neuron space, then lets the viewer click to see that shape either keep or lose its geometry. An edit mode lets the viewer move, resize and retype the boxes on each slide.">
 <style>
-  :root { --bg: #0e1116; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
+  :root { --bg: #0c1013; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --bar: #171b22; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #000; color: var(--ink);
                font-family: Inter, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
@@ -78,6 +78,7 @@
       <video muted playsinline preload="auto" src="clips/06.mp4"></video>
       <video muted playsinline preload="auto" src="clips/07.mp4"></video>
       <video muted playsinline preload="auto" src="clips/08.mp4"></video>
+      <video muted playsinline preload="auto" src="clips/09.mp4"></video>
       <div id="halves">
         <video muted playsinline preload="auto" data-side="left" src="clips/half_left.mp4"></video>
         <video muted playsinline preload="auto" data-side="right" src="clips/half_right.mp4"></video>
@@ -110,7 +111,7 @@
 
 <script src="atlas/three.min.js" defer></script>
 <script src="atlas/atlas_data.js" defer></script>
-<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 4}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]]}}</script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 5}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]]}}</script>
 <script id="layout-data" type="application/json">{"slides": [{"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
 <script>
 (function () {

@@ -12,6 +12,8 @@ Video 2 starts on the last frame of Video 1. The plot and track move up, the
 rat walks back to the start, the tuning curve turns into one row of colour (the
 middle row, because it peaks mid-track), the other neurons spread out above and
 below it to make the heat map, and then the heat map drifts over the days.
+Last, a small circle appears at the end of every row (one neuron each) and all of
+them connect to a smaller layer of neurons: the downstream region.
 """
 import numpy as np
 from manim import *
@@ -249,6 +251,27 @@ def video2(self, pause=lambda: None, lead=0.4):
         # 4. the days go by: the pattern drifts
         self.play(day.animate(rate_func=linear).set_value(DAYS), run_time=DRIFT_TIME)
         self.wait(1.0)
+        pause()
+
+        # 5. every row is one neuron: a small circle at the end of each row, and all of them
+        #    send their signal on to a smaller group of neurons, the downstream region
+        cell_x, down_x, n_down = P_LEFT + P_WIDTH + 0.32, 6.1, 7
+        cells = VGroup(*[Circle(radius=row_h * 0.4, color=INK, stroke_width=1.2, fill_color=INK,
+                                fill_opacity=0.35).move_to([cell_x, slot_y(k), 0]) for k in range(n_rows)])
+        mid_y = HEAT_TOP - HEAT_H / 2
+        down = VGroup(*[Circle(radius=0.15, color=ACCENT, stroke_width=2, fill_color=ACCENT,
+                               fill_opacity=0.3).move_to([down_x, mid_y + (j - (n_down - 1) / 2) * 0.62, 0])
+                        for j in range(n_down)])
+        wires = VGroup(*[VGroup(*[Line(c.get_right(), d.get_left(), stroke_width=0.7, color=INK)
+                                  .set_stroke(opacity=0.22) for d in down]) for c in cells])
+        down_label = Paragraph("downstream", "region", font="Inter", font_size=17, color=MUTED,
+                               alignment="center").next_to(down, UP, buff=0.3)
+        self.play(LaggedStart(*[GrowFromCenter(c) for c in cells], lag_ratio=0.04), run_time=1.6)
+        self.wait(0.3)
+        self.play(LaggedStart(*[Create(w, lag_ratio=0) for w in wires], lag_ratio=0.03),
+                  LaggedStart(*[GrowFromCenter(d) for d in down], lag_ratio=0.1),
+                  FadeIn(down_label), run_time=2.4)
+        self.wait(0.6)
 
 
 class Video1(Scene):
