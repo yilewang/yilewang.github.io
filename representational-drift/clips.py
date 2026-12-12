@@ -376,33 +376,33 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.wait(0.5)
         pause()
 
-        # 7. and it drifts again, to a new pattern. The downstream region now gets a different
-        #    input, yet the behavior stays the same.
-        steps, length = 6, 2 * np.pi
-        p = np.abs(pref10 + np.cumsum(rng.normal(0, 0.55, (steps, n_rows)), 0)) % (2 * length)
-        prefs = np.vstack([pref10, np.where(p > length, 2 * length - p, p)])      # bounce off the ends
-        gains = [gain10]
-        for _ in range(steps):                    # now and then a neuron falls silent or wakes up
-            g = gains[-1]
-            flip = rng.random(n_rows) < 0.2
-            gains.append(np.where(flip, np.where(g > 0.3, 0.0, rng.uniform(0.6, 1.0, n_rows) * top_gain), g))
-        gains = np.array(gains)
-        again = ValueTracker(0.0)
+        # 7. and it drifts again, this time as a real turnover: one neuron after another stops
+        #    firing at its old place and starts firing at a new, random place (or falls silent, or
+        #    wakes up). The downstream region now gets a different input, yet the behavior stays
+        #    the same.
+        length = 2 * np.pi
+        new_pref = rng.uniform(0.04, 0.96, n_rows) * length          # anywhere on the track
+        on_next = np.where(awake, rng.random(n_rows) < 0.7, rng.random(n_rows) < 0.6)
+        new_gain = np.where(on_next, rng.uniform(0.6, 1.0, n_rows) * top_gain, 0.0)
+        switch_at = rng.uniform(0.0, 0.72, n_rows)                   # when each neuron changes over
+        again = ValueTracker(0.0)                                    # 0 = before, 1 = all changed
 
-        def at(arr):
-            t = float(np.clip(again.get_value(), 0, steps))
-            d = min(int(t), steps - 1)
-            return lerp(arr[d], arr[d + 1], t - d)
+        def bumps(pref, gain):
+            return gain[:, None] * np.exp(-(model.theta[None] - pref[:, None]) ** 2 / (2 * WIDTH ** 2))
+
+        old_map, new_map = bumps(pref10, gain10), bumps(new_pref, new_gain)
 
         def second_drift():
-            gain_now[0] = at(gains)
-            return gain_now[0][:, None] * np.exp(-(model.theta[None] - at(prefs)[:, None]) ** 2 / (2 * WIDTH ** 2))
+            w = np.clip((again.get_value() - switch_at) / 0.28, 0, 1)
+            w = w * w * (3 - 2 * w)                                  # ease in and out
+            gain_now[0] = (1 - w) * gain10 + w * new_gain
+            return (1 - w)[:, None] * old_map + w[:, None] * new_map
 
         source[0] = second_drift
         lighter = Mobject()
         lighter.add_updater(light_up)
         self.add(lighter)
-        self.play(again.animate(rate_func=linear).set_value(steps), run_time=8)
+        self.play(again.animate(rate_func=linear).set_value(1.0), run_time=8)
         lighter.clear_updaters()
         self.wait(1.0)
 
