@@ -12,13 +12,15 @@ Video 2 starts on the last frame of Video 1. The plot and track move up, the
 rat walks back to the start, the tuning curve turns into one row of colour (the
 middle row, because it peaks mid-track), the other neurons spread out above and
 below it to make the heat map, and then the heat map drifts over the days.
-Last, a small circle appears at the end of every row (one neuron each) and all of
-them connect to a smaller layer of neurons: the downstream region.
+Then the heat map and the track move left and a small network appears on the right:
+a few neurons, a smaller downstream region, one behavior neuron. The heat map is
+sorted again, and drifts again: the downstream region gets a different input, yet
+the behavior stays the same.
 """
 import numpy as np
 from manim import *
 
-from drift_model import DAYS, FOLLOW, N_START, LinearDriftModel
+from drift_model import DAYS, FOLLOW, N_START, WIDTH, LinearDriftModel
 from scenes import ACCENT, BG, INK, MUTED, T, heat_rgb
 
 P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot, track and heat map
@@ -67,6 +69,7 @@ class Stage:
         self.xs = P_LEFT + np.arange(n) / (n - 1) * P_WIDTH
         self.where, self.up = ValueTracker(where), ValueTracker(up)
         self.lift = ValueTracker(0.0)            # extra rise of the track (Video 2)
+        self.slide = ValueTracker(0.0)           # sideways move of track and rat (Video 2)
         self.faces_left = False
 
         self.x_axis = Line(LEFT, RIGHT, color=MUTED, stroke_width=2)
@@ -105,8 +108,8 @@ class Stage:
         self.curve.set_points_smoothly(self.curve_points(base, tall))
         self.y_label.move_to([P_LEFT - 0.4, base + tall / 2, 0])
         self.x_label.move_to([0, base - 0.4, 0])
-        self.track.move_to([P_LEFT + P_WIDTH / 2, track_y, 0])
-        x = P_LEFT + self.where.get_value() * P_WIDTH          # the full length of the axis
+        self.track.move_to([P_LEFT + P_WIDTH / 2 + self.slide.get_value(), track_y, 0])
+        x = P_LEFT + self.where.get_value() * P_WIDTH + self.slide.get_value()   # full length of the axis
         shape = self.rat_shape.copy()
         if self.faces_left:
             shape.rotate(PI)
@@ -167,8 +170,10 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         shown = np.zeros(n_rows)                  # how visible each row is, 0 to 1
 
+        source = [lambda: model.activity(day.get_value())]       # what the heat map shows right now
+
         def paint(_m=None):
-            rgb = heat_rgb(model.activity(day.get_value()))
+            rgb = heat_rgb(source[0]())
             for k, im in enumerate(rows):
                 im.pixel_array[0, :, :3] = rgb[k]
                 im.pixel_array[0, :, 3] = int(255 * shown[k])
@@ -253,25 +258,105 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.wait(1.0)
         pause()
 
-        # 5. every row is one neuron: a small circle at the end of each row, and all of them
-        #    send their signal on to a smaller group of neurons, the downstream region
-        cell_x, down_x, n_down = P_LEFT + P_WIDTH + 0.32, 6.1, 7
-        cells = VGroup(*[Circle(radius=row_h * 0.4, color=INK, stroke_width=1.2, fill_color=INK,
-                                fill_opacity=0.35).move_to([cell_x, slot_y(k), 0]) for k in range(n_rows)])
-        mid_y = HEAT_TOP - HEAT_H / 2
-        down = VGroup(*[Circle(radius=0.15, color=ACCENT, stroke_width=2, fill_color=ACCENT,
-                               fill_opacity=0.3).move_to([down_x, mid_y + (j - (n_down - 1) / 2) * 0.62, 0])
-                        for j in range(n_down)])
-        wires = VGroup(*[VGroup(*[Line(c.get_right(), d.get_left(), stroke_width=0.7, color=INK)
-                                  .set_stroke(opacity=0.22) for d in down]) for c in cells])
-        down_label = Paragraph("downstream", "region", font="Inter", font_size=17, color=MUTED,
-                               alignment="center").next_to(down, UP, buff=0.3)
-        self.play(LaggedStart(*[GrowFromCenter(c) for c in cells], lag_ratio=0.04), run_time=1.6)
-        self.wait(0.3)
-        self.play(LaggedStart(*[Create(w, lag_ratio=0) for w in wires], lag_ratio=0.03),
-                  LaggedStart(*[GrowFromCenter(d) for d in down], lag_ratio=0.1),
-                  FadeIn(down_label), run_time=2.4)
-        self.wait(0.6)
+        # 5. the heat map and the track move left, and a small network appears on the right:
+        #    a few of the neurons -> a smaller downstream region -> one "behavior" neuron
+        SHIFT = -1.45
+        heat = Group(*rows, frame, y_label, x_label)
+        self.play(heat.animate.shift(RIGHT * SHIFT), stage.slide.animate.set_value(SHIFT), run_time=1.3)
+
+        mid_y, right_edge = HEAT_TOP - HEAT_H / 2, P_LEFT + P_WIDTH + SHIFT
+        n_cells, n_down = 12, 5
+        chosen = np.linspace(2, n_rows - 3, n_cells).astype(int)       # the neurons that are drawn
+        pref10, gain10 = model.pref[-1, :n_rows], model.gain[-1, :n_rows]
+        top_gain = float(model.gain[:, :n_rows].max())
+
+        def column(x, n, gap, radius, colour):
+            return VGroup(*[Circle(radius=radius, color=colour, stroke_width=2, fill_color=colour, fill_opacity=0.3)
+                            .move_to([x, mid_y + ((n - 1) / 2 - j) * gap, 0]) for j in range(n)])
+
+        cells = column(right_edge + 0.62, n_cells, 0.46, 0.12, INK)
+        down = column(right_edge + 2.0, n_down, 0.78, 0.17, INK)
+        act = column(right_edge + 3.3, 1, 0, 0.24, ACCENT)
+        act[0].set_fill(ACCENT, 0.9)
+
+        def wires(a, b):
+            return VGroup(*[Line(p.get_right(), q.get_left(), stroke_width=1.1, color=INK).set_stroke(opacity=0.3)
+                            for p in a for q in b])
+
+        wires_1, wires_2 = wires(cells, down), wires(down, act)
+        labels = VGroup(T("neurons", 17, MUTED).next_to(cells, UP, buff=0.22),
+                        Paragraph("downstream", "region", font="Inter", font_size=17, color=MUTED,
+                                  alignment="center").next_to(down, UP, buff=0.25),
+                        T("behavior", 17, MUTED).next_to(act, UP, buff=0.25))
+        rng = np.random.default_rng(7)
+        mix = rng.uniform(0, 1, (n_down, n_cells)) ** 2                # who listens to whom
+        gain_now = [gain10]
+
+        def light_up(_m=None):                    # brighter circle = more active
+            v = np.clip(gain_now[0][chosen] / top_gain, 0, 1)
+            for c, value in zip(cells, v):
+                c.set_fill(INK, 0.08 + 0.85 * value)
+            d = np.clip(1.6 * (mix @ v) / mix.sum(1), 0, 1)
+            for c, value in zip(down, d):
+                c.set_fill(INK, 0.08 + 0.85 * value)
+
+        light_up()
+        self.play(LaggedStart(*[GrowFromCenter(c) for c in cells], lag_ratio=0.06), FadeIn(labels[0]),
+                  run_time=1.0)
+        self.play(Create(wires_1, lag_ratio=0.01), LaggedStart(*[GrowFromCenter(c) for c in down], lag_ratio=0.1),
+                  FadeIn(labels[1]), run_time=1.3)
+        self.play(Create(wires_2, lag_ratio=0.05), GrowFromCenter(act[0]), FadeIn(labels[2]), run_time=0.9)
+        self.wait(0.5)
+        pause()
+
+        # 6. sort the heat map again: neurons ordered by where they fire now (silent ones last)
+        awake = gain10 > 0.3
+        order = sorted(range(n_rows), key=lambda k: (not awake[k], pref10[k]))
+        rank = np.empty(n_rows, dtype=int)
+        rank[order] = np.arange(n_rows)
+        sorting = ValueTracker(0.0)
+
+        def sort_rows(_m=None):
+            for k in range(n_rows):
+                rows[k].set_y(lerp(slot_y(k), slot_y(rank[k]), smooth(sorting.get_value())))
+
+        sorter = Mobject()
+        sorter.add_updater(sort_rows)
+        self.add(sorter)
+        self.play(sorting.animate(rate_func=linear).set_value(1), run_time=2.2)
+        sorter.clear_updaters()
+        self.wait(0.5)
+        pause()
+
+        # 7. and it drifts again, to a new pattern. The downstream region now gets a different
+        #    input, yet the behavior stays the same.
+        steps, length = 6, 2 * np.pi
+        p = np.abs(pref10 + np.cumsum(rng.normal(0, 0.55, (steps, n_rows)), 0)) % (2 * length)
+        prefs = np.vstack([pref10, np.where(p > length, 2 * length - p, p)])      # bounce off the ends
+        gains = [gain10]
+        for _ in range(steps):                    # now and then a neuron falls silent or wakes up
+            g = gains[-1]
+            flip = rng.random(n_rows) < 0.2
+            gains.append(np.where(flip, np.where(g > 0.3, 0.0, rng.uniform(0.6, 1.0, n_rows) * top_gain), g))
+        gains = np.array(gains)
+        again = ValueTracker(0.0)
+
+        def at(arr):
+            t = float(np.clip(again.get_value(), 0, steps))
+            d = min(int(t), steps - 1)
+            return lerp(arr[d], arr[d + 1], t - d)
+
+        def second_drift():
+            gain_now[0] = at(gains)
+            return gain_now[0][:, None] * np.exp(-(model.theta[None] - at(prefs)[:, None]) ** 2 / (2 * WIDTH ** 2))
+
+        source[0] = second_drift
+        lighter = Mobject()
+        lighter.add_updater(light_up)
+        self.add(lighter)
+        self.play(again.animate(rate_func=linear).set_value(steps), run_time=8)
+        lighter.clear_updaters()
+        self.wait(1.0)
 
 
 class Video1(Scene):
