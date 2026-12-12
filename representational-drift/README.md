@@ -92,7 +92,7 @@ library (MIT licence).
 
 ### The geometry slide
 
-`geometry.py` (scene `Geometry`) makes the last slide: two tuning curves with a colour bar for the
+`geometry.py` (scene `Geometry`) makes the last slide: two tuning curves in the same axes, with one colour bar for the
 stimulus (sound frequency, dark = low, light = high), the two plots folding into one picture with
 neuron 1 against neuron 2, and that picture splitting into "Geometry preserved" and "Geometry
 deformed". Its last piece is cut by `build_talk.py` into a left and a right half; on the page a
