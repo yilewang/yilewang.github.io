@@ -38,7 +38,13 @@ ATLAS_REGIONS = [
     ["Postsubiculum", "#d9b38c"],
     ["Anterior cingulate cortex", "#f2665f"],
 ]
-DEFAULT_VIDEO = {"x": 160, "y": 150, "w": 1600}        # on a 1920 x 1080 slide
+DEFAULT_VIDEO = {"x": 0, "y": 0, "w": 1920}            # the video covers the whole 1920 x 1080 slide
+# Each clip is set into a full-slide frame: the picture sits at INSET, and the rest of the frame is
+# filled with the clip's own background (taken from its top-left corner). The slide then has no
+# edge between "video" and "background", so no browser can show them in two different colours.
+INSET = {"x": 160, "y": 150, "w": 1600, "h": 900}
+FRAME = ("split[a][b];[a]crop=16:16:0:0,scale=1920:1080:flags=neighbor[back];"
+         "[b]scale={w}:{h}:flags=lanczos[front];[back][front]overlay={x}:{y},").format(**INSET)
 
 
 def text(ident, y, size, words, **more):
@@ -91,19 +97,19 @@ def main():
     videos = ['      <img id="still" alt="">']
     for n, piece in enumerate(pieces, start=1):
         clip = out / "clips" / f"{n:02d}.mp4"
-        encode(piece["file"], clip)
+        encode(piece["file"], clip, FRAME)
         # a picture of the first and of the last frame, shown until the video itself is ready
         for seek, name in ((["-ss", "0"], "start"), (["-sseof", "-0.05"], "end")):
             subprocess.run(["ffmpeg", "-v", "error", "-y", *seek, "-i", str(clip), "-frames:v", "1",
                             "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
                             "-update", "1", str(out / "stills" / f"{n:02d}_{name}.png")], check=True)
         videos.append(f'      <video muted playsinline preload="auto" src="clips/{n:02d}.mp4"></video>')
-    # one second of plain background, cut from a corner of the first clip: the page stretches it
-    # over the whole slide, so slide and videos get their background colour the same way
-    encode(pieces[0]["file"], out / "clips" / "bg.mp4", "crop=64:64:0:0,", ("-t", "1"))
+    # one second of plain background in the same full-slide frame, for the slides without video
+    encode(pieces[0]["file"], out / "clips" / "bg.mp4", "crop=16:16:0:0,scale=1920:1080:flags=neighbor,",
+           ("-t", "1"))
     videos.append('      <div id="halves">')
     for side, crop in (("left", "crop=iw/2:ih:0:0,"), ("right", "crop=iw/2:ih:iw/2:0,")):
-        encode(halves["file"], out / "clips" / f"half_{side}.mp4", crop)
+        encode(halves["file"], out / "clips" / f"half_{side}.mp4", FRAME + crop)
         videos.append(f'        <video muted playsinline preload="auto" data-side="{side}" '
                       f'src="clips/half_{side}.mp4"></video>')
     videos.append('      </div>')
