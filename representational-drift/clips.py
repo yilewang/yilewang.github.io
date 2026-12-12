@@ -33,9 +33,9 @@ TRACK_TOP = 3.25                 # where the track rests while the heat map play
 HEAT_TOP, HEAT_H = 2.6, 5.7      # heat map: top edge and height
 WAVE_TIME = 3.5                  # seconds for the heat map to spread out row by row
 DRIFT_TIME = 12                  # seconds for the heat map to drift over all the days
-# late in Video 2 the heat map and the track shrink towards the left, to make room for a network:
-# they are scaled by SQUEEZE around ANCHOR and then moved by MOVE
-SQUEEZE, ANCHOR, MOVE = 0.68, np.array([-4.6, -0.25, 0.0]), np.array([-1.7, 0.0, 0.0])
+# late in Video 2 the heat map and the track get narrower (same height) and move left, to make
+# room for a network: widths are scaled by SQUEEZE around ANCHOR, then everything moves by MOVE
+SQUEEZE, ANCHOR, MOVE = 0.62, np.array([-4.6, -0.25, 0.0]), np.array([-1.45, 0.0, 0.0])
 
 
 def lerp(a, b, t):
@@ -105,7 +105,9 @@ class Stage:
 
     def view(self, point):
         """Where `point` ends up once the picture has shrunk to the left."""
-        return ANCHOR + self.zoom() * (np.array(point, dtype=float) - ANCHOR) + self.squeeze.get_value() * MOVE
+        p = np.array(point, dtype=float)
+        p[0] = ANCHOR[0] + self.zoom() * (p[0] - ANCHOR[0])            # only the width shrinks
+        return p + self.squeeze.get_value() * MOVE
 
     def curve_points(self, base, tall):
         return np.column_stack([self.xs, base + self.rate * tall, np.zeros(len(self.xs))])
@@ -119,10 +121,10 @@ class Stage:
         self.y_label.move_to([P_LEFT - 0.4, base + tall / 2, 0])
         self.x_label.move_to([0, base - 0.4, 0])
         k = self.zoom()
-        self.track.stretch_to_fit_width(P_WIDTH * k).stretch_to_fit_height(0.46 * k)
+        self.track.stretch_to_fit_width(P_WIDTH * k)
         self.track.move_to(self.view([P_LEFT + P_WIDTH / 2, track_y, 0]))
         x = P_LEFT + self.where.get_value() * P_WIDTH          # the full length of the axis
-        shape = self.rat_shape.copy().scale(k)
+        shape = self.rat_shape.copy()
         if self.faces_left:
             shape.rotate(PI)
         spot = self.view([x, track_y, 0])
@@ -271,40 +273,42 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.wait(1.0)
         pause()
 
-        # 5. the heat map and the track shrink towards the left, and a network of about the same
-        #    size appears on the right: a few of the neurons -> a smaller downstream region ->
-        #    one "behavior" neuron
-        heat = Group(*rows, frame, y_label, x_label)
-        self.play(heat.animate.scale(SQUEEZE, about_point=ANCHOR).shift(MOVE),
+        # 5. the heat map and the track get narrower (same height) and move left, and a network
+        #    appears on the right: a column of drifting neurons as tall as the heat map -> a
+        #    smaller downstream region -> the behavior (a mouse)
+        self.play(Group(*rows, frame).animate.stretch(SQUEEZE, 0, about_point=ANCHOR).shift(MOVE),
+                  y_label.animate.shift(MOVE),
+                  x_label.animate.move_to([ANCHOR[0] + SQUEEZE * P_WIDTH / 2 + MOVE[0], x_label.get_y(), 0]),
                   stage.squeeze.animate.set_value(1.0), run_time=1.6)
 
-        def small_y(k):                           # where row k sits now
-            return stage.view([0, slot_y(k), 0])[1]
-
-        net_y = 0.0
+        net_y = HEAT_TOP - HEAT_H / 2             # the network is centred on the heat map
         n_cells, n_down = 12, 5
         chosen = np.linspace(2, n_rows - 3, n_cells).astype(int)       # the neurons that are drawn
         pref10, gain10 = model.pref[-1, :n_rows], model.gain[-1, :n_rows]
         top_gain = float(model.gain[:, :n_rows].max())
 
-        def column(x, n, gap, radius, colour):
-            return VGroup(*[Circle(radius=radius, color=colour, stroke_width=2.5, fill_color=colour, fill_opacity=0.3)
+        def column(x, n, gap, radius):
+            return VGroup(*[Circle(radius=radius, color=INK, stroke_width=2.5, fill_color=INK, fill_opacity=0.3)
                             .move_to([x, net_y + ((n - 1) / 2 - j) * gap, 0]) for j in range(n)])
 
-        cells = column(1.05, n_cells, 0.42, 0.16, INK)
-        down = column(3.35, n_down, 0.95, 0.27, INK)
-        act = column(5.6, 1, 0, 0.4, ACCENT)
-        act[0].set_fill(ACCENT, 0.9)
+        cells = column(0.65, n_cells, HEAT_H / n_cells, 0.16)          # top to bottom of the heat map
+        down = column(3.0, n_down, 0.95, 0.27)
+        mouse = make_rat(1.7)
+        mouse[5].set_opacity(0)                   # this mouse carries no recording device
+        mouse[6].set_opacity(0)
+        mouse.move_to([5.55, net_y, 0])
+        act = VGroup(mouse)
 
         def wires(a, b):
             return VGroup(*[Line(p.get_right(), q.get_left(), stroke_width=1.4, color=INK).set_stroke(opacity=0.3)
                             for p in a for q in b])
 
         wires_1, wires_2 = wires(cells, down), wires(down, act)
-        labels = VGroup(T("neurons", 22, MUTED).next_to(cells, UP, buff=0.25),
+        labels = VGroup(Paragraph("drifting", "neurons", font="Inter", font_size=22, color=MUTED,
+                                  alignment="center").next_to(cells, UP, buff=0.2),
                         Paragraph("downstream", "region", font="Inter", font_size=22, color=MUTED,
                                   alignment="center").next_to(down, UP, buff=0.3),
-                        T("behavior", 22, MUTED).next_to(act, UP, buff=0.3))
+                        T("behavior", 22, MUTED).next_to(act, UP, buff=0.35))
         rng = np.random.default_rng(7)
         mix = rng.uniform(0, 1, (n_down, n_cells)) ** 2                # who listens to whom
         gain_now = [gain10]
@@ -322,7 +326,7 @@ def video2(self, pause=lambda: None, lead=0.4):
                   run_time=1.0)
         self.play(Create(wires_1, lag_ratio=0.01), LaggedStart(*[GrowFromCenter(c) for c in down], lag_ratio=0.1),
                   FadeIn(labels[1]), run_time=1.3)
-        self.play(Create(wires_2, lag_ratio=0.05), GrowFromCenter(act[0]), FadeIn(labels[2]), run_time=0.9)
+        self.play(Create(wires_2, lag_ratio=0.05), FadeIn(mouse, scale=0.6), FadeIn(labels[2]), run_time=0.9)
         self.wait(0.5)
         pause()
 
@@ -335,7 +339,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         def sort_rows(_m=None):
             for k in range(n_rows):
-                rows[k].set_y(lerp(small_y(k), small_y(rank[k]), smooth(sorting.get_value())))
+                rows[k].set_y(lerp(slot_y(k), slot_y(rank[k]), smooth(sorting.get_value())))
 
         sorter = Mobject()
         sorter.add_updater(sort_rows)
