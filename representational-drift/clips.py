@@ -12,7 +12,7 @@ Video 2 starts on the last frame of Video 1. The plot and track move up, the
 rat walks back to the start, the tuning curve turns into one row of colour (the
 middle row, because it peaks mid-track), the other neurons spread out above and
 below it to make the heat map, and then the heat map drifts over the days.
-Then the heat map and the track move left and a small network appears on the right:
+Then the heat map and the track shrink to the left and a network appears on the right:
 a few neurons, a smaller downstream region, one behavior neuron. The heat map is
 sorted again, and drifts again: the downstream region gets a different input, yet
 the behavior stays the same.
@@ -33,6 +33,9 @@ TRACK_TOP = 3.25                 # where the track rests while the heat map play
 HEAT_TOP, HEAT_H = 2.6, 5.7      # heat map: top edge and height
 WAVE_TIME = 3.5                  # seconds for the heat map to spread out row by row
 DRIFT_TIME = 12                  # seconds for the heat map to drift over all the days
+# late in Video 2 the heat map and the track shrink towards the left, to make room for a network:
+# they are scaled by SQUEEZE around ANCHOR and then moved by MOVE
+SQUEEZE, ANCHOR, MOVE = 0.68, np.array([-4.6, -0.25, 0.0]), np.array([-1.7, 0.0, 0.0])
 
 
 def lerp(a, b, t):
@@ -69,7 +72,7 @@ class Stage:
         self.xs = P_LEFT + np.arange(n) / (n - 1) * P_WIDTH
         self.where, self.up = ValueTracker(where), ValueTracker(up)
         self.lift = ValueTracker(0.0)            # extra rise of the track (Video 2)
-        self.slide = ValueTracker(0.0)           # sideways move of track and rat (Video 2)
+        self.squeeze = ValueTracker(0.0)         # 0 = full size, 1 = shrunk to the left (Video 2)
         self.faces_left = False
 
         self.x_axis = Line(LEFT, RIGHT, color=MUTED, stroke_width=2)
@@ -97,6 +100,13 @@ class Stage:
     def track_y(self):
         return lerp(TRACK_0, TRACK_1, self.up.get_value()) + self.lift.get_value()
 
+    def zoom(self):
+        return lerp(1.0, SQUEEZE, self.squeeze.get_value())
+
+    def view(self, point):
+        """Where `point` ends up once the picture has shrunk to the left."""
+        return ANCHOR + self.zoom() * (np.array(point, dtype=float) - ANCHOR) + self.squeeze.get_value() * MOVE
+
     def curve_points(self, base, tall):
         return np.column_stack([self.xs, base + self.rate * tall, np.zeros(len(self.xs))])
 
@@ -108,13 +118,16 @@ class Stage:
         self.curve.set_points_smoothly(self.curve_points(base, tall))
         self.y_label.move_to([P_LEFT - 0.4, base + tall / 2, 0])
         self.x_label.move_to([0, base - 0.4, 0])
-        self.track.move_to([P_LEFT + P_WIDTH / 2 + self.slide.get_value(), track_y, 0])
-        x = P_LEFT + self.where.get_value() * P_WIDTH + self.slide.get_value()   # full length of the axis
-        shape = self.rat_shape.copy()
+        k = self.zoom()
+        self.track.stretch_to_fit_width(P_WIDTH * k).stretch_to_fit_height(0.46 * k)
+        self.track.move_to(self.view([P_LEFT + P_WIDTH / 2, track_y, 0]))
+        x = P_LEFT + self.where.get_value() * P_WIDTH          # the full length of the axis
+        shape = self.rat_shape.copy().scale(k)
         if self.faces_left:
             shape.rotate(PI)
-        self.rat.become(shape.move_to([x, track_y, 0]))
-        self.rat.shift(RIGHT * (x - self.rat[5].get_x()))      # the recording device sits at x
+        spot = self.view([x, track_y, 0])
+        self.rat.become(shape.move_to(spot))
+        self.rat.shift(RIGHT * (spot[0] - self.rat[5].get_x()))      # the recording device sits at x
         self.line.put_start_and_end_on([x, track_y, 0], [x, top, 0])
 
     def parts(self):
@@ -258,36 +271,40 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.wait(1.0)
         pause()
 
-        # 5. the heat map and the track move left, and a small network appears on the right:
-        #    a few of the neurons -> a smaller downstream region -> one "behavior" neuron
-        SHIFT = -1.45
+        # 5. the heat map and the track shrink towards the left, and a network of about the same
+        #    size appears on the right: a few of the neurons -> a smaller downstream region ->
+        #    one "behavior" neuron
         heat = Group(*rows, frame, y_label, x_label)
-        self.play(heat.animate.shift(RIGHT * SHIFT), stage.slide.animate.set_value(SHIFT), run_time=1.3)
+        self.play(heat.animate.scale(SQUEEZE, about_point=ANCHOR).shift(MOVE),
+                  stage.squeeze.animate.set_value(1.0), run_time=1.6)
 
-        mid_y, right_edge = HEAT_TOP - HEAT_H / 2, P_LEFT + P_WIDTH + SHIFT
+        def small_y(k):                           # where row k sits now
+            return stage.view([0, slot_y(k), 0])[1]
+
+        net_y = 0.0
         n_cells, n_down = 12, 5
         chosen = np.linspace(2, n_rows - 3, n_cells).astype(int)       # the neurons that are drawn
         pref10, gain10 = model.pref[-1, :n_rows], model.gain[-1, :n_rows]
         top_gain = float(model.gain[:, :n_rows].max())
 
         def column(x, n, gap, radius, colour):
-            return VGroup(*[Circle(radius=radius, color=colour, stroke_width=2, fill_color=colour, fill_opacity=0.3)
-                            .move_to([x, mid_y + ((n - 1) / 2 - j) * gap, 0]) for j in range(n)])
+            return VGroup(*[Circle(radius=radius, color=colour, stroke_width=2.5, fill_color=colour, fill_opacity=0.3)
+                            .move_to([x, net_y + ((n - 1) / 2 - j) * gap, 0]) for j in range(n)])
 
-        cells = column(right_edge + 0.62, n_cells, 0.46, 0.12, INK)
-        down = column(right_edge + 2.0, n_down, 0.78, 0.17, INK)
-        act = column(right_edge + 3.3, 1, 0, 0.24, ACCENT)
+        cells = column(1.05, n_cells, 0.42, 0.16, INK)
+        down = column(3.35, n_down, 0.95, 0.27, INK)
+        act = column(5.6, 1, 0, 0.4, ACCENT)
         act[0].set_fill(ACCENT, 0.9)
 
         def wires(a, b):
-            return VGroup(*[Line(p.get_right(), q.get_left(), stroke_width=1.1, color=INK).set_stroke(opacity=0.3)
+            return VGroup(*[Line(p.get_right(), q.get_left(), stroke_width=1.4, color=INK).set_stroke(opacity=0.3)
                             for p in a for q in b])
 
         wires_1, wires_2 = wires(cells, down), wires(down, act)
-        labels = VGroup(T("neurons", 17, MUTED).next_to(cells, UP, buff=0.22),
-                        Paragraph("downstream", "region", font="Inter", font_size=17, color=MUTED,
-                                  alignment="center").next_to(down, UP, buff=0.25),
-                        T("behavior", 17, MUTED).next_to(act, UP, buff=0.25))
+        labels = VGroup(T("neurons", 22, MUTED).next_to(cells, UP, buff=0.25),
+                        Paragraph("downstream", "region", font="Inter", font_size=22, color=MUTED,
+                                  alignment="center").next_to(down, UP, buff=0.3),
+                        T("behavior", 22, MUTED).next_to(act, UP, buff=0.3))
         rng = np.random.default_rng(7)
         mix = rng.uniform(0, 1, (n_down, n_cells)) ** 2                # who listens to whom
         gain_now = [gain10]
@@ -318,7 +335,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         def sort_rows(_m=None):
             for k in range(n_rows):
-                rows[k].set_y(lerp(slot_y(k), slot_y(rank[k]), smooth(sorting.get_value())))
+                rows[k].set_y(lerp(small_y(k), small_y(rank[k]), smooth(sorting.get_value())))
 
         sorter = Mobject()
         sorter.add_updater(sort_rows)
