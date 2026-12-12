@@ -58,6 +58,25 @@ def make_rat(length=1.1):
     return rat.scale(length / rat.width)
 
 
+def make_mouse_face(width=1.3):
+    """The face of a mouse, seen from the front: big round ears, eyes, nose and whiskers."""
+    fur, pink, dark = "#eceef2", "#ffb3c1", "#1a1d24"
+    ears = VGroup()
+    for side in (-1, 1):
+        ears.add(Circle(radius=0.36, color=fur, fill_opacity=1, stroke_width=0).move_to([side * 0.5, 0.42, 0]),
+                 Circle(radius=0.22, color=pink, fill_opacity=1, stroke_width=0).move_to([side * 0.5, 0.42, 0]))
+    head = Ellipse(width=1.15, height=1.0, color=fur, fill_opacity=1, stroke_width=0)
+    eyes = VGroup(*[Dot([side * 0.24, 0.08, 0], radius=0.075, color=dark) for side in (-1, 1)])
+    shine = VGroup(*[Dot([side * 0.24 + 0.025, 0.105, 0], radius=0.022, color=WHITE) for side in (-1, 1)])
+    nose = Ellipse(width=0.17, height=0.12, color=pink, fill_opacity=1, stroke_width=0).move_to([0, -0.2, 0])
+    mouth = VGroup(ArcBetweenPoints([0, -0.26, 0], [-0.13, -0.33, 0], angle=-1.2, color=dark, stroke_width=2),
+                   ArcBetweenPoints([0, -0.26, 0], [0.13, -0.33, 0], angle=1.2, color=dark, stroke_width=2))
+    whiskers = VGroup(*[Line([side * 0.2, -0.22, 0], [side * 0.72, -0.22 + tilt, 0], color="#aeb4bf",
+                             stroke_width=1.6) for side in (-1, 1) for tilt in (0.12, 0.0, -0.12)])
+    face = VGroup(ears, head, whiskers, eyes, shine, nose, mouth)
+    return face.scale(width / face.width)
+
+
 class Stage:
     """The tuning-curve plot, the track, the rat and its vertical line.
 
@@ -275,7 +294,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         # 5. the heat map and the track get narrower (same height) and move left, and a network
         #    appears on the right: a column of drifting neurons as tall as the heat map -> a
-        #    smaller downstream region -> the behavior (a mouse)
+        #    smaller downstream region -> the behavior (the face of a mouse)
         self.play(Group(*rows, frame).animate.stretch(SQUEEZE, 0, about_point=ANCHOR).shift(MOVE),
                   y_label.animate.shift(MOVE),
                   x_label.animate.move_to([ANCHOR[0] + SQUEEZE * P_WIDTH / 2 + MOVE[0], x_label.get_y(), 0]),
@@ -293,10 +312,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         cells = column(0.65, n_cells, HEAT_H / n_cells, 0.16)          # top to bottom of the heat map
         down = column(3.0, n_down, 0.95, 0.27)
-        mouse = make_rat(1.7)
-        mouse[5].set_opacity(0)                   # this mouse carries no recording device
-        mouse[6].set_opacity(0)
-        mouse.move_to([5.55, net_y, 0])
+        mouse = make_mouse_face(1.35).move_to([5.6, net_y, 0])
         act = VGroup(mouse)
 
         def wires(a, b):
