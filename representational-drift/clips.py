@@ -77,6 +77,17 @@ def make_mouse_face(width=1.3):
     return face.scale(width / face.width)
 
 
+def make_steady_chart(width=1.5):
+    """A small chart with a flat line: performance that stays the same."""
+    axes = VGroup(Line([-0.6, -0.45, 0], [-0.6, 0.5, 0]), Line([-0.6, -0.45, 0], [0.7, -0.45, 0]))
+    axes.set_stroke(MUTED, 2.5)
+    points = [[-0.5, 0.22, 0], [-0.25, 0.28, 0], [0.0, 0.2, 0], [0.25, 0.27, 0], [0.5, 0.23, 0]]
+    line = VMobject(color=ACCENT, stroke_width=4).set_points_as_corners(points)
+    dots = VGroup(*[Dot(p, radius=0.06, color=ACCENT) for p in points])
+    chart = VGroup(axes, line, dots)
+    return chart.scale(width / chart.width)
+
+
 class Stage:
     """The tuning-curve plot, the track, the rat and its vertical line.
 
@@ -294,7 +305,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         # 5. the heat map and the track get narrower (same height) and move left, and a network
         #    appears on the right: a column of drifting neurons as tall as the heat map -> a
-        #    smaller downstream region -> the behavior (the face of a mouse)
+        #    smaller downstream region -> the behavior (a small chart with a flat line)
         self.play(Group(*rows, frame).animate.stretch(SQUEEZE, 0, about_point=ANCHOR).shift(MOVE),
                   y_label.animate.shift(MOVE),
                   x_label.animate.move_to([ANCHOR[0] + SQUEEZE * P_WIDTH / 2 + MOVE[0], x_label.get_y(), 0]),
@@ -312,7 +323,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         cells = column(0.65, n_cells, HEAT_H / n_cells, 0.16)          # top to bottom of the heat map
         down = column(3.0, n_down, 0.95, 0.27)
-        mouse = make_mouse_face(1.35).move_to([5.6, net_y, 0])
+        mouse = make_steady_chart(1.55).move_to([5.7, net_y, 0])   # behavior: steady performance
         act = VGroup(mouse)
 
         def wires(a, b):
