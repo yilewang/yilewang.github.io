@@ -4,9 +4,9 @@ From tuning curves to a shape in neuron space, as click-through pieces (Manim Sl
     manim-slides render --quality=h --fps 30 geometry.py Geometry
     python build_talk.py
 
-1. Two tuning curves side by side (neuron 1, neuron 2). Under each x-axis a colour bar
-   stands for the stimulus: sound frequency from low to high.
-2. The two plots fold into one picture: neuron 1 on the x-axis, neuron 2 on the y-axis.
+1. Two tuning curves in the same axes (neuron 1, neuron 2), x-axis "stimuli". One colour bar
+   at the bottom stands for the stimulus: sound frequency from low to high.
+2. The plot folds into a new picture: neuron 1 on the x-axis, neuron 2 on the y-axis.
    The stimuli trace a shape there, coloured like the bar.
 3. The picture splits in two: "Geometry preserved" and "Geometry deformed".
 4. Last piece (the web page cuts it into a left and a right half that play on their own):
@@ -74,42 +74,41 @@ class Geometry(Slide):
         driver.add_updater(lambda m: [job() for job in jobs])
         self.add(driver)                            # first, so nothing is taken for a still picture
 
-        # ---------------- 1. two tuning curves, side by side ----------------
-        W, H, Y0 = 4.8, 3.0, -0.7
-        lefts = (-6.1, 1.3)
+        # ---------------- 1. two tuning curves in the same axes ----------------
+        W, H, LEFT_X, Y0 = 7.0, 3.9, -3.5, -1.55
         rates = (R1, R2)
 
-        def on_plot(k, s, r):
-            return np.array([lefts[k] + s * W, Y0 + r * H / 0.85, 0.0])
+        def on_plot(s_, r):
+            return np.array([LEFT_X + s_ * W, Y0 + r * H / 0.85, 0.0])
 
-        axes = [corner((lefts[k], Y0), W, H) for k in range(2)]
-        curves = [coloured_line([on_plot(k, S[i], rates[k][i]) for i in range(N + 1)]) for k in range(2)]
-        names = [T(f"neuron {k + 1}", 30).move_to([lefts[k] + W / 2, Y0 + H + 0.45, 0]) for k in range(2)]
-        rate_labels = [T("firing rate", 22, MUTED).rotate(PI / 2).move_to([lefts[k] - 0.35, Y0 + H / 2, 0])
-                       for k in range(2)]
-        bars = [colour_bar(lefts[k], Y0 - 0.38, W) for k in range(2)]
-        lows = [T("low", 20, MUTED).move_to([lefts[k] + 0.25, Y0 - 0.78, 0]) for k in range(2)]
-        highs = [T("high", 20, MUTED).move_to([lefts[k] + W - 0.3, Y0 - 0.78, 0]) for k in range(2)]
-        whats = [T("sound frequency", 22, MUTED).move_to([lefts[k] + W / 2, Y0 - 0.78, 0]) for k in range(2)]
-        self.add(*axes, *curves, *names, *rate_labels, *bars, *lows, *highs, *whats)
+        axes = corner((LEFT_X, Y0), W, H)
+        curves = [coloured_line([on_plot(S[i], rates[k][i]) for i in range(N + 1)]) for k in range(2)]
+        names = [T(f"neuron {k + 1}", 28).move_to(on_plot(S[np.argmax(rates[k])], rates[k].max()) + UP * 0.38)
+                 for k in range(2)]
+        rate_label = T("firing rate", 22, MUTED).rotate(PI / 2).move_to([LEFT_X - 0.35, Y0 + H / 2, 0])
+        x_label = T("stimuli", 24, MUTED).move_to([0, Y0 - 0.35, 0])
+        # one colour bar for the stimulus, bottom centre; it stays there for the whole slide
+        BAR_Y = -3.0
+        bar = colour_bar(LEFT_X, BAR_Y, W)
+        low = T("low", 20, MUTED).move_to([LEFT_X - 0.45, BAR_Y, 0])
+        high = T("high", 20, MUTED).move_to([LEFT_X + W + 0.5, BAR_Y, 0])
+        what = T("sound frequency", 22, MUTED).move_to([0, BAR_Y - 0.42, 0])
+        self.add(axes, *curves, *names, rate_label, x_label, bar, low, high, what)
         self.wait(0.3)
 
         # one stimulus at a time: the same sound gives one firing rate in each neuron
         s = ValueTracker(0.0)
-        marks = VGroup()
-        for k in range(2):
-            marks.add(Line(ORIGIN, UP, stroke_width=2, color=INK).set_opacity(0.55),
-                      Dot(radius=0.11, color=WHITE, stroke_width=0),
-                      Triangle(color=INK, fill_opacity=1, stroke_width=0).scale(0.09).rotate(PI))
+        marks = VGroup(Line(ORIGIN, UP, stroke_width=2, color=INK).set_opacity(0.55),
+                       Dot(radius=0.11, stroke_width=0), Dot(radius=0.11, stroke_width=0),
+                       Triangle(color=INK, fill_opacity=1, stroke_width=0).scale(0.09).rotate(PI))
 
         def place_marks():
             v = s.get_value()
+            x = LEFT_X + v * W
+            marks[0].put_start_and_end_on([x, Y0, 0], [x, Y0 + H, 0])
             for k in range(2):
-                r = np.interp(v, S, rates[k])
-                x = lefts[k] + v * W
-                marks[3 * k].put_start_and_end_on([x, Y0, 0], [x, Y0 + H, 0])
-                marks[3 * k + 1].move_to(on_plot(k, v, r)).set_fill(tone(v), 1).set_stroke(WHITE, 2)
-                marks[3 * k + 2].move_to([x, Y0 - 0.2, 0])
+                marks[1 + k].move_to(on_plot(v, np.interp(v, S, rates[k]))).set_fill(tone(v), 1).set_stroke(WHITE, 2)
+            marks[3].move_to([x, BAR_Y + 0.2, 0])
         place_marks()
         jobs.append(place_marks)
         self.play(FadeIn(marks), run_time=0.4)
@@ -118,7 +117,7 @@ class Geometry(Slide):
         jobs.clear()
         self.next_slide()
 
-        # ---------------- 2. fold the two plots into one: neuron 1 against neuron 2 ----------------
+        # ---------------- 2. fold the plot into a new one: neuron 1 against neuron 2 ----------------
         SIDE, ORG = 4.6, np.array([-2.1, -1.95, 0.0])
 
         def in_space(r1, r2, origin=ORG, side=SIDE):
@@ -128,21 +127,14 @@ class Geometry(Slide):
         shape = coloured_line([in_space(R1[i], R2[i]) for i in range(N + 1)])
         x_name = T("neuron 1", 26).move_to(ORG + [SIDE / 2, -0.32, 0])
         y_name = T("neuron 2", 26).rotate(PI / 2).move_to(ORG + [-0.32, SIDE / 2, 0])
-        legend = colour_bar(-2.4, -3.0, 4.8)
-        low, high = T("low", 20, MUTED).move_to([-2.85, -3.0, 0]), T("high", 20, MUTED).move_to([2.9, -3.0, 0])
-        what = T("sound frequency", 22, MUTED).move_to([0, -3.42, 0])
         self.play(
             Transform(curves[0], shape), Transform(curves[1], shape.copy()),
-            Transform(axes[0], space_axes), Transform(axes[1], space_axes.copy()),
+            Transform(axes, space_axes),
             Transform(names[0], x_name), Transform(names[1], y_name, path_arc=PI / 2),
-            Transform(bars[0], legend), Transform(bars[1], legend.copy()),
-            Transform(lows[0], low), Transform(lows[1], low.copy()),
-            Transform(highs[0], high), Transform(highs[1], high.copy()),
-            Transform(whats[0], what), Transform(whats[1], what.copy()),
-            FadeOut(rate_labels[0]), FadeOut(rate_labels[1]),
+            FadeOut(rate_label), FadeOut(x_label),
             run_time=3.2, rate_func=smooth)
-        self.remove(curves[1], axes[1], bars[1], lows[1], highs[1], whats[1])
-        shape, space_axes, x_name, y_name = curves[0], axes[0], names[0], names[1]
+        self.remove(curves[1])
+        shape, space_axes, x_name, y_name = curves[0], axes, names[0], names[1]
         self.wait(0.3)
 
         # walk along the shape from low to high, with a pointer on the colour bar
@@ -154,7 +146,7 @@ class Geometry(Slide):
             v = s.get_value()
             walker.move_to(in_space(np.interp(v, S, R1), np.interp(v, S, R2)))
             walker.set_fill(tone(v), 1).set_stroke(WHITE, 2)
-            pointer.move_to([-2.4 + 4.8 * v, -2.8, 0])
+            pointer.move_to([LEFT_X + W * v, BAR_Y + 0.2, 0])
         place_walker()
         jobs.append(place_walker)
         self.play(FadeIn(walker), FadeIn(pointer), run_time=0.3)
