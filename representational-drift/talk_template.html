@@ -28,12 +28,25 @@
   #atlasBox .grip { top: 4px; left: 4px; }
   /* ---- brain slide: region panel, the two filter bars, the reset button ---- */
   #atlasUI { display: none; }
-  .sideNav { z-index: 4; position: absolute; top: 250px; width: 138px; display: flex; flex-direction: column; gap: 10px; cursor: default; }
-  #navLeft { left: 12px; } #navRight { right: 12px; }
-  .sideNav h4 { margin: 0 0 4px; font: 600 15px/1.2 inherit; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .sideNav button, #resetView, .rp-sets button { background: #161c26; color: var(--ink); border: 1.5px solid #3a4352;
+  /* the two filter menus: a column of round nodes joined by a line, like a game menu */
+  .sideNav { z-index: 4; position: absolute; top: 250px; width: 146px; display: flex; flex-direction: column; gap: 30px; cursor: default; }
+  #navLeft { left: 14px; } #navRight { right: 14px; }
+  .sideNav h4 { margin: 0 0 -6px; font: 600 14px/1.2 inherit; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  #navRight h4 { text-align: right; }
+  .sideNav button { position: relative; background: none; border: none; color: #aab3c0; cursor: pointer;
+      font: 500 18px/1.25 Inter, Arial, sans-serif; text-align: left; padding: 0 0 0 30px; transition: color .15s; }
+  #navRight button { text-align: right; padding: 0 30px 0 0; }
+  .sideNav button::before { content: ""; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%;
+      border: 2.5px solid #6b7686; background: var(--bg); box-sizing: border-box; transition: all .15s; }
+  .sideNav button::after { content: ""; position: absolute; left: 8px; top: 22px; bottom: -30px; width: 2px; background: #3a4352; }
+  #navRight button::before { left: auto; right: 0; } #navRight button::after { left: auto; right: 8px; }
+  .sideNav button:last-child::after { display: none; }
+  .sideNav button:hover { color: #fff; } .sideNav button:hover::before { border-color: #fff; }
+  .sideNav button.on { color: var(--accent); font-weight: 700; }
+  .sideNav button.on::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 5px rgba(255,209,102,.22), 0 0 16px rgba(255,209,102,.7); }
+  #resetView, .rp-sets button { background: #161c26; color: var(--ink); border: 1.5px solid #3a4352;
       border-radius: 9px; font: 500 17px/1.2 Inter, Arial, sans-serif; padding: 10px 8px; cursor: pointer; }
-  .sideNav button.on, .rp-sets button.on { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 700; }
+  .rp-sets button.on { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 700; }
   #resetView { z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; font-size: 19px; }
   #regionPanel { position: absolute; top: 0; bottom: 0; width: 640px; display: none; flex-direction: column; gap: 16px;
       background: #111823; border: 2px solid #3a4352; border-radius: 16px; padding: 22px 24px; cursor: default; }
