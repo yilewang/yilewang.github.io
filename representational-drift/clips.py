@@ -78,14 +78,31 @@ def make_mouse_face(width=1.3):
 
 
 def make_steady_chart(width=1.5):
-    """A small chart with a flat line: performance that stays the same."""
+    """A small chart of performance over time: the line wobbles, but stays at the same level.
+
+    Returns the chart and a function `run(phase)` that lets time pass (the line scrolls by).
+    """
     axes = VGroup(Line([-0.6, -0.45, 0], [-0.6, 0.5, 0]), Line([-0.6, -0.45, 0], [0.7, -0.45, 0]))
     axes.set_stroke(MUTED, 2.5)
-    points = [[-0.5, 0.22, 0], [-0.25, 0.28, 0], [0.0, 0.2, 0], [0.25, 0.27, 0], [0.5, 0.23, 0]]
-    line = VMobject(color=ACCENT, stroke_width=4).set_points_as_corners(points)
-    dots = VGroup(*[Dot(p, radius=0.06, color=ACCENT) for p in points])
-    chart = VGroup(axes, line, dots)
-    return chart.scale(width / chart.width)
+    level = DashedLine([-0.6, 0.24, 0], [0.7, 0.24, 0], color=MUTED, stroke_width=1.5, dash_length=0.06)
+    level.set_opacity(0.6)
+    line = VMobject(color=ACCENT, stroke_width=4)
+    dot = Dot(radius=0.07, color=ACCENT)
+    chart = VGroup(axes, level, line, dot)
+    chart.scale(width / axes.width)
+
+    def wobble(u):                               # small ups and downs around zero
+        return (0.5 * np.sin(1.7 * u) + 0.3 * np.sin(3.1 * u + 1.0) + 0.2 * np.sin(5.3 * u + 2.0))
+
+    def run(phase):
+        corner, wide, tall = axes[1].get_start(), axes[1].get_length(), axes[0].get_length()
+        xs = np.linspace(0.06, 0.9, 40)
+        points = [corner + [wide * x, tall * (0.725 + 0.085 * wobble(phase + 9 * x)), 0] for x in xs]
+        line.set_points_smoothly(points)
+        dot.move_to(points[-1])                  # the newest value
+
+    run(0.0)
+    return chart, run
 
 
 class Stage:
@@ -323,7 +340,9 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         cells = column(0.65, n_cells, HEAT_H / n_cells, 0.16)          # top to bottom of the heat map
         down = column(3.0, n_down, 0.95, 0.27)
-        mouse = make_steady_chart(1.55).move_to([5.7, net_y, 0])   # behavior: steady performance
+        mouse, run_chart = make_steady_chart(1.55)                 # behavior: steady performance
+        mouse.move_to([5.7, net_y, 0])
+        run_chart(0.0)
         act = VGroup(mouse)
 
         def wires(a, b):
@@ -399,8 +418,12 @@ def video2(self, pause=lambda: None, lead=0.4):
             return (1 - w)[:, None] * old_map + w[:, None] * new_map
 
         source[0] = second_drift
+        def tick(_m=None):                        # circles change; the behavior line wobbles on, level
+            light_up()
+            run_chart(16 * again.get_value())
+
         lighter = Mobject()
-        lighter.add_updater(light_up)
+        lighter.add_updater(tick)
         self.add(lighter)
         self.play(again.animate(rate_func=linear).set_value(1.0), run_time=8)
         lighter.clear_updaters()
