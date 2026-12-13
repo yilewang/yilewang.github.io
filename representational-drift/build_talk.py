@@ -38,6 +38,57 @@ ATLAS_REGIONS = [
     ["Postsubiculum", "#d9b38c"],
     ["Anterior cingulate cortex", "#f2665f"],
 ]
+# What each region's panel shows: the type of region (left filter bar) and its datasets. Per
+# dataset: the task type (right filter bar), which moving picture to show, a short description,
+# and the tracking numbers. Add "figure": "figures/<file>" to show the geometry alignment figure.
+def _set(name, domain, picture, kind, task, span, sessions, neurons, animals, method):
+    return dict(name=name, domain=domain, picture=picture, kind=kind, task=task, span=span,
+                sessions=sessions, neurons=neurons, animals=animals, method=method)
+
+
+VIEW, LISTEN, TRACK, ARENA, MAZE = ("Passive viewing", "Passive listening", "Linear track", "Open arena",
+                                    "Maze and choice")
+ATLAS_INFO = {
+    "Visual cortex": {"type": "Sensory cortex", "sets": [
+        _set("Marks", VIEW, "viewing", "Passive viewing", "Head-fixed; drifting gratings and a natural movie",
+             "5\u20137 weeks", "5\u20137, weekly", "3,318", "12 mice", "two-photon imaging"),
+        _set("Ziv", VIEW, "viewing", "Passive viewing", "Head-fixed; a natural movie, six visual areas",
+             "3 days", "3", "60,796", "328 fields of view", "two-photon imaging"),
+        _set("Bauer", VIEW, "viewing", "Passive viewing", "Head-fixed; 12 drifting grating directions",
+             "21\u201330 days", "12\u201317", "1,104", "6 mice", "two-photon imaging")]},
+    "Auditory cortex": {"type": "Sensory cortex", "sets": [
+        _set("Noda", LISTEN, "listening", "Passive listening", "Head-fixed; 34 sounds (pure tones and complex sounds)",
+             "23 days", "5\u20138", "4,216", "9 mice", "two-photon imaging"),
+        _set("Aschauer", LISTEN, "listening", "Passive listening", "Head-fixed; 34 sounds (pure tones and complex sounds)",
+             "7 days", "4", "21,830", "12 mice", "two-photon imaging")]},
+    "Retrosplenial cortex": {"type": "Association cortex", "sets": [
+        _set("Franco", MAZE, "maze", "Virtual T-maze", "Head-fixed; the context tells which way to turn",
+             "5 days", "5", "3,646", "6 mice", "two-photon imaging")]},
+    "Posterior parietal cortex": {"type": "Association cortex", "sets": [
+        _set("Harvey", MAZE, "maze", "Virtual T-maze", "Head-fixed; a visual cue tells which way to turn",
+             "7\u201327 days", "8\u201320", "184", "5 mice", "two-photon imaging")]},
+    "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [
+        _set("Zhang", MAZE, "choice", "Economic choice", "Head-fixed; choose between two juice offers, cued by odor",
+             "3\u20137 sessions", "3\u20137", "246", "7 mice", "two-photon imaging")]},
+    "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [
+        _set("Muysers", MAZE, "maze", "Odor-guided M-maze", "Freely moving; an odor tells which arm to run to",
+             "24 days", "13", "496", "7 mice", "miniscope imaging")]},
+    "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [
+        _set("ACC", ARENA, "arena", "Open arena with objects", "Freely moving; exploring objects in an arena",
+             "8 days", "8", "3,442", "7 mice", "miniscope imaging")]},
+    "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [
+        _set("Gonzalez", TRACK, "track", "Linear track", "Freely moving; running back and forth on a 1.5 m track",
+             "10 days", "10", "9,636", "9 mice", "miniscope imaging"),
+        _set("Vaidya", TRACK, "track", "Linear treadmill", "Head-fixed; two reward places that swap in blocks",
+             "7 days", "7", "2,511", "10 mice", "two-photon imaging"),
+        _set("Climer", TRACK, "track", "Virtual linear track", "Head-fixed; a 3 m track in virtual reality",
+             "5 days", "5", "3,059", "23 mice", "two-photon imaging"),
+        _set("Keinath", ARENA, "arena", "Open arena", "Freely moving; the same square arena every 6 days",
+             "31 days", "6", "300", "5 mice", "miniscope imaging")]},
+    "Postsubiculum": {"type": "Hippocampal formation", "sets": [
+        _set("Peyrache", ARENA, "direction", "Open arena (head direction)", "Freely moving; exploring an open arena",
+             "7 sessions", "7", "374", "8 mice", "miniscope imaging")]},
+}
 DEFAULT_VIDEO = {"x": 0, "y": 0, "w": 1920}            # the video covers the whole 1920 x 1080 slide
 # Each clip is set into a full-slide frame: the picture sits at INSET, and the rest of the frame is
 # filled with the clip's own background (taken from its top-left corner). The slide then has no
@@ -116,7 +167,9 @@ def main():
 
     layout_file = HERE / "talk_layout.json"
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
-    deck = {"version": 2, "slides": SLIDES, "atlas": {"regions": ATLAS_REGIONS}}
+    deck = {"version": 2, "slides": SLIDES, "atlas": {"regions": ATLAS_REGIONS, "info": ATLAS_INFO,
+                      "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"],
+                      "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE]}}
 
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))
