@@ -364,13 +364,31 @@ def video2(self, pause=lambda: None, lead=0.4):
         mix = rng.uniform(0, 1, (n_down, n_cells)) ** 2                # who listens to whom
         gain_now = [gain10]
 
-        def light_up(_m=None):                    # brighter circle = more active
-            v = np.clip(gain_now[0][chosen] / top_gain, 0, 1)
+        # during the last drift every drawn neuron passes through a few random activity levels
+        v_start = np.clip(gain10[chosen] / top_gain, 0, 1)
+        levels = np.column_stack([v_start] + [rng.permutation(np.linspace(0.02, 1.0, n_cells)) for _ in range(4)])
+        flow = [0.0]                              # how far the last drift has gone (0 to 1)
+
+        def glow(value):                          # same colors as the heat map
+            return ManimColor.from_rgb(tuple(int(x) for x in heat_rgb(np.array([[value]]))[0, 0][:3]))
+
+        def light_up(_m=None):                    # brighter circle and brighter lines = more active
+            t = np.clip((flow[0] - 0.04) / 0.9, 0, 1) * (levels.shape[1] - 1)
+            k = min(int(t), levels.shape[1] - 2)
+            f = t - k
+            f = f * f * (3 - 2 * f)
+            v = (1 - f) * levels[:, k] + f * levels[:, k + 1]
             for c, value in zip(cells, v):
-                c.set_fill(INK, 0.08 + 0.85 * value)
-            d = np.clip(1.6 * (mix @ v) / mix.sum(1), 0, 1)
+                c.set_fill(glow(value), 1.0)
+            m = (mix @ v) / mix.sum(1)
+            d = np.clip(0.5 + 3.0 * (m - 0.5), 0, 1)
             for c, value in zip(down, d):
-                c.set_fill(INK, 0.08 + 0.85 * value)
+                c.set_fill(glow(value), 1.0)
+            for i, line in enumerate(wires_1):    # a line is bright when its neuron is active and listened to
+                p, q = divmod(i, n_down)
+                line.set_stroke(opacity=0.06 + 0.8 * v[p] * mix[q, p] / mix.max())
+            for line, value in zip(wires_2, d):
+                line.set_stroke(opacity=0.1 + 0.75 * value)
 
         light_up()
         self.play(LaggedStart(*[GrowFromCenter(c) for c in cells], lag_ratio=0.06), FadeIn(labels[0]),
@@ -424,6 +442,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         source[0] = second_drift
         def tick(_m=None):                        # circles change; the behavior line wobbles on, level
+            flow[0] = again.get_value()
             light_up()
             run_chart(16 * again.get_value())
 
