@@ -97,7 +97,12 @@ def make_steady_chart(width=1.5):
     def run(phase):
         corner, wide, tall = axes[1].get_start(), axes[1].get_length(), axes[0].get_length()
         xs = np.linspace(0.06, 0.9, 40)
-        points = [corner + [wide * x, tall * (0.725 + 0.085 * wobble(phase + 9 * x)), 0] for x in xs]
+        # the trace scrolls to the left; it is flat at first, and the ups and downs come in from the right
+        def value(x):
+            u = phase + 9 * x
+            grow = np.clip((u - 9.6) / 2.5, 0, 1)
+            return 0.725 + 0.085 * grow * grow * (3 - 2 * grow) * wobble(u)
+        points = [corner + [wide * x, tall * value(x), 0] for x in xs]
         line.set_points_smoothly(points)
         dot.move_to(points[-1])                  # the newest value
 
