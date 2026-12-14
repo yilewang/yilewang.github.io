@@ -86,6 +86,23 @@
     #bar #scrub { position: static; transform: none; flex: 1 1 90px; min-width: 70px; width: auto; }
     #where { display: none; }
   }
+  /* With a mouse, and outside edit mode: the bar floats over the bottom of the slide and only
+     shows while the pointer is near the bottom edge. */
+  @media (hover: hover) and (min-width: 761px) {
+    body:not(.editing) #viewport { inset: 0; }
+    body:not(.editing) #bar { left: 50%; right: auto; bottom: 16px; width: min(1180px, 94%); height: 54px; padding: 0 14px;
+        transform: translate(-50%, 14px); opacity: 0; pointer-events: none; overflow: visible;
+        background: rgba(20, 25, 33, .72); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+        border: 1px solid rgba(255, 255, 255, .1); border-radius: 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, .5);
+        transition: opacity .22s ease, transform .22s ease; z-index: 20; }
+    body.barOn:not(.editing) #bar { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    body:not(.editing) #bar button { background: rgba(255, 255, 255, .06); border-color: transparent; border-radius: 10px;
+        padding: 8px 14px; transition: background .15s; }
+    body:not(.editing) #bar button:hover { background: rgba(255, 255, 255, .16); }
+    body:not(.editing) #bar #next { background: var(--accent); color: #111; font-weight: 600; }
+    body:not(.editing) #bar #next:hover { background: #ffdc8a; }
+    body:not(.editing) #where { font-size: 13px; }
+  }
   .editOnly { display: none; }
   body.editing .editOnly { display: inline-block; }
   /* the slide strip (edit mode only): the list of slides and the slide buttons */
@@ -359,6 +376,7 @@
     a.cam.updateProjectionMatrix();
     a.group.quaternion.copy(a.q);
     deck.atlas.regions.forEach(function (r, i) {           // regions that are not selected turn grey
+      a.group.children[i + 1].visible = !isHidden(r[0]);
       var m = a.group.children[i + 1].material, on = regionOn(r[0]);     // the others turn into faint glass
       if (m.transparent === on) { m.transparent = !on; m.depthWrite = on; m.needsUpdate = true; }
       m.opacity = on ? 1 : 0.13; m.color.set(on ? r[1] : "#8fa3bd");
@@ -374,6 +392,7 @@
       }
       return { name: r[0], color: r[1], xs: xs, ys: ys, cx: sum / xs.length };
     });
+    tags = tags.filter(function (t) { return !isHidden(t.name); });
     tags.sort(function (m, n) { return m.cx - n.cx; });
     var nLeft = Math.ceil(tags.length / 2);
     [tags.slice(0, nLeft), tags.slice(nLeft)].forEach(function (side, which) {
@@ -406,6 +425,7 @@
   // ---- which regions are lit: all of them, or those of the task square that was clicked
   var atlasUI = document.getElementById("atlasUI"), taskGrid = document.getElementById("taskGrid");
   var info = deck.atlas.info || {}, pick = null;          // pick: the task type that was clicked, or nothing
+  function isHidden(name) { return (deck.atlas.hidden || []).indexOf(name) >= 0; }   // left off the brain
   function regionOn(name) {
     if (!pick) return true;
     var r = info[name];
@@ -709,6 +729,15 @@
     if (sl.atlas) { place(atlasBox, sl.atlas); atlasBox.style.height = sl.atlas.w * ATLAS_RATIO + "px"; }
     sl.texts.forEach(makeText);
   }
+  // the floating bar shows while the pointer is near the bottom edge (or on the bar itself)
+  var barTimer = 0, barEl = document.getElementById("bar");
+  document.addEventListener("mousemove", function (ev) {
+    var near = ev.clientY > window.innerHeight - 96 || barEl.contains(ev.target);
+    if (near) { clearTimeout(barTimer); barTimer = 0; document.body.classList.add("barOn"); }
+    else if (!barTimer && document.body.classList.contains("barOn"))
+      barTimer = setTimeout(function () { barTimer = 0; document.body.classList.remove("barOn"); }, 500);
+  });
+  document.addEventListener("mouseleave", function () { document.body.classList.remove("barOn"); });
   var scrub = document.getElementById("scrub");
   function refresh() {
     drawSlide(false);
