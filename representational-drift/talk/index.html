@@ -228,6 +228,16 @@
       });
     });
     lay.known = baked.slides.length;
+    if (!lay.brainLast) {                     // the brain slide now comes after the geometry slide
+      var where = function (flag) {
+        var found = -1;
+        lay.slides.forEach(function (sl, i) { if (sl.src !== null && deck.slides[sl.src] && deck.slides[sl.src][flag]) found = i; });
+        return found;
+      };
+      var brain = where("atlas"), geo = where("halves");
+      if (brain >= 0 && geo > brain) lay.slides.splice(geo, 0, lay.slides.splice(brain, 1)[0]);
+      lay.brainLast = true;
+    }
     return lay;
   }
   baked.slides.forEach(function (b, i) { if (b.src === undefined) b.src = i; });
