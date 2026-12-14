@@ -435,8 +435,10 @@
           A.y += push; B.y -= push;
         }
       }
+    a.tags = [];
     tags.forEach(function (t) {
       var ty = Math.max(30, Math.min(h - 30, t.y)), left = t.x - t.tw / 2;
+      a.tags.push({ name: t.name, x0: left, x1: left + t.tw, y0: ty - 26, y1: ty + 26 });
       ctx.globalAlpha = regionOn(t.name) ? 1 : 0.22;
       ctx.strokeStyle = t.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(Math.max(left, Math.min(left + t.tw, t.ax)), ty); ctx.stroke();
@@ -474,7 +476,9 @@
   var atlasUI = document.getElementById("atlasUI"), taskGrid = document.getElementById("taskGrid");
   var info = deck.atlas.info || {}, pick = null;          // pick: the task type that was clicked, or nothing
   function isHidden(name) { return (deck.atlas.hidden || []).indexOf(name) >= 0; }   // left off the brain
+  var solo = null;                           // one region clicked on the brain: only that one is lit
   function regionOn(name) {
+    if (solo) return name === solo;
     if (!pick) return true;
     var r = info[name];
     return !!r && r.sets.some(function (d) { return d.domain === pick; });
@@ -543,7 +547,7 @@
     b.innerHTML = '<svg viewBox="0 0 260 150">' + (PICTURES[TASK_PICTURE[name]] || "") + '</svg><span>' + name +
       (TASK_NOTE[name] ? '<small>' + TASK_NOTE[name] + '</small>' : '') + '</span>';
     b.dataset.task = name;
-    b.addEventListener("click", function () { pick = pick === name ? null : name; drawTasks(); atlasDraw(); });
+    b.addEventListener("click", function () { solo = null; pick = pick === name ? null : name; drawTasks(); atlasDraw(); });
     taskGrid.appendChild(b);
   });
   function drawTasks() {
@@ -559,6 +563,7 @@
   var splitTimer = 0;
   function setSplit(to, animate) {           // the brain glides to the left and the squares fade in (or back)
     cancelAnimationFrame(splitTimer);
+    solo = null;
     if (!to) { pick = null; drawTasks(); }
     taskGrid.classList.toggle("on", !!to);
     var from = atlas ? (atlas.split || 0) : 0, t0 = performance.now();
@@ -596,9 +601,28 @@
   }, { passive: false });
   // a drag turns the brain; only a plain click or tap moves on to the next step
   // once the brain is on the left, a click on it does not move the talk on (use Next, the arrow keys, or click outside)
+  function regionAt(ev) {                    // the region under the pointer: its name tag, or its shape on the brain
+    if (!atlas) return null;
+    var box = atlasCanvas.getBoundingClientRect(), k = atlasBox.offsetWidth / box.width;
+    var x = (ev.clientX - box.left) * k, y = (ev.clientY - box.top) * k, hit = null;
+    (atlas.tags || []).forEach(function (t) { if (x >= t.x0 && x <= t.x1 && y >= t.y0 && y <= t.y1) hit = t.name; });
+    if (hit) return hit;
+    var T = atlas.T, ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(x / atlasBox.offsetWidth * 2 - 1, 1 - y / atlasBox.offsetHeight * 2), atlas.cam);
+    var shapes = atlas.group.children.slice(1).filter(function (m) { return m.visible; });
+    var first = ray.intersectObjects(shapes, false)[0];
+    return first ? deck.atlas.regions[atlas.group.children.indexOf(first.object) - 1][0] : null;
+  }
   atlasBox.addEventListener("click", function (ev) {
     ev.stopPropagation();
     var plain = !turned && !editing; turned = false;
+    if (plain && !ev.target.closest("#taskGrid")) {
+      var name = regionAt(ev);
+      if (name) {                              // a click on a region (or its name tag) lights only that one
+        solo = solo === name ? null : name; pick = null; drawTasks(); atlasDraw(); return;
+      }
+      if (solo) { solo = null; atlasDraw(); return; }       // a click elsewhere puts all regions back
+    }
     if (plain && !stops[pos].split && !ev.target.closest("#taskGrid")) next();   // first click: the brain moves left
   });
   window.addEventListener("load", function () { atlasDraw(); });
@@ -958,6 +982,7 @@
   document.getElementById("prev").onclick = back;
   viewport.addEventListener("click", function (ev) {
     if (editing || !ev.target.closest("#stage")) return;
+    if (solo) { solo = null; atlasDraw(); return; }        // a click elsewhere puts all regions back
     var half = halvesOn && ev.target.closest("#halves video");
     if (half) {                                // only the figure itself plays its half
       var r = half.getBoundingClientRect();
