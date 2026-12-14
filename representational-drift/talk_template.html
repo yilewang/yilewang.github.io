@@ -468,8 +468,8 @@
   // the five task squares: still pictures until one is clicked; a click starts its animation
   // and lights up the brain regions recorded in that kind of task
   var TASK_PICTURE = { "Passive viewing": "viewing", "Passive listening": "listening", "Linear track": "track",
-                       "Open arena": "arena", "Maze and choice": "maze" };
-  var TASK_NOTE = { "Passive viewing": "gratings and movies" };
+                       "Open arena": "arena", "Maze": "maze", "Economic choice": "choice" };
+  var TASK_NOTE = { "Passive viewing": "gratings and movies", "Maze": "which way to turn", "Economic choice": "two juice offers" };
   (deck.atlas.domains || []).forEach(function (name) {
     var b = document.createElement("button");
     b.innerHTML = '<svg viewBox="0 0 260 150">' + (PICTURES[TASK_PICTURE[name]] || "") + '</svg><span>' + name +
