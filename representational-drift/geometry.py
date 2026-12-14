@@ -9,8 +9,8 @@ From tuning curves to a shape in neuron space, as click-through pieces (Manim Sl
 2. The plot folds into a new picture: neuron 1 on the x-axis, neuron 2 on the y-axis.
    The stimuli trace a shape there, coloured like the bar.
 3. Each neuron's tuning curve is drawn along its own axis of the picture (neuron 1 under the
-   x-axis, neuron 2 beside the y-axis). One stimulus after another: its two firing rates set
-   where the point sits on the shape.
+   x-axis, neuron 2 beside the y-axis): just the curve, no extra axes. One stimulus after
+   another is marked on both curves and on the shape.
 4. The picture, with its two tuning curves, splits in two: "Geometry preserved" and
    "Geometry deformed".
 5. Last piece (the web page cuts it into a left and a right half that play on their own):
@@ -164,58 +164,50 @@ class Geometry(Slide):
         start = np.array([[R1[i], R2[i]] for i in range(N + 1)])
         centre = start.mean(0)
         picture = VGroup(space_axes, x_name, y_name, shape)
-        SIDE2, ORG2 = 3.3, np.array([-0.33, 0.05, 0.0])   # the picture gets smaller, to make room
-        GAP, DEPTH = 0.55, 2.1                            # the two tuning plots: how far away, how long
+        SIDE2, ORG2 = 3.6, np.array([-0.875, -0.95, 0.0])  # the picture gets smaller, to make room
+        GAP, DEPTH = 0.55, 1.3                            # the tuning curves: how far from the axis, how tall
 
-        def below(s_, r1, org=ORG2, side=SIDE2):          # neuron 1: underneath, sharing the x-axis
+        # Just the tuning curve, drawn along the neuron's own axis: the stimulus runs along the
+        # axis, the firing rate points away from the reader's eye line (up, or to the left).
+        def below(s_, r1, org=ORG2, side=SIDE2):          # neuron 1: under the x-axis
             k = side / SIDE2
-            return org + np.array([r1 * side, -(GAP + s_ * DEPTH) * k, 0.0])
+            return org + np.array([s_ * side, (-GAP - DEPTH + r1 * DEPTH) * k, 0.0])
 
-        def beside(s_, r2, org=ORG2, side=SIDE2):         # neuron 2: to the left, sharing the y-axis
+        def beside(s_, r2, org=ORG2, side=SIDE2):         # neuron 2: left of the y-axis
             k = side / SIDE2
-            return org + np.array([(-GAP - DEPTH + s_ * DEPTH) * k, r2 * side, 0.0])
+            return org + np.array([(-GAP - r2 * DEPTH) * k, s_ * side, 0.0])
 
         def draw_all(panel, now, org, side):              # the shape and both tuning curves, from the rates
             set_line(panel[3], [in_space(p[0], p[1], org, side) for p in now])
-            set_line(panel[6], [below(S[i], now[i, 0], org, side) for i in range(N + 1)])
-            set_line(panel[7], [beside(S[i], now[i, 1], org, side) for i in range(N + 1)])
+            set_line(panel[4], [below(S[i], now[i, 0], org, side) for i in range(N + 1)])
+            set_line(panel[5], [beside(S[i], now[i, 1], org, side) for i in range(N + 1)])
 
-        side_axes = VGroup(Line(beside(0, 0), beside(0, 1)), Line(beside(0, 0), beside(1, 0)),
-                           Line(below(0, 0), below(0, 1)), Line(below(0, 0), below(1, 0))).set_stroke(MUTED, 2.5)
         side_curves = [coloured_line([below(S[i], start[i, 0]) for i in range(N + 1)], width=5),
                        coloured_line([beside(S[i], start[i, 1]) for i in range(N + 1)], width=5)]
-        side_notes = VGroup(T("stimuli", 20, MUTED).move_to(beside(0.5, 0) + DOWN * 0.26),
-                            T("stimuli", 20, MUTED).rotate(PI / 2).move_to(below(0.5, 0) + LEFT * 0.26),
-                            T("neuron 2 tuning", 22).move_to(beside(0.5, 1) + UP * 0.1),
-                            T("neuron 1 tuning", 22).rotate(-PI / 2).move_to(below(0.5, 1) + RIGHT * 0.25))
         probe = ValueTracker(0.0)
         dots = VGroup(*[Dot(radius=0.1, stroke_width=0) for _ in range(3)])
-        guides = VGroup(*[DashedLine(ORIGIN, RIGHT) for _ in range(2)])
 
         def place_probe():                           # one stimulus: its place on each curve and on the shape
             v = probe.get_value()
             r1, r2 = np.interp(v, S, R1), np.interp(v, S, R2)
-            spots = [below(v, r1), beside(v, r2), in_space(r1, r2, ORG2, SIDE2)]
-            for d, p in zip(dots, spots):
+            for d, p in zip(dots, [below(v, r1), beside(v, r2), in_space(r1, r2, ORG2, SIDE2)]):
                 d.move_to(p).set_fill(tone(v), 1).set_stroke(WHITE, 2)
-            for g, p in zip(guides, spots):
-                g.become(DashedLine(p, spots[2], dash_length=0.08, stroke_width=2, color=INK).set_opacity(0.6))
 
         self.play(picture.animate.scale(SIDE2 / SIDE, about_point=ORG).shift(ORG2 - ORG),
                   run_time=1.3, rate_func=smooth)
-        self.play(FadeIn(side_axes), FadeIn(side_notes), *[FadeIn(m) for m in side_curves], run_time=0.8)
+        self.play(*[Create(m, lag_ratio=0.02) for m in side_curves], run_time=1.2)
         place_probe()
         jobs.append(place_probe)
-        self.play(FadeIn(guides), FadeIn(dots), run_time=0.4)
+        self.play(FadeIn(dots), run_time=0.4)
         # one stimulus after another: the two firing rates set where the point sits
         self.play(probe.animate.set_value(1.0), run_time=4.5, rate_func=smooth)
         self.wait(0.3)
-        self.play(FadeOut(guides), FadeOut(dots), run_time=0.4)
+        self.play(FadeOut(dots), run_time=0.4)
         jobs.clear()
         self.next_slide()
 
         # ---------------- 4. split into two cases ----------------
-        right = VGroup(space_axes, x_name, y_name, shape, side_axes, side_notes, *side_curves)
+        right = VGroup(space_axes, x_name, y_name, shape, *side_curves)
         left = right.copy()
         self.add(left)
         titles = [T("Geometry preserved", 32, weight=BOLD).move_to([-3.55, 3.5, 0]),
@@ -237,7 +229,7 @@ class Geometry(Slide):
         assert end.min() > 0.02 and end.max() < 0.98, (end.min(), end.max())
         bent = np.array([[R1_NEW[i], R2_NEW[i]] for i in range(N + 1)])
         for panel in (left, right):                  # faint copies of the first shape and curves stay behind
-            for k in (3, 6, 7):
+            for k in (3, 4, 5):
                 self.add(panel[k].copy().set_stroke(opacity=0.22))
                 self.bring_to_front(panel[k])
         t = ValueTracker(0.0)
