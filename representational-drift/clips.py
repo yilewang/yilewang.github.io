@@ -451,8 +451,39 @@ def video2(self, pause=lambda: None, lead=0.4):
         lighter.add_updater(tick)
         self.add(lighter)
         self.play(again.animate(rate_func=linear).set_value(1.0), run_time=8)
+        pause()
+
+        # 8. a piece that can play round and round until the next click: the turnover goes on,
+        #    through three more random states and back to where this piece started, so that its
+        #    last frame is its first frame. The behavior line wobbles on at the same level.
+        states = [(new_pref, new_gain)]
+        for _ in range(3):
+            on = rng.random(n_rows) < 0.65
+            states.append((rng.uniform(0.04, 0.96, n_rows) * length,
+                           np.where(on, rng.uniform(0.6, 1.0, n_rows) * top_gain, 0.0)))
+        states.append(states[0])
+        maps = [bumps(pr, g) for pr, g in states]
+        switches = [rng.uniform(0.0, 0.72, n_rows) for _ in range(4)]
+        around = ValueTracker(0.0)                                   # 0 to 4: four turnovers
+
+        def loop_drift():
+            v = min(around.get_value(), 3.999999)
+            k, part = int(v), v - int(v)
+            w = np.clip((part - switches[k]) / 0.28, 0, 1)
+            w = w * w * (3 - 2 * w)
+            gain_now[0] = (1 - w) * states[k][1] + w * states[k + 1][1]
+            return (1 - w)[:, None] * maps[k] + w[:, None] * maps[k + 1]
+
+        source[0] = loop_drift
+
+        def tick_loop(_m=None):                  # the wobble repeats exactly after 20 pi
+            light_up()
+            run_chart(16 + 20 * np.pi * around.get_value() / 4)
+
         lighter.clear_updaters()
-        self.wait(1.0)
+        lighter.add_updater(tick_loop)
+        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)
+        lighter.clear_updaters()
 
 
 class Video1(Scene):
