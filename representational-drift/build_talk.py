@@ -20,7 +20,7 @@ SLIDES = [
     {"title": "Video 1", "clips": 1},
     {"title": "Video 2", "clips": 7},
     {"title": "Brain regions", "clips": 0, "atlas": True},
-    {"title": "Geometry", "clips": 6, "halves": True},
+    {"title": "Geometry", "clips": 4, "halves": True},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
 # not a clip of its own: it is cut into a left and a right half, each played by a click on it.
