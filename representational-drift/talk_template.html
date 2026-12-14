@@ -243,6 +243,8 @@
       // (or plays as soon as it is reached, with no click of its own)
       if (!carriesOn && !m.autoplay) stops.push({ slide: i, clip: first, step: 0, atStart: true });
       for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
+      // its first clip can follow the clip before it without a click
+      if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
     });
   }
@@ -601,6 +603,7 @@
       v.onended = function () {                                          // it rests on its last frame
         if (playing === v) playing = null;
         if (pos === at && stop.halves) showHalves();
+        if (pos === at && stops[pos + 1] && stops[pos + 1].auto) next();   // the next clip needs no click
       };
       var p = v.play();
       if (p && p.catch) p.catch(function () { if (pos === at) hold(stop.clip, true); });
