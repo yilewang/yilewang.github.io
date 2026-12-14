@@ -77,18 +77,18 @@
   #where { color: var(--muted); min-width: 170px; }
   #bar .gap { flex: 1; }
   /* the strip of small pictures in the bottom centre, one per step: slide a finger or the mouse along it */
-  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52%; max-width: 760px;
+  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44%; max-width: 700px;
                 height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer;
                 touch-action: none; user-select: none; -webkit-user-select: none; }
-  #scrub .tile { flex: 1 1 0; max-width: 54px; height: 30px; background: #1b2330 center / cover no-repeat; opacity: .62;
+  #scrub .tile { flex: 1 1 0; max-width: 54px; height: 30px; background: #1b2330 center / cover no-repeat; opacity: .8; filter: brightness(1.7) saturate(1.2);
                  transition: transform .12s, opacity .12s; position: relative; }
   #scrub .tile.first { margin-left: 5px; border-radius: 5px 0 0 5px; }
   #scrub .tile.last { border-radius: 0 5px 5px 0; }
   #scrub .tile.first.last { border-radius: 5px; }
   #scrub .tile:first-child { margin-left: 0; }
-  #scrub .tile.here { opacity: 1; transform: scale(1.5); z-index: 2; border-radius: 6px;
+  #scrub .tile.here { opacity: 1; filter: none; transform: scale(1.55); z-index: 2; border-radius: 6px;
                       box-shadow: 0 0 0 2px #fff, 0 4px 14px rgba(0, 0, 0, .6); }
-  #where { max-width: calc(24% - 190px); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #where { max-width: calc(28% - 200px); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   body.editing #scrub { display: none; }
   body.editing #where { max-width: none; }
   @media (max-width: 760px) {

@@ -76,14 +76,23 @@
   #bar button.active { background: var(--accent); color: #111; border-color: var(--accent); }
   #where { color: var(--muted); min-width: 170px; }
   #bar .gap { flex: 1; }
-  /* the slider sits in the bottom centre; drag it to move through the talk quickly */
-  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34%; max-width: 560px;
-                accent-color: var(--accent); cursor: pointer; margin: 0; outline: none; }
-  #where { max-width: calc(33% - 200px); overflow: hidden; text-overflow: ellipsis; }
+  /* the strip of small pictures in the bottom centre, one per step: slide a finger or the mouse along it */
+  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44%; max-width: 700px;
+                height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+                touch-action: none; user-select: none; -webkit-user-select: none; }
+  #scrub .tile { flex: 1 1 0; max-width: 54px; height: 30px; background: #1b2330 center / cover no-repeat; opacity: .8; filter: brightness(1.7) saturate(1.2);
+                 transition: transform .12s, opacity .12s; position: relative; }
+  #scrub .tile.first { margin-left: 5px; border-radius: 5px 0 0 5px; }
+  #scrub .tile.last { border-radius: 0 5px 5px 0; }
+  #scrub .tile.first.last { border-radius: 5px; }
+  #scrub .tile:first-child { margin-left: 0; }
+  #scrub .tile.here { opacity: 1; filter: none; transform: scale(1.55); z-index: 2; border-radius: 6px;
+                      box-shadow: 0 0 0 2px #fff, 0 4px 14px rgba(0, 0, 0, .6); }
+  #where { max-width: calc(28% - 200px); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   body.editing #scrub { display: none; }
   body.editing #where { max-width: none; }
   @media (max-width: 760px) {
-    #bar #scrub { position: static; transform: none; flex: 1 1 90px; min-width: 70px; width: auto; }
+    #bar #scrub { position: static; transform: none; flex: 1 1 90px; min-width: 70px; width: auto; max-width: none; }
     #where { display: none; }
   }
   /* With a mouse, and outside edit mode: the bar floats over the bottom of the slide and only
@@ -149,6 +158,7 @@
       <video muted playsinline preload="auto" src="clips/09.mp4"></video>
       <video muted playsinline preload="auto" src="clips/10.mp4"></video>
       <video muted playsinline preload="auto" src="clips/11.mp4"></video>
+      <video id="loopClip" muted playsinline loop preload="auto" src="clips/loop.mp4"></video>
       <div id="halves">
         <video muted playsinline preload="auto" data-side="left" src="clips/half_left.mp4"></video>
         <video muted playsinline preload="auto" data-side="right" src="clips/half_right.mp4"></video>
@@ -176,7 +186,7 @@
   <button id="prev" title="Left arrow">◀ Back</button>
   <button id="next" title="Right arrow or space">Next ▶</button>
   <span id="where"></span>
-  <input id="scrub" type="range" min="0" max="0" step="1" value="0" title="Drag to move through the talk quickly">
+  <div id="scrub"></div>
   <button class="editOnly" id="addText">+ Text</button>
   <button class="editOnly" id="smaller" title="Smaller text">A−</button>
   <button class="editOnly" id="bigger" title="Bigger text">A+</button>
@@ -196,7 +206,7 @@
 
 <script src="atlas/three.min.js" defer></script>
 <script src="atlas/atlas_data.js" defer></script>
-<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 7}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]], "info": {"Visual cortex": {"type": "Sensory cortex", "sets": [{"name": "Marks", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; drifting gratings and a natural movie", "span": "5\u20137 weeks", "sessions": "5\u20137, weekly", "neurons": "3,318", "animals": "12 mice", "method": "two-photon imaging"}, {"name": "Ziv", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; a natural movie, six visual areas", "span": "3 days", "sessions": "3", "neurons": "60,796", "animals": "328 fields of view", "method": "two-photon imaging"}, {"name": "Bauer", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; 12 drifting grating directions", "span": "21\u201330 days", "sessions": "12\u201317", "neurons": "1,104", "animals": "6 mice", "method": "two-photon imaging"}]}, "Auditory cortex": {"type": "Sensory cortex", "sets": [{"name": "Noda", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "23 days", "sessions": "5\u20138", "neurons": "4,216", "animals": "9 mice", "method": "two-photon imaging"}, {"name": "Aschauer", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "7 days", "sessions": "4", "neurons": "21,830", "animals": "12 mice", "method": "two-photon imaging"}]}, "Retrosplenial cortex": {"type": "Association cortex", "sets": [{"name": "Franco", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; the context tells which way to turn", "span": "5 days", "sessions": "5", "neurons": "3,646", "animals": "6 mice", "method": "two-photon imaging"}]}, "Posterior parietal cortex": {"type": "Association cortex", "sets": [{"name": "Harvey", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; a visual cue tells which way to turn", "span": "7\u201327 days", "sessions": "8\u201320", "neurons": "184", "animals": "5 mice", "method": "two-photon imaging"}]}, "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Zhang", "domain": "Economic choice", "picture": "choice", "kind": "Economic choice", "task": "Head-fixed; choose between two juice offers, cued by odor", "span": "3\u20137 sessions", "sessions": "3\u20137", "neurons": "246", "animals": "7 mice", "method": "two-photon imaging"}]}, "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Muysers", "domain": "Maze", "picture": "maze", "kind": "Odor-guided M-maze", "task": "Freely moving; an odor tells which arm to run to", "span": "24 days", "sessions": "13", "neurons": "496", "animals": "7 mice", "method": "miniscope imaging"}]}, "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [{"name": "ACC", "domain": "Open arena", "picture": "arena", "kind": "Open arena with objects", "task": "Freely moving; exploring objects in an arena", "span": "8 days", "sessions": "8", "neurons": "3,442", "animals": "7 mice", "method": "miniscope imaging"}]}, "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [{"name": "Gonzalez", "domain": "Linear track", "picture": "track", "kind": "Linear track", "task": "Freely moving; running back and forth on a 1.5 m track", "span": "10 days", "sessions": "10", "neurons": "9,636", "animals": "9 mice", "method": "miniscope imaging"}, {"name": "Vaidya", "domain": "Linear track", "picture": "track", "kind": "Linear treadmill", "task": "Head-fixed; two reward places that swap in blocks", "span": "7 days", "sessions": "7", "neurons": "2,511", "animals": "10 mice", "method": "two-photon imaging"}, {"name": "Climer", "domain": "Linear track", "picture": "track", "kind": "Virtual linear track", "task": "Head-fixed; a 3 m track in virtual reality", "span": "5 days", "sessions": "5", "neurons": "3,059", "animals": "23 mice", "method": "two-photon imaging"}, {"name": "Keinath", "domain": "Open arena", "picture": "arena", "kind": "Open arena", "task": "Freely moving; the same square arena every 6 days", "span": "31 days", "sessions": "6", "neurons": "300", "animals": "5 mice", "method": "miniscope imaging"}]}, "Postsubiculum": {"type": "Hippocampal formation", "sets": [{"name": "Peyrache", "domain": "Open arena", "picture": "direction", "kind": "Open arena (head direction)", "task": "Freely moving; exploring an open arena", "span": "7 sessions", "sessions": "7", "neurons": "374", "animals": "8 mice", "method": "miniscope imaging"}]}}, "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"], "domains": ["Passive viewing", "Passive listening", "Linear track", "Open arena", "Maze"], "hidden": ["Orbitofrontal cortex"]}}</script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 7, "loop": true}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]], "info": {"Visual cortex": {"type": "Sensory cortex", "sets": [{"name": "Marks", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; drifting gratings and a natural movie", "span": "5\u20137 weeks", "sessions": "5\u20137, weekly", "neurons": "3,318", "animals": "12 mice", "method": "two-photon imaging"}, {"name": "Ziv", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; a natural movie, six visual areas", "span": "3 days", "sessions": "3", "neurons": "60,796", "animals": "328 fields of view", "method": "two-photon imaging"}, {"name": "Bauer", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; 12 drifting grating directions", "span": "21\u201330 days", "sessions": "12\u201317", "neurons": "1,104", "animals": "6 mice", "method": "two-photon imaging"}]}, "Auditory cortex": {"type": "Sensory cortex", "sets": [{"name": "Noda", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "23 days", "sessions": "5\u20138", "neurons": "4,216", "animals": "9 mice", "method": "two-photon imaging"}, {"name": "Aschauer", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "7 days", "sessions": "4", "neurons": "21,830", "animals": "12 mice", "method": "two-photon imaging"}]}, "Retrosplenial cortex": {"type": "Association cortex", "sets": [{"name": "Franco", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; the context tells which way to turn", "span": "5 days", "sessions": "5", "neurons": "3,646", "animals": "6 mice", "method": "two-photon imaging"}]}, "Posterior parietal cortex": {"type": "Association cortex", "sets": [{"name": "Harvey", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; a visual cue tells which way to turn", "span": "7\u201327 days", "sessions": "8\u201320", "neurons": "184", "animals": "5 mice", "method": "two-photon imaging"}]}, "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Zhang", "domain": "Economic choice", "picture": "choice", "kind": "Economic choice", "task": "Head-fixed; choose between two juice offers, cued by odor", "span": "3\u20137 sessions", "sessions": "3\u20137", "neurons": "246", "animals": "7 mice", "method": "two-photon imaging"}]}, "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Muysers", "domain": "Maze", "picture": "maze", "kind": "Odor-guided M-maze", "task": "Freely moving; an odor tells which arm to run to", "span": "24 days", "sessions": "13", "neurons": "496", "animals": "7 mice", "method": "miniscope imaging"}]}, "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [{"name": "ACC", "domain": "Open arena", "picture": "arena", "kind": "Open arena with objects", "task": "Freely moving; exploring objects in an arena", "span": "8 days", "sessions": "8", "neurons": "3,442", "animals": "7 mice", "method": "miniscope imaging"}]}, "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [{"name": "Gonzalez", "domain": "Linear track", "picture": "track", "kind": "Linear track", "task": "Freely moving; running back and forth on a 1.5 m track", "span": "10 days", "sessions": "10", "neurons": "9,636", "animals": "9 mice", "method": "miniscope imaging"}, {"name": "Vaidya", "domain": "Linear track", "picture": "track", "kind": "Linear treadmill", "task": "Head-fixed; two reward places that swap in blocks", "span": "7 days", "sessions": "7", "neurons": "2,511", "animals": "10 mice", "method": "two-photon imaging"}, {"name": "Climer", "domain": "Linear track", "picture": "track", "kind": "Virtual linear track", "task": "Head-fixed; a 3 m track in virtual reality", "span": "5 days", "sessions": "5", "neurons": "3,059", "animals": "23 mice", "method": "two-photon imaging"}, {"name": "Keinath", "domain": "Open arena", "picture": "arena", "kind": "Open arena", "task": "Freely moving; the same square arena every 6 days", "span": "31 days", "sessions": "6", "neurons": "300", "animals": "5 mice", "method": "miniscope imaging"}]}, "Postsubiculum": {"type": "Hippocampal formation", "sets": [{"name": "Peyrache", "domain": "Open arena", "picture": "direction", "kind": "Open arena (head direction)", "task": "Freely moving; exploring an open arena", "span": "7 sessions", "sessions": "7", "neurons": "374", "animals": "8 mice", "method": "miniscope imaging"}]}}, "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"], "domains": ["Passive viewing", "Passive listening", "Linear track", "Open arena", "Maze"], "hidden": ["Orbitofrontal cortex"]}}</script>
 <script id="layout-data" type="application/json">{"slides": [{"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
 <script>
 (function () {
@@ -276,6 +286,7 @@
       for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
       // its first clip can follow the clip before it without a click
       if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
+      if (m.loop) stops[stops.length - 1].loop = true;       // after its last clip: a piece that keeps playing
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
     });
   }
@@ -313,6 +324,16 @@
       try { v.currentTime = atEnd ? Math.max(v.duration - 0.03, 0) : 0; } catch (e) {}
     };
     if (v.readyState >= 2) seek(); else v.addEventListener("loadeddata", seek, { once: true });
+  }
+  // After the last step of a slide marked "loop": a piece that plays round and round until the next click.
+  var loopClip = document.getElementById("loopClip");
+  function startLoop() {
+    if (!loopClip) return;
+    var mine = ++holdCount, at = pos;         // (also stops a pending freeze from covering it)
+    try { loopClip.currentTime = 0; } catch (e) {}
+    var on = function () { if (mine === holdCount && pos === at) showOnly(loopClip); };
+    loopClip.addEventListener("playing", on, { once: true });
+    var p = loopClip.play(); if (p && p.catch) p.catch(function () {});
   }
   // Phones load a video only after a tap: on the first tap, wake every clip up.
   var primed = false;
@@ -602,7 +623,7 @@
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
-    else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); }
+    else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); }
     else {
       var v = videos[stop.clip], at = pos;
       holdCount += 1;
@@ -614,6 +635,7 @@
         if (playing !== v) return;            // only a clip that really played to its end counts
         playing = null; v.onended = null;
         if (pos === at && stop.halves) showHalves();
+        if (pos === at && stop.loop) startLoop();
         if (pos === at && stops[pos + 1] && stops[pos + 1].auto) next();   // the next clip needs no click
       };
       var p = v.play();
@@ -624,7 +646,7 @@
   function next(skipHalves) {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) {          // skip to its end
-      hold(stop.clip, true); if (stop.halves) showHalves(); return;
+      hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); return;
     }
     if (halvesOn && skipHalves !== true) {   // Next plays the left half, then the right half
       var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
@@ -759,7 +781,7 @@
     atlasDraw();
     var stop = stops[pos], sl = meta(stop.slide);
     drawChips();
-    scrub.max = stops.length - 1; scrub.value = pos;
+    drawStrip();
     document.getElementById("where").textContent =
       sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
       (halvesOn ? " · click the left or the right picture" : "");
@@ -888,13 +910,39 @@
     setTimeout(fit, 60);
   });
   document.getElementById("next").onclick = next;
-  scrub.oninput = function () {              // drag to jump: every step of every slide is one notch
-    var to = Math.max(0, Math.min(stops.length - 1, +scrub.value));
-    if (to === pos) return;
-    pos = to;
-    show(false);
-  };
-  scrub.onkeydown = function (ev) { ev.preventDefault(); };   // the arrow keys keep their usual job
+  // the strip: one small picture per step, grouped by slide; press or slide along it to jump there
+  var stripKey = "";
+  function drawStrip() {
+    var key = stops.map(function (st) { return layout.slides[st.slide].src + "_" + st.step + "/" + st.slide; }).join(",");
+    if (key !== stripKey) {
+      stripKey = key; scrub.innerHTML = "";
+      stops.forEach(function (st, k) {
+        var t = document.createElement("div"), src = layout.slides[st.slide].src;
+        t.className = "tile" + (!k || stops[k - 1].slide !== st.slide ? " first" : "") +
+                      (k === stops.length - 1 || stops[k + 1].slide !== st.slide ? " last" : "");
+        if (src !== null) t.style.backgroundImage = "url(thumbs/" + src + "_" + st.step + ".jpg)";
+        t.title = meta(st.slide).title + (meta(st.slide).clips ? " · step " + st.step : "");
+        scrub.appendChild(t);
+      });
+    }
+    for (var i = 0; i < scrub.children.length; i++) scrub.children[i].classList.toggle("here", i === pos);
+  }
+  function stripGo(ev) {                     // the tile under the pointer
+    var best = -1, far = 1e9;
+    for (var i = 0; i < scrub.children.length; i++) {
+      var r = scrub.children[i].getBoundingClientRect(), d = Math.abs(ev.clientX - (r.left + r.width / 2));
+      if (d < far) { far = d; best = i; }
+    }
+    if (best < 0 || best === pos) return;
+    pos = best; show(false);
+  }
+  var sliding = false;
+  scrub.addEventListener("pointerdown", function (ev) { sliding = true; scrub.setPointerCapture(ev.pointerId); stripGo(ev); });
+  scrub.addEventListener("pointermove", function (ev) { if (sliding) stripGo(ev); });
+  ["pointerup", "pointercancel"].forEach(function (n) { scrub.addEventListener(n, function () { sliding = false; }); });
+  // for the script that takes the small pictures
+  window.talkStops = function () { return stops.map(function (st) { return { src: layout.slides[st.slide].src, step: st.step }; }); };
+  window.talkGo = function (k) { pos = k; show(false); };
   document.getElementById("prev").onclick = back;
   viewport.addEventListener("click", function (ev) {
     if (editing || !ev.target.closest("#stage")) return;
