@@ -240,7 +240,8 @@
       if (!m.clips) { stops.push({ slide: i, clip: -1, step: 0 }); return; }
       // it starts on its first frame, unless it carries straight on from the video slide before it
       var carriesOn = before && before.src !== null && before.src === sl.src - 1 && meta(i - 1).clips;
-      if (!carriesOn) stops.push({ slide: i, clip: first, step: 0, atStart: true });
+      // (or plays as soon as it is reached, with no click of its own)
+      if (!carriesOn && !m.autoplay) stops.push({ slide: i, clip: first, step: 0, atStart: true });
       for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
     });
