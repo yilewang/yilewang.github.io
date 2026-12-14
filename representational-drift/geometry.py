@@ -171,7 +171,7 @@ class Geometry(Slide):
         # axis, the firing rate points away from the reader's eye line (up, or to the left).
         def below(s_, r1, org=ORG2, side=SIDE2):          # neuron 1: under the x-axis
             k = side / SIDE2
-            return org + np.array([s_ * side, (-GAP - DEPTH + r1 * DEPTH) * k, 0.0])
+            return org + np.array([s_ * side, (-GAP - r1 * DEPTH) * k, 0.0])
 
         def beside(s_, r2, org=ORG2, side=SIDE2):         # neuron 2: left of the y-axis
             k = side / SIDE2
