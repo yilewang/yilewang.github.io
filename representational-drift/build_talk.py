@@ -46,8 +46,8 @@ def _set(name, domain, picture, kind, task, span, sessions, neurons, animals, me
                 sessions=sessions, neurons=neurons, animals=animals, method=method)
 
 
-VIEW, LISTEN, TRACK, ARENA, MAZE = ("Passive viewing", "Passive listening", "Linear track", "Open arena",
-                                    "Maze and choice")
+VIEW, LISTEN, TRACK, ARENA, MAZE, CHOICE = ("Passive viewing", "Passive listening", "Linear track", "Open arena",
+                                            "Maze", "Economic choice")
 ATLAS_INFO = {
     "Visual cortex": {"type": "Sensory cortex", "sets": [
         _set("Marks", VIEW, "viewing", "Passive viewing", "Head-fixed; drifting gratings and a natural movie",
@@ -68,7 +68,7 @@ ATLAS_INFO = {
         _set("Harvey", MAZE, "maze", "Virtual T-maze", "Head-fixed; a visual cue tells which way to turn",
              "7\u201327 days", "8\u201320", "184", "5 mice", "two-photon imaging")]},
     "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [
-        _set("Zhang", MAZE, "choice", "Economic choice", "Head-fixed; choose between two juice offers, cued by odor",
+        _set("Zhang", CHOICE, "choice", "Economic choice", "Head-fixed; choose between two juice offers, cued by odor",
              "3\u20137 sessions", "3\u20137", "246", "7 mice", "two-photon imaging")]},
     "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [
         _set("Muysers", MAZE, "maze", "Odor-guided M-maze", "Freely moving; an odor tells which arm to run to",
@@ -169,7 +169,7 @@ def main():
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
     deck = {"version": 2, "slides": SLIDES, "atlas": {"regions": ATLAS_REGIONS, "info": ATLAS_INFO,
                       "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"],
-                      "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE]}}
+                      "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE, CHOICE]}}
 
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))
