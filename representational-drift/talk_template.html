@@ -427,10 +427,10 @@
       // credits: the papers behind this region's datasets, two to a line, in a light font
       var cites = (((deck.atlas.info || {})[r[0]] || {}).sets || []).map(function (d) { return d.cite; }).filter(Boolean), lines = [];
       for (var c = 0; c < cites.length; c += 2) lines.push(cites.slice(c, c + 2).join("  \u00b7  "));
-      ctx.font = NAME_FONT; var tw = ctx.measureText(r[0]).width;
-      ctx.font = CITE_FONT; lines.forEach(function (l) { tw = Math.max(tw, ctx.measureText(l).width); });
+      ctx.font = NAME_FONT; var tw = ctx.measureText(r[0]).width, bw = tw + 34;      // bw: the box round the name
+      ctx.font = CITE_FONT; lines.forEach(function (l) { tw = Math.max(tw, ctx.measureText(l).width - 34); });
       tags.push({ name: r[0], color: r[1], side: a.anchors[i].side, hx: hx, hy: hy, ax: cx0 + p.x * s, ay: cy0 - p.y * s,
-                  tw: tw + 34, lines: lines, th: 52 + lines.length * CITE_STEP });
+                  tw: tw + 34, bw: bw, lines: lines, th: 52 + (lines.length ? 6 + lines.length * CITE_STEP : 0) });
     });
     [0, 1].forEach(function (which) {
       var side = tags.filter(function (t) { return t.side === which; }).sort(function (m, n) { return m.hy - n.hy; });
@@ -457,16 +457,20 @@
       a.tags.push({ name: t.name, x0: left, x1: left + t.tw, y0: ty - half, y1: ty + half });
       ctx.globalAlpha = regionOn(t.name) ? 1 : 0.22;
       ctx.strokeStyle = t.color; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(Math.max(left, Math.min(left + t.tw, t.ax)), ty); ctx.stroke();
+      // the box holds the name; the credits stand under the box, outside it
+      var bx = t.side ? left + t.tw - t.bw : left, by = ty - half, bc = by + 26;
+      ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(Math.max(bx, Math.min(bx + t.bw, t.ax)), bc); ctx.stroke();
       ctx.beginPath(); ctx.arc(t.ax, t.ay, 6, 0, 7); ctx.fillStyle = t.color; ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = "#101928f5"; ctx.strokeStyle = t.color; ctx.lineWidth = 2;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(left, ty - half, t.tw, t.th, 10); else ctx.rect(left, ty - half, t.tw, t.th);
+      if (ctx.roundRect) ctx.roundRect(bx, by, t.bw, 52, 10); else ctx.rect(bx, by, t.bw, 52);
       ctx.fill(); ctx.stroke();
-      ctx.font = NAME_FONT; ctx.fillStyle = t.color; ctx.fillText(t.name, left + 17, ty - half + 27);
-      ctx.font = CITE_FONT; ctx.fillStyle = "#c3cddd";
-      t.lines.forEach(function (l, k) { ctx.fillText(l, left + 17, ty - half + 50 + k * CITE_STEP); });
+      ctx.font = NAME_FONT; ctx.fillStyle = t.color; ctx.fillText(t.name, bx + 17, bc + 1);
+      ctx.font = CITE_FONT; ctx.fillStyle = "#c3cddd"; ctx.textAlign = t.side ? "right" : "left";
+      ctx.shadowColor = "#0b0f14"; ctx.shadowBlur = 6;             // keeps the credits readable over the brain
+      t.lines.forEach(function (l, k) { ctx.fillText(l, t.side ? bx + t.bw - 4 : bx + 4, by + 52 + 8 + (k + 0.5) * CITE_STEP); });
+      ctx.shadowBlur = 0; ctx.textAlign = "left";
       ctx.globalAlpha = 1;
     });
   }
