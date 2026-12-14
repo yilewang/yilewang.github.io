@@ -169,7 +169,9 @@ def main():
     layout = json.loads(layout_file.read_text()) if layout_file.exists() else default_layout()
     deck = {"version": 2, "slides": SLIDES, "atlas": {"regions": ATLAS_REGIONS, "info": ATLAS_INFO,
                       "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"],
-                      "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE]}}   # no square for CHOICE
+                      "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE],   # no square for CHOICE
+                      # regions left off the brain for now (to bring one back, take it out of this list)
+                      "hidden": ["Orbitofrontal cortex"]}}
 
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))
