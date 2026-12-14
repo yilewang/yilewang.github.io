@@ -356,6 +356,9 @@
   var info = deck.atlas.info || {}, pick = null;          // pick: { by: "type" | "domain", value: ... }
   function regionOn(name) {
     if (atlas && atlas.open) return atlas.open.name === name;
+    return inPick(name);
+  }
+  function inPick(name) {                    // does the region belong to the picked category?
     if (!pick) return true;
     var r = info[name]; if (!r) return false;
     if (pick.by === "type") return r.type === pick.value;
@@ -462,11 +465,13 @@
     var t = tagAt(ev);
     if (!t || turned || document.body.classList.contains("editing") || !info[t.name]) return;
     ev.stopPropagation();
-    atlas.open = { name: t.name, side: t.side, set: 0 }; pick = null;
+    if (!inPick(t.name)) return;             // greyed out by the picked category: does not open
+    atlas.open = { name: t.name, side: t.side, set: 0 };       // the picked category is kept
     drawPanel(); atlasDraw();
   });
   atlasCanvas.addEventListener("pointermove", function (ev) {
-    if (!turning) atlasCanvas.style.cursor = tagAt(ev) ? "pointer" : "";
+    var t = tagAt(ev);
+    if (!turning) atlasCanvas.style.cursor = t && inPick(t.name) ? "pointer" : "";
   });
   var turning = null, turned = false;
   atlasCanvas.addEventListener("pointerdown", function (ev) {
@@ -493,7 +498,8 @@
     atlas.zoom = Math.max(0.5, Math.min(4, atlas.zoom * Math.exp(-ev.deltaY * 0.001))); atlasDraw();
   }, { passive: false });
   // a drag turns the brain; only a plain click or tap moves on to the next step
-  atlasBox.addEventListener("click", function (ev) { if (turned) { ev.stopPropagation(); turned = false; } });
+  // a click on the brain never moves the talk on (use Next, the arrow keys, or click outside the brain)
+  atlasBox.addEventListener("click", function (ev) { ev.stopPropagation(); turned = false; });
   window.addEventListener("load", function () { atlasDraw(); });
   window.addEventListener("resize", function () { setTimeout(atlasDraw, 80); });
 
