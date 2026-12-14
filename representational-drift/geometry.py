@@ -8,8 +8,12 @@ From tuning curves to a shape in neuron space, as click-through pieces (Manim Sl
    at the bottom stands for the stimulus: sound frequency from low to high.
 2. The plot folds into a new picture: neuron 1 on the x-axis, neuron 2 on the y-axis.
    The stimuli trace a shape there, coloured like the bar.
-3. The picture splits in two: "Geometry preserved" and "Geometry deformed".
-4. Last piece (the web page cuts it into a left and a right half that play on their own):
+3. The tuning curves come back next to the shape, and the two are linked. Every neuron fires
+   more, then less: the shape grows, then shrinks.
+4. The neurons change what they respond to (each becomes a mix of the two): the shape turns
+   and moves, but keeps its form.
+5. The picture splits in two: "Geometry preserved" and "Geometry deformed".
+6. Last piece (the web page cuts it into a left and a right half that play on their own):
    left, the shape turns and moves but keeps its form; right, the shape is bent out of form.
 """
 import numpy as np
@@ -155,7 +159,72 @@ class Geometry(Slide):
         jobs.clear()
         self.next_slide()
 
-        # ---------------- 3. split into two cases ----------------
+        # ---------------- 3 and 4. tuning curves and shape, side by side and linked ----------------
+        start = np.array([[R1[i], R2[i]] for i in range(N + 1)])
+        centre = start.mean(0)
+        SHIFT = RIGHT * 3.3
+        picture = VGroup(space_axes, x_name, y_name, shape)
+        P_ORG = np.array([-6.1, ORG[1], 0.0])       # the small tuning plot: same height and scale as the shape's axes
+
+        def on_small(s_, r):
+            return P_ORG + np.array([s_ * SIDE, r * SIDE, 0.0])
+
+        small_axes = corner(P_ORG, SIDE, SIDE)
+        small = [coloured_line([on_small(S[i], start[i, k]) for i in range(N + 1)], width=5) for k in range(2)]
+        tags = [T(f"neuron {k + 1}", 24) for k in range(2)]
+        small_x = T("stimuli", 22, MUTED).move_to(P_ORG + [SIDE / 2, -0.32, 0])
+        small_y = T("firing rate", 22, MUTED).rotate(PI / 2).move_to(P_ORG + [-0.32, SIDE / 2, 0])
+        gain, turned = ValueTracker(1.0), ValueTracker(0.0)
+
+        def rates_now():                             # what the two neurons do right now, for every stimulus
+            a = turned.get_value() * TURN
+            rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+            return ((start - centre) @ rot.T + centre + turned.get_value() * MOVE) * gain.get_value()
+
+        def redraw_linked():
+            now = rates_now()
+            set_line(shape, [in_space(p[0], p[1], ORG + SHIFT) for p in now])
+            for k in range(2):
+                set_line(small[k], [on_small(S[i], now[i, k]) for i in range(N + 1)])
+                top = int(np.argmax(now[:, k]))
+                tags[k].move_to(on_small(S[top], now[top, k]) + UP * 0.3)
+        self.play(picture.animate.shift(SHIFT), run_time=1.2, rate_func=smooth)
+        redraw_linked()
+        jobs.append(redraw_linked)
+        self.play(FadeIn(small_axes), FadeIn(small_x), FadeIn(small_y), *[FadeIn(m) for m in small + tags],
+                  run_time=0.8)
+        ghost_shape = shape.copy().set_stroke(opacity=0.22)      # where the shape started
+        self.add(ghost_shape)
+        self.bring_to_front(shape)
+
+        def caption(text):
+            return T(text, 30, weight=BOLD).move_to([0, 3.45, 0])
+
+        note = caption("Every neuron fires more: the shape grows")
+        self.play(FadeIn(note), run_time=0.4)
+        self.play(gain.animate.set_value(1.3), run_time=1.8, rate_func=smooth)
+        self.wait(0.6)
+        note_2 = caption("Every neuron fires less: the shape shrinks")
+        self.play(FadeOut(note), FadeIn(note_2), run_time=0.4)
+        self.play(gain.animate.set_value(0.7), run_time=2.2, rate_func=smooth)
+        self.wait(0.6)
+        self.play(gain.animate.set_value(1.0), FadeOut(note_2), run_time=1.2, rate_func=smooth)
+        self.next_slide()
+
+        note_3 = caption("Neurons change what they respond to: the shape turns, but keeps its form")
+        self.play(FadeIn(note_3), run_time=0.4)
+        self.play(turned.animate.set_value(1.0), run_time=3.5, rate_func=smooth)
+        self.wait(1.2)
+        self.next_slide()
+
+        # back to the single picture, ready to split
+        self.play(turned.animate.set_value(0.0), FadeOut(note_3), run_time=1.0, rate_func=smooth)
+        jobs.clear()
+        self.remove(ghost_shape)
+        self.play(FadeOut(small_axes), FadeOut(small_x), FadeOut(small_y), *[FadeOut(m) for m in small + tags],
+                  picture.animate.shift(-SHIFT), run_time=1.0, rate_func=smooth)
+
+        # ---------------- 5. split into two cases ----------------
         right = VGroup(space_axes, x_name, y_name, shape)
         left = right.copy()
         self.add(left)
@@ -168,13 +237,11 @@ class Geometry(Slide):
         self.wait(0.2)
         self.next_slide()
 
-        # ---------------- 4. left keeps its shape, right loses it ----------------
+        # ---------------- 6. left keeps its shape, right loses it ----------------
         def frame_of(panel):                         # where a panel's axes start, and how long they are
             return panel[0][0].get_start(), panel[0][0].get_length()
 
         (org_l, side_l), (org_r, side_r) = frame_of(left), frame_of(right)
-        start = np.array([[R1[i], R2[i]] for i in range(N + 1)])
-        centre = start.mean(0)
         turn = np.array([[np.cos(TURN), -np.sin(TURN)], [np.sin(TURN), np.cos(TURN)]])
         end = (start - centre) @ turn.T + centre + MOVE
         assert end.min() > 0.02 and end.max() < 0.98, (end.min(), end.max())
