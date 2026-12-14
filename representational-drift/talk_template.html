@@ -100,6 +100,16 @@
   #bar button.active { background: var(--accent); color: #111; border-color: var(--accent); }
   #where { color: var(--muted); min-width: 170px; }
   #bar .gap { flex: 1; }
+  /* the slider sits in the bottom centre; drag it to move through the talk quickly */
+  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34%; max-width: 560px;
+                accent-color: var(--accent); cursor: pointer; margin: 0; outline: none; }
+  #where { max-width: calc(33% - 200px); overflow: hidden; text-overflow: ellipsis; }
+  body.editing #scrub { display: none; }
+  body.editing #where { max-width: none; }
+  @media (max-width: 760px) {
+    #bar #scrub { position: static; transform: none; flex: 1 1 90px; min-width: 70px; width: auto; }
+    #where { display: none; }
+  }
   .editOnly { display: none; }
   body.editing .editOnly { display: inline-block; }
   /* the slide strip (edit mode only): the list of slides and the slide buttons */
@@ -160,7 +170,7 @@
   <button id="prev" title="Left arrow">◀ Back</button>
   <button id="next" title="Right arrow or space">Next ▶</button>
   <span id="where"></span>
-  <button id="edit" title="E">Edit</button>
+  <input id="scrub" type="range" min="0" max="0" step="1" value="0" title="Drag to move through the talk quickly">
   <button class="editOnly" id="addText">+ Text</button>
   <button class="editOnly" id="smaller" title="Smaller text">A−</button>
   <button class="editOnly" id="bigger" title="Bigger text">A+</button>
@@ -169,6 +179,7 @@
   <span class="gap"></span>
   <button class="editOnly" id="showLayout">Show my edits</button>
   <button class="editOnly" id="copyLayout">Copy my edits</button>
+  <button id="edit" title="E">Edit</button>
   <button id="full" title="F">Present</button>
 </div>
 <div id="panel">
@@ -756,11 +767,13 @@
     if (sl.atlas) { place(atlasBox, sl.atlas); atlasBox.style.height = sl.atlas.w * ATLAS_RATIO + "px"; }
     sl.texts.forEach(makeText);
   }
+  var scrub = document.getElementById("scrub");
   function refresh() {
     drawSlide(false);
     atlasDraw();
     var stop = stops[pos], sl = meta(stop.slide);
     drawChips();
+    scrub.max = stops.length - 1; scrub.value = pos;
     document.getElementById("where").textContent =
       sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
       (halvesOn ? " · click the left or the right picture" : "");
@@ -889,6 +902,13 @@
     setTimeout(fit, 60);
   });
   document.getElementById("next").onclick = next;
+  scrub.oninput = function () {              // drag to jump: every step of every slide is one notch
+    var to = Math.max(0, Math.min(stops.length - 1, +scrub.value));
+    if (to === pos) return;
+    pos = to; if (atlas) atlas.open = null;
+    show(false);
+  };
+  scrub.onkeydown = function (ev) { ev.preventDefault(); };   // the arrow keys keep their usual job
   document.getElementById("prev").onclick = back;
   viewport.addEventListener("click", function (ev) {
     if (editing || !ev.target.closest("#stage")) return;
