@@ -631,12 +631,12 @@
     }
     refresh();
   }
-  function next() {
+  function next(skipHalves) {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) {          // skip to its end
       hold(stop.clip, true); if (stop.halves) showHalves(); return;
     }
-    if (halvesOn) {                          // Next plays the left half, then the right half
+    if (halvesOn && skipHalves !== true) {   // Next plays the left half, then the right half
       var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
       if (waiting) { playHalf(waiting); return; }
     }
@@ -893,7 +893,12 @@
   viewport.addEventListener("click", function (ev) {
     if (editing || !ev.target.closest("#stage")) return;
     var half = halvesOn && ev.target.closest("#halves video");
-    if (half) playHalf(half); else next();     // a click on a half plays (or replays) that half
+    if (half) {                                // only the figure itself plays its half
+      var r = half.getBoundingClientRect();
+      var fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+      if (fx > 0.18 && fx < 0.93 && fy > 0.26 && fy < 0.86) { playHalf(half); return; }
+    }
+    next(halvesOn);                            // anywhere else moves the talk on
   });
   document.addEventListener("keydown", function (ev) {
     var typing = ev.target.isContentEditable || ev.target.tagName === "TEXTAREA";
