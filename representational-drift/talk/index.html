@@ -288,7 +288,7 @@
   function hold(i, atEnd) {
     var v = videos[i], mine = ++holdCount;
     playing = null;
-    videos.forEach(function (o) { o.pause(); });
+    videos.forEach(function (o) { o.pause(); o.onended = null; });   // a frozen clip must not move the talk on
     if (!v.classList.contains("on")) { still.src = stillName(i, atEnd); showOnly(still); }
     var seek = function () {
       if (mine !== holdCount) return;
@@ -616,7 +616,8 @@
       try { v.currentTime = 0; } catch (e) {}
       v.addEventListener("playing", function () { if (pos === at && playing === v) showOnly(v); }, { once: true });
       v.onended = function () {                                          // it rests on its last frame
-        if (playing === v) playing = null;
+        if (playing !== v) return;            // only a clip that really played to its end counts
+        playing = null; v.onended = null;
         if (pos === at && stop.halves) showHalves();
         if (pos === at && stops[pos + 1] && stops[pos + 1].auto) next();   // the next clip needs no click
       };
