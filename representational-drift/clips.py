@@ -13,9 +13,9 @@ rat walks back to the start, the tuning curve turns into one row of colour (the
 middle row, because it peaks mid-track), the other neurons spread out above and
 below it to make the heat map, and then the heat map drifts over the days.
 Then the heat map and the track shrink to the left and a network appears on the right:
-a few neurons, a smaller downstream region, one behavior neuron. The heat map is
-sorted again, and drifts again: the downstream region gets a different input, yet
-the behavior stays the same.
+a column of drifting neurons joined straight to the behavior (a small chart). The
+heat map is sorted again, and drifts again: the neurons change, yet the behavior
+stays the same.
 """
 import numpy as np
 from manim import *
@@ -326,15 +326,15 @@ def video2(self, pause=lambda: None, lead=0.4):
         pause()
 
         # 5. the heat map and the track get narrower (same height) and move left, and a network
-        #    appears on the right: a column of drifting neurons as tall as the heat map -> a
-        #    smaller downstream region -> the behavior (a small chart with a flat line)
+        #    appears on the right: a column of drifting neurons as tall as the heat map, joined
+        #    straight to the behavior (a small chart with a flat line)
         self.play(Group(*rows, frame).animate.stretch(SQUEEZE, 0, about_point=ANCHOR).shift(MOVE),
                   y_label.animate.shift(MOVE),
                   x_label.animate.move_to([ANCHOR[0] + SQUEEZE * P_WIDTH / 2 + MOVE[0], x_label.get_y(), 0]),
                   stage.squeeze.animate.set_value(1.0), run_time=1.6)
 
         net_y = HEAT_TOP - HEAT_H / 2             # the network is centred on the heat map
-        n_cells, n_down = 12, 5
+        n_cells = 12
         chosen = np.linspace(2, n_rows - 3, n_cells).astype(int)       # the neurons that are drawn
         pref10, gain10 = model.pref[-1, :n_rows], model.gain[-1, :n_rows]
         top_gain = float(model.gain[:, :n_rows].max())
@@ -344,24 +344,18 @@ def video2(self, pause=lambda: None, lead=0.4):
                             .move_to([x, net_y + ((n - 1) / 2 - j) * gap, 0]) for j in range(n)])
 
         cells = column(0.65, n_cells, HEAT_H / n_cells, 0.16)          # top to bottom of the heat map
-        down = column(3.0, n_down, 0.95, 0.27)
-        mouse, run_chart = make_steady_chart(1.55)                 # behavior: steady performance
-        mouse.move_to([5.7, net_y, 0])
+        mouse, run_chart = make_steady_chart(2.0)                  # behavior: steady performance
+        mouse.move_to([4.6, net_y, 0])
         run_chart(0.0)
-        act = VGroup(mouse)
-
-        def wires(a, b):
-            return VGroup(*[Line(p.get_right(), q.get_left(), stroke_width=1.4, color=INK).set_stroke(opacity=0.3)
-                            for p in a for q in b])
-
-        wires_1, wires_2 = wires(cells, down), wires(down, act)
+        entry = mouse.get_left() + LEFT * 0.12                     # where the lines meet the chart
+        # the drifting neurons connect straight to the behavior
+        wires_1 = VGroup(*[Line(c.get_right(), entry, stroke_width=1.6, color=INK).set_stroke(opacity=0.3)
+                           for c in cells])
         labels = VGroup(Paragraph("drifting", "neurons", font="Inter", font_size=22, color=MUTED,
                                   alignment="center").next_to(cells, UP, buff=0.2),
-                        Paragraph("downstream", "region", font="Inter", font_size=22, color=MUTED,
-                                  alignment="center").next_to(down, UP, buff=0.3),
-                        T("behavior", 22, MUTED).next_to(act, UP, buff=0.35))
+                        T("behavior", 22, MUTED).next_to(mouse, UP, buff=0.35))
         rng = np.random.default_rng(7)
-        mix = rng.uniform(0, 1, (n_down, n_cells)) ** 2                # who listens to whom
+        rng.uniform(0, 1, (5, n_cells))           # (kept so that the random turnover below stays the same)
         gain_now = [gain10]
 
         # Each circle reads its own row of the heat map: how strongly that neuron fires right now
@@ -373,31 +367,16 @@ def video2(self, pause=lambda: None, lead=0.4):
         def cell_values(rows):                    # rows: what the heat map shows now
             return squash(rows[chosen].max(axis=1) / top_gain, 0.45, 11)
 
-        def down_input(v):
-            return (mix @ v) / mix.sum(1)
-
-        down_mid = [0.5, 8.0]                     # middle and steepness for the downstream layer
-
-        def light_up(_m=None):                    # brighter circle and brighter lines = more active
+        def light_up(_m=None):                    # brighter circle and brighter line = more active
             v = cell_values(source[0]())
-            for c, value in zip(cells, v):
+            for c, line, value in zip(cells, wires_1, v):
                 c.set_fill(INK, 0.04 + 0.96 * value)
-            d = squash(down_input(v), *down_mid)
-            for c, value in zip(down, d):
-                c.set_fill(INK, 0.04 + 0.96 * value)
-            for i, line in enumerate(wires_1):    # a line is bright when its neuron is active and listened to
-                p, q = divmod(i, n_down)
-                line.set_stroke(opacity=0.05 + 0.8 * v[p] * mix[q, p] / mix.max())
-            for line, value in zip(wires_2, d):
-                line.set_stroke(opacity=0.1 + 0.75 * value)
+                line.set_stroke(opacity=0.07 + 0.75 * value)
 
-        down_mid[:] = [float(down_input(cell_values(source[0]())).mean()), 14.0]
         light_up()
         self.play(LaggedStart(*[GrowFromCenter(c) for c in cells], lag_ratio=0.06), FadeIn(labels[0]),
                   run_time=1.0)
-        self.play(Create(wires_1, lag_ratio=0.01), LaggedStart(*[GrowFromCenter(c) for c in down], lag_ratio=0.1),
-                  FadeIn(labels[1]), run_time=1.3)
-        self.play(Create(wires_2, lag_ratio=0.05), FadeIn(mouse, scale=0.6), FadeIn(labels[2]), run_time=0.9)
+        self.play(Create(wires_1, lag_ratio=0.03), FadeIn(mouse, scale=0.6), FadeIn(labels[1]), run_time=1.3)
         self.wait(0.5)
         pause()
 
@@ -422,7 +401,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         # 7. and it drifts again, this time as a real turnover: one neuron after another stops
         #    firing at its old place and starts firing at a new, random place (or falls silent, or
-        #    wakes up). The downstream region now gets a different input, yet the behavior stays
+        #    wakes up). The neurons that drive the behavior change, yet the behavior stays
         #    the same.
         length = 2 * np.pi
         new_pref = rng.uniform(0.04, 0.96, n_rows) * length          # anywhere on the track
