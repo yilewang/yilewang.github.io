@@ -122,53 +122,15 @@ class Geometry(Slide):
         jobs.clear()
         self.next_slide()
 
-        # ---------------- 2. fold the plot into a new one: neuron 1 against neuron 2 ----------------
-        SIDE, ORG = 4.6, np.array([-2.1, -1.95, 0.0])
-
-        def in_space(r1, r2, origin=ORG, side=SIDE):
-            return origin + side * np.array([r1, r2, 0.0])
-
-        space_axes = corner(ORG, SIDE, SIDE)
-        shape = coloured_line([in_space(R1[i], R2[i]) for i in range(N + 1)])
-        x_name = T("neuron 1", 26).move_to(ORG + [SIDE / 2, -0.32, 0])
-        y_name = T("neuron 2", 26).rotate(PI / 2).move_to(ORG + [-0.32, SIDE / 2, 0])
-        self.play(
-            Transform(curves[0], shape), Transform(curves[1], shape.copy()),
-            Transform(axes, space_axes),
-            Transform(names[0], x_name), Transform(names[1], y_name, path_arc=PI / 2),
-            FadeOut(rate_label), FadeOut(x_label),
-            run_time=3.2, rate_func=smooth)
-        self.remove(curves[1])
-        shape, space_axes, x_name, y_name = curves[0], axes, names[0], names[1]
-        self.wait(0.3)
-
-        # walk along the shape from low to high, with a pointer on the colour bar
-        s.set_value(0.0)
-        walker = Dot(radius=0.12, stroke_width=0)
-        pointer = Triangle(color=INK, fill_opacity=1, stroke_width=0).scale(0.09).rotate(PI)
-
-        def place_walker():
-            v = s.get_value()
-            walker.move_to(in_space(np.interp(v, S, R1), np.interp(v, S, R2)))
-            walker.set_fill(tone(v), 1).set_stroke(WHITE, 2)
-            pointer.move_to([LEFT_X + W * v, BAR_Y + 0.2, 0])
-        place_walker()
-        jobs.append(place_walker)
-        self.play(FadeIn(walker), FadeIn(pointer), run_time=0.3)
-        self.play(s.animate.set_value(1.0), run_time=3.0, rate_func=smooth)
-        self.play(FadeOut(walker), FadeOut(pointer), run_time=0.3)
-        jobs.clear()
-        self.next_slide()
-
-        # ---------------- 3. each neuron's tuning curve along its own axis, linked to the shape ----------------
-        start = np.array([[R1[i], R2[i]] for i in range(N + 1)])
-        centre = start.mean(0)
-        picture = VGroup(space_axes, x_name, y_name, shape)
-        SIDE2, ORG2 = 3.6, np.array([-0.875, -0.95, 0.0])  # the picture gets smaller, to make room
+        # ---------------- 2. fold the plot into neuron 1 against neuron 2; the tuning curves go to the axes ----------------
+        SIDE2, ORG2 = 3.6, np.array([-0.875, -0.95, 0.0])
         GAP, DEPTH = 0.55, 1.3                            # the tuning curves: how far from the axis, how tall
 
+        def in_space(r1, r2, origin=ORG2, side=SIDE2):
+            return origin + side * np.array([r1, r2, 0.0])
+
         # Just the tuning curve, drawn along the neuron's own axis: the stimulus runs along the
-        # axis, the firing rate points away from the reader's eye line (up, or to the left).
+        # axis, the firing rate points away from the picture (down, or to the left).
         def below(s_, r1, org=ORG2, side=SIDE2):          # neuron 1: under the x-axis
             k = side / SIDE2
             return org + np.array([s_ * side, (-GAP - r1 * DEPTH) * k, 0.0])
@@ -182,27 +144,44 @@ class Geometry(Slide):
             set_line(panel[4], [below(S[i], now[i, 0], org, side) for i in range(N + 1)])
             set_line(panel[5], [beside(S[i], now[i, 1], org, side) for i in range(N + 1)])
 
-        side_curves = [coloured_line([below(S[i], start[i, 0]) for i in range(N + 1)], width=5),
-                       coloured_line([beside(S[i], start[i, 1]) for i in range(N + 1)], width=5)]
+        start = np.array([[R1[i], R2[i]] for i in range(N + 1)])
+        centre = start.mean(0)
+        space_axes = corner(ORG2, SIDE2, SIDE2)
+        shape = coloured_line([in_space(R1[i], R2[i]) for i in range(N + 1)])
+        x_name = T("neuron 1", 26).scale(SIDE2 / 4.6).move_to(ORG2 + [SIDE2 / 2, -0.25, 0])
+        y_name = T("neuron 2", 26).scale(SIDE2 / 4.6).rotate(PI / 2).move_to(ORG2 + [-0.25, SIDE2 / 2, 0])
+        side_targets = [coloured_line([below(S[i], start[i, 0]) for i in range(N + 1)], width=5),
+                        coloured_line([beside(S[i], start[i, 1]) for i in range(N + 1)], width=5)]
+        side_curves = [curves[0].copy(), curves[1].copy()]   # each tuning curve also travels to its axis
+        self.add(*side_curves)
+        self.play(
+            Transform(curves[0], shape), Transform(curves[1], shape.copy()),
+            Transform(side_curves[0], side_targets[0]), Transform(side_curves[1], side_targets[1]),
+            Transform(axes, space_axes),
+            Transform(names[0], x_name), Transform(names[1], y_name, path_arc=PI / 2),
+            FadeOut(rate_label), FadeOut(x_label),
+            run_time=3.2, rate_func=smooth)
+        self.remove(curves[1])
+        shape, space_axes, x_name, y_name = curves[0], axes, names[0], names[1]
+        self.wait(0.3)
+
+        # one stimulus after another: its place on each tuning curve and on the shape
         probe = ValueTracker(0.0)
         dots = VGroup(*[Dot(radius=0.1, stroke_width=0) for _ in range(3)])
+        pointer = Triangle(color=INK, fill_opacity=1, stroke_width=0).scale(0.09).rotate(PI)
 
-        def place_probe():                           # one stimulus: its place on each curve and on the shape
+        def place_probe():
             v = probe.get_value()
             r1, r2 = np.interp(v, S, R1), np.interp(v, S, R2)
-            for d, p in zip(dots, [below(v, r1), beside(v, r2), in_space(r1, r2, ORG2, SIDE2)]):
+            for d, p in zip(dots, [below(v, r1), beside(v, r2), in_space(r1, r2)]):
                 d.move_to(p).set_fill(tone(v), 1).set_stroke(WHITE, 2)
-
-        self.play(picture.animate.scale(SIDE2 / SIDE, about_point=ORG).shift(ORG2 - ORG),
-                  run_time=1.3, rate_func=smooth)
-        self.play(*[Create(m, lag_ratio=0.02) for m in side_curves], run_time=1.2)
+            pointer.move_to([LEFT_X + W * v, BAR_Y + 0.2, 0])
         place_probe()
         jobs.append(place_probe)
-        self.play(FadeIn(dots), run_time=0.4)
-        # one stimulus after another: the two firing rates set where the point sits
+        self.play(FadeIn(dots), FadeIn(pointer), run_time=0.4)
         self.play(probe.animate.set_value(1.0), run_time=4.5, rate_func=smooth)
         self.wait(0.3)
-        self.play(FadeOut(dots), run_time=0.4)
+        self.play(FadeOut(dots), FadeOut(pointer), run_time=0.4)
         jobs.clear()
         self.next_slide()
 
