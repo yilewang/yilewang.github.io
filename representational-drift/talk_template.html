@@ -416,14 +416,21 @@
     // the tags stay calm, keep their order and never jump from one place to another.
     if (!a.anchors) a.anchors = makeAnchors();
     var cx0 = w / 2 + off, cy0 = h / 2, p = new T.Vector3(), tags = [], q0 = startView(T), FOLLOW = 0.35 * (1 - 0.6 * sp);
-    ctx.font = "600 " + (27 - 4 * sp) + "px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
+    var NAME_FONT = "600 " + (27 - 4 * sp) + "px Inter, Arial, sans-serif";
+    var CITE_PX = 17 - 2 * sp, CITE_FONT = "300 " + CITE_PX + "px Inter, Arial, sans-serif", CITE_STEP = CITE_PX + 6;
+    ctx.textBaseline = "middle";
     deck.atlas.regions.forEach(function (r, i) {
       if (isHidden(r[0])) return;
       p.copy(a.anchors[i]).applyQuaternion(q0);                          // where its spot is in the top view
       var hx = cx0 + p.x * s, hy = cy0 - p.y * s;
       p.copy(a.anchors[i]).applyMatrix4(a.group.matrixWorld);            // and where it is now
+      // credits: the papers behind this region's datasets, two to a line, in a light font
+      var cites = (((deck.atlas.info || {})[r[0]] || {}).sets || []).map(function (d) { return d.cite; }).filter(Boolean), lines = [];
+      for (var c = 0; c < cites.length; c += 2) lines.push(cites.slice(c, c + 2).join("  \u00b7  "));
+      ctx.font = NAME_FONT; var tw = ctx.measureText(r[0]).width;
+      ctx.font = CITE_FONT; lines.forEach(function (l) { tw = Math.max(tw, ctx.measureText(l).width); });
       tags.push({ name: r[0], color: r[1], side: a.anchors[i].side, hx: hx, hy: hy, ax: cx0 + p.x * s, ay: cy0 - p.y * s,
-                  tw: ctx.measureText(r[0]).width + 34 });
+                  tw: tw + 34, lines: lines, th: 52 + lines.length * CITE_STEP });
     });
     [0, 1].forEach(function (which) {
       var side = tags.filter(function (t) { return t.side === which; }).sort(function (m, n) { return m.hy - n.hy; });
@@ -438,15 +445,16 @@
     for (var round = 0; round < 14; round++)          // tags that would overlap nudge each other apart
       for (var m = 0; m < tags.length; m++) for (var n = m + 1; n < tags.length; n++) {
         var A = tags[m], B = tags[n], dy = A.y - B.y;
-        if (Math.abs(A.x - B.x) < (A.tw + B.tw) / 2 + 10 && Math.abs(dy) < 60) {
-          var push = (60 - Math.abs(dy)) / 2 * (dy < 0 || (dy === 0 && m < n) ? -1 : 1);
+        var gap = (A.th + B.th) / 2 + 8;
+        if (Math.abs(A.x - B.x) < (A.tw + B.tw) / 2 + 10 && Math.abs(dy) < gap) {
+          var push = (gap - Math.abs(dy)) / 2 * (dy < 0 || (dy === 0 && m < n) ? -1 : 1);
           A.y += push; B.y -= push;
         }
       }
     a.tags = [];
     tags.forEach(function (t) {
-      var ty = Math.max(30, Math.min(h - 30, t.y)), left = t.x - t.tw / 2;
-      a.tags.push({ name: t.name, x0: left, x1: left + t.tw, y0: ty - 26, y1: ty + 26 });
+      var half = t.th / 2, ty = Math.max(half + 4, Math.min(h - half - 4, t.y)), left = t.x - t.tw / 2;
+      a.tags.push({ name: t.name, x0: left, x1: left + t.tw, y0: ty - half, y1: ty + half });
       ctx.globalAlpha = regionOn(t.name) ? 1 : 0.22;
       ctx.strokeStyle = t.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(Math.max(left, Math.min(left + t.tw, t.ax)), ty); ctx.stroke();
@@ -454,9 +462,11 @@
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = "#101928f5"; ctx.strokeStyle = t.color; ctx.lineWidth = 2;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(left, ty - 26, t.tw, 52, 10); else ctx.rect(left, ty - 26, t.tw, 52);
+      if (ctx.roundRect) ctx.roundRect(left, ty - half, t.tw, t.th, 10); else ctx.rect(left, ty - half, t.tw, t.th);
       ctx.fill(); ctx.stroke();
-      ctx.fillStyle = t.color; ctx.fillText(t.name, left + 17, ty + 1);
+      ctx.font = NAME_FONT; ctx.fillStyle = t.color; ctx.fillText(t.name, left + 17, ty - half + 27);
+      ctx.font = CITE_FONT; ctx.fillStyle = "#c3cddd";
+      t.lines.forEach(function (l, k) { ctx.fillText(l, left + 17, ty - half + 50 + k * CITE_STEP); });
       ctx.globalAlpha = 1;
     });
   }
