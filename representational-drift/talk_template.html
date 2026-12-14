@@ -76,14 +76,23 @@
   #bar button.active { background: var(--accent); color: #111; border-color: var(--accent); }
   #where { color: var(--muted); min-width: 170px; }
   #bar .gap { flex: 1; }
-  /* the slider sits in the bottom centre; drag it to move through the talk quickly */
-  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34%; max-width: 560px;
-                accent-color: var(--accent); cursor: pointer; margin: 0; outline: none; }
-  #where { max-width: calc(33% - 200px); overflow: hidden; text-overflow: ellipsis; }
+  /* the strip of small pictures in the bottom centre, one per step: slide a finger or the mouse along it */
+  #bar #scrub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52%; max-width: 760px;
+                height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+                touch-action: none; user-select: none; -webkit-user-select: none; }
+  #scrub .tile { flex: 1 1 0; max-width: 54px; height: 30px; background: #1b2330 center / cover no-repeat; opacity: .62;
+                 transition: transform .12s, opacity .12s; position: relative; }
+  #scrub .tile.first { margin-left: 5px; border-radius: 5px 0 0 5px; }
+  #scrub .tile.last { border-radius: 0 5px 5px 0; }
+  #scrub .tile.first.last { border-radius: 5px; }
+  #scrub .tile:first-child { margin-left: 0; }
+  #scrub .tile.here { opacity: 1; transform: scale(1.5); z-index: 2; border-radius: 6px;
+                      box-shadow: 0 0 0 2px #fff, 0 4px 14px rgba(0, 0, 0, .6); }
+  #where { max-width: calc(24% - 190px); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   body.editing #scrub { display: none; }
   body.editing #where { max-width: none; }
   @media (max-width: 760px) {
-    #bar #scrub { position: static; transform: none; flex: 1 1 90px; min-width: 70px; width: auto; }
+    #bar #scrub { position: static; transform: none; flex: 1 1 90px; min-width: 70px; width: auto; max-width: none; }
     #where { display: none; }
   }
   /* With a mouse, and outside edit mode: the bar floats over the bottom of the slide and only
@@ -161,7 +170,7 @@
   <button id="prev" title="Left arrow">◀ Back</button>
   <button id="next" title="Right arrow or space">Next ▶</button>
   <span id="where"></span>
-  <input id="scrub" type="range" min="0" max="0" step="1" value="0" title="Drag to move through the talk quickly">
+  <div id="scrub"></div>
   <button class="editOnly" id="addText">+ Text</button>
   <button class="editOnly" id="smaller" title="Smaller text">A−</button>
   <button class="editOnly" id="bigger" title="Bigger text">A+</button>
@@ -261,6 +270,7 @@
       for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
       // its first clip can follow the clip before it without a click
       if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
+      if (m.loop) stops[stops.length - 1].loop = true;       // after its last clip: a piece that keeps playing
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
     });
   }
@@ -298,6 +308,16 @@
       try { v.currentTime = atEnd ? Math.max(v.duration - 0.03, 0) : 0; } catch (e) {}
     };
     if (v.readyState >= 2) seek(); else v.addEventListener("loadeddata", seek, { once: true });
+  }
+  // After the last step of a slide marked "loop": a piece that plays round and round until the next click.
+  var loopClip = document.getElementById("loopClip");
+  function startLoop() {
+    if (!loopClip) return;
+    var mine = ++holdCount, at = pos;         // (also stops a pending freeze from covering it)
+    try { loopClip.currentTime = 0; } catch (e) {}
+    var on = function () { if (mine === holdCount && pos === at) showOnly(loopClip); };
+    loopClip.addEventListener("playing", on, { once: true });
+    var p = loopClip.play(); if (p && p.catch) p.catch(function () {});
   }
   // Phones load a video only after a tap: on the first tap, wake every clip up.
   var primed = false;
@@ -587,7 +607,7 @@
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
-    else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); }
+    else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); }
     else {
       var v = videos[stop.clip], at = pos;
       holdCount += 1;
@@ -599,6 +619,7 @@
         if (playing !== v) return;            // only a clip that really played to its end counts
         playing = null; v.onended = null;
         if (pos === at && stop.halves) showHalves();
+        if (pos === at && stop.loop) startLoop();
         if (pos === at && stops[pos + 1] && stops[pos + 1].auto) next();   // the next clip needs no click
       };
       var p = v.play();
@@ -609,7 +630,7 @@
   function next(skipHalves) {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) {          // skip to its end
-      hold(stop.clip, true); if (stop.halves) showHalves(); return;
+      hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); return;
     }
     if (halvesOn && skipHalves !== true) {   // Next plays the left half, then the right half
       var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
@@ -744,7 +765,7 @@
     atlasDraw();
     var stop = stops[pos], sl = meta(stop.slide);
     drawChips();
-    scrub.max = stops.length - 1; scrub.value = pos;
+    drawStrip();
     document.getElementById("where").textContent =
       sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
       (halvesOn ? " · click the left or the right picture" : "");
@@ -873,13 +894,39 @@
     setTimeout(fit, 60);
   });
   document.getElementById("next").onclick = next;
-  scrub.oninput = function () {              // drag to jump: every step of every slide is one notch
-    var to = Math.max(0, Math.min(stops.length - 1, +scrub.value));
-    if (to === pos) return;
-    pos = to;
-    show(false);
-  };
-  scrub.onkeydown = function (ev) { ev.preventDefault(); };   // the arrow keys keep their usual job
+  // the strip: one small picture per step, grouped by slide; press or slide along it to jump there
+  var stripKey = "";
+  function drawStrip() {
+    var key = stops.map(function (st) { return layout.slides[st.slide].src + "_" + st.step + "/" + st.slide; }).join(",");
+    if (key !== stripKey) {
+      stripKey = key; scrub.innerHTML = "";
+      stops.forEach(function (st, k) {
+        var t = document.createElement("div"), src = layout.slides[st.slide].src;
+        t.className = "tile" + (!k || stops[k - 1].slide !== st.slide ? " first" : "") +
+                      (k === stops.length - 1 || stops[k + 1].slide !== st.slide ? " last" : "");
+        if (src !== null) t.style.backgroundImage = "url(thumbs/" + src + "_" + st.step + ".jpg)";
+        t.title = meta(st.slide).title + (meta(st.slide).clips ? " · step " + st.step : "");
+        scrub.appendChild(t);
+      });
+    }
+    for (var i = 0; i < scrub.children.length; i++) scrub.children[i].classList.toggle("here", i === pos);
+  }
+  function stripGo(ev) {                     // the tile under the pointer
+    var best = -1, far = 1e9;
+    for (var i = 0; i < scrub.children.length; i++) {
+      var r = scrub.children[i].getBoundingClientRect(), d = Math.abs(ev.clientX - (r.left + r.width / 2));
+      if (d < far) { far = d; best = i; }
+    }
+    if (best < 0 || best === pos) return;
+    pos = best; show(false);
+  }
+  var sliding = false;
+  scrub.addEventListener("pointerdown", function (ev) { sliding = true; scrub.setPointerCapture(ev.pointerId); stripGo(ev); });
+  scrub.addEventListener("pointermove", function (ev) { if (sliding) stripGo(ev); });
+  ["pointerup", "pointercancel"].forEach(function (n) { scrub.addEventListener(n, function () { sliding = false; }); });
+  // for the script that takes the small pictures
+  window.talkStops = function () { return stops.map(function (st) { return { src: layout.slides[st.slide].src, step: st.step }; }); };
+  window.talkGo = function (k) { pos = k; show(false); };
   document.getElementById("prev").onclick = back;
   viewport.addEventListener("click", function (ev) {
     if (editing || !ev.target.closest("#stage")) return;

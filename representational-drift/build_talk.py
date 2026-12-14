@@ -18,7 +18,7 @@ HERE = Path(__file__).parent
 SLIDES = [
     {"title": "Cover", "clips": 0},
     {"title": "Video 1", "clips": 1},
-    {"title": "Video 2", "clips": 7},
+    {"title": "Video 2", "clips": 7, "loop": True},
     {"title": "Brain regions", "clips": 0, "atlas": True},
     {"title": "Geometry", "clips": 3, "halves": True},
 ]
@@ -137,8 +137,9 @@ def encode(source, target, crop="", more=()):
 
 
 def main():
-    pieces = [p for deck in DECKS
-              for p in json.loads((HERE / "slides" / f"{deck}.json").read_text())["slides"]]
+    decks = [json.loads((HERE / "slides" / f"{deck}.json").read_text())["slides"] for deck in DECKS]
+    loop = decks[0].pop()                       # the last piece of the Talk deck plays round and round
+    pieces = [p for deck in decks for p in deck]
     halves = pieces.pop()                       # the last piece of the Geometry deck
     assert len(pieces) == sum(s["clips"] for s in SLIDES), "pieces do not match SLIDES"
     out = HERE / "talk"
@@ -158,6 +159,9 @@ def main():
     # one second of plain background in the same full-slide frame, for the slides without video
     encode(pieces[0]["file"], out / "clips" / "bg.mp4", "crop=16:16:0:0,scale=1920:1080:flags=neighbor,",
            ("-t", "1"))
+    # the piece that keeps playing after the last step of Video 2, until the next click
+    encode(loop["file"], out / "clips" / "loop.mp4", FRAME)
+    videos.append('      <video id="loopClip" muted playsinline loop preload="auto" src="clips/loop.mp4"></video>')
     videos.append('      <div id="halves">')
     for side, crop in (("left", "crop=iw/2:ih:0:0,"), ("right", "crop=iw/2:ih:iw/2:0,")):
         encode(halves["file"], out / "clips" / f"half_{side}.mp4", FRAME + crop)
@@ -179,6 +183,27 @@ def main():
     page = page.replace("/*LAYOUT*/", json.dumps(layout))
     (out / "index.html").write_text(page)
     print(f"wrote {out}/index.html with {len(pieces)} clips")
+    make_thumbs(out)
+
+
+def make_thumbs(out):
+    """Small pictures of every step, for the strip in the control bar (needs node and Playwright)."""
+    import socket
+    import time
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    (out / "thumbs").mkdir(exist_ok=True)
+    server = subprocess.Popen(["python3", "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=out,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        time.sleep(1)
+        subprocess.run(["node", str(HERE / "thumbs.js"), f"http://127.0.0.1:{port}/index.html", str(out / "thumbs")],
+                       check=True, timeout=180)
+    except Exception as problem:               # the talk still works without them: plain grey tiles
+        print("no small pictures this time:", problem)
+    finally:
+        server.terminate()
 
 
 if __name__ == "__main__":
