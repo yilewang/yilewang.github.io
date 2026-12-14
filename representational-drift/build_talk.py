@@ -17,8 +17,8 @@ HERE = Path(__file__).parent
 # the slides of the talk, and how many click-through pieces each one has
 SLIDES = [
     {"title": "Cover", "clips": 0},
-    {"title": "Video 1", "clips": 1, "autoplay": True},
-    {"title": "Video 2", "clips": 7},
+    {"title": "Video 1", "clips": 1},
+    {"title": "Video 2", "clips": 7, "follows": True},
     {"title": "Brain regions", "clips": 0, "atlas": True},
     {"title": "Geometry", "clips": 3, "halves": True},
 ]
