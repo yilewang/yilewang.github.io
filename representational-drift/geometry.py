@@ -8,11 +8,13 @@ From tuning curves to a shape in neuron space, as click-through pieces (Manim Sl
    at the bottom stands for the stimulus: sound frequency from low to high.
 2. The plot folds into a new picture: neuron 1 on the x-axis, neuron 2 on the y-axis.
    The stimuli trace a shape there, coloured like the bar.
-3. The tuning curves come back next to the shape, and the two are linked. Every neuron fires
-   more, then less: the shape grows, then shrinks.
-4. The neurons change what they respond to (each becomes a mix of the two): the shape turns
+3. Each neuron's tuning curve is drawn along its own axis of the picture (neuron 1 under the
+   x-axis, neuron 2 beside the y-axis). One stimulus after another: its two firing rates set
+   where the point sits on the shape.
+4. Every neuron fires more, then less: the shape grows, then shrinks.
+5. The neurons change what they respond to (each becomes a mix of the two): the shape turns
    and moves, but keeps its form.
-5. The picture splits in two: "Geometry preserved" and "Geometry deformed".
+6. The picture splits in two: "Geometry preserved" and "Geometry deformed".
 6. Last piece (the web page cuts it into a left and a right half that play on their own):
    left, the shape turns and moves but keeps its form; right, the shape is bent out of form.
 """
@@ -159,22 +161,33 @@ class Geometry(Slide):
         jobs.clear()
         self.next_slide()
 
-        # ---------------- 3 and 4. tuning curves and shape, side by side and linked ----------------
+        # ---------------- 3 and 4. each neuron's tuning curve along its own axis, linked to the shape ----------------
         start = np.array([[R1[i], R2[i]] for i in range(N + 1)])
         centre = start.mean(0)
-        SHIFT = RIGHT * 3.3
         picture = VGroup(space_axes, x_name, y_name, shape)
-        P_ORG = np.array([-6.1, ORG[1], 0.0])       # the small tuning plot: same height and scale as the shape's axes
+        SIDE2, ORG2 = 3.5, np.array([0.0, -0.3, 0.0])     # the picture gets smaller, to make room
+        GAP, DEPTH = 0.62, 2.55                           # the two tuning plots: how far away, how long
+        K = SIDE2 / SIDE
+        stuff = VGroup(bar, low, high, what)              # the colour bar steps aside for a while
 
-        def on_small(s_, r):
-            return P_ORG + np.array([s_ * SIDE, r * SIDE, 0.0])
+        def beside(s_, r2):                               # neuron 2: to the left, sharing the y-axis
+            return ORG2 + np.array([-GAP - DEPTH + s_ * DEPTH, r2 * SIDE2, 0.0])
 
-        small_axes = corner(P_ORG, SIDE, SIDE)
-        small = [coloured_line([on_small(S[i], start[i, k]) for i in range(N + 1)], width=5) for k in range(2)]
-        tags = [T(f"neuron {k + 1}", 24) for k in range(2)]
-        small_x = T("stimuli", 22, MUTED).move_to(P_ORG + [SIDE / 2, -0.32, 0])
-        small_y = T("firing rate", 22, MUTED).rotate(PI / 2).move_to(P_ORG + [-0.32, SIDE / 2, 0])
-        gain, turned = ValueTracker(1.0), ValueTracker(0.0)
+        def below(s_, r1):                                # neuron 1: underneath, sharing the x-axis
+            return ORG2 + np.array([r1 * SIDE2, -GAP - s_ * DEPTH, 0.0])
+
+        side_axes = VGroup(Line(beside(0, 0), beside(0, 1)), Line(beside(0, 0), beside(1, 0)),
+                           Line(below(0, 0), below(0, 1)), Line(below(0, 0), below(1, 0))).set_stroke(MUTED, 2.5)
+        side_curves = [coloured_line([below(S[i], start[i, 0]) for i in range(N + 1)], width=5),
+                       coloured_line([beside(S[i], start[i, 1]) for i in range(N + 1)], width=5)]
+        side_notes = VGroup(T("stimuli", 20, MUTED).move_to(beside(0.5, 0) + DOWN * 0.26),
+                            T("stimuli", 20, MUTED).rotate(PI / 2).move_to(below(0.5, 0) + LEFT * 0.26),
+                            T("neuron 2 tuning", 22).move_to(beside(0.5, 1) + UP * 0.1),
+                            T("neuron 1 tuning", 22).rotate(-PI / 2).move_to(below(0.5, 1) + RIGHT * 0.25))
+        gain, turned, probe = ValueTracker(1.0), ValueTracker(0.0), ValueTracker(0.0)
+        dots = VGroup(*[Dot(radius=0.1, stroke_width=0) for _ in range(3)])
+        guides = VGroup(*[DashedLine(ORIGIN, RIGHT, dash_length=0.08, stroke_width=2, color=INK).set_opacity(0.6)
+                          for _ in range(2)])
 
         def rates_now():                             # what the two neurons do right now, for every stimulus
             a = turned.get_value() * TURN
@@ -183,22 +196,34 @@ class Geometry(Slide):
 
         def redraw_linked():
             now = rates_now()
-            set_line(shape, [in_space(p[0], p[1], ORG + SHIFT) for p in now])
-            for k in range(2):
-                set_line(small[k], [on_small(S[i], now[i, k]) for i in range(N + 1)])
-                top = int(np.argmax(now[:, k]))
-                tags[k].move_to(on_small(S[top], now[top, k]) + UP * 0.3)
-        self.play(picture.animate.shift(SHIFT), run_time=1.2, rate_func=smooth)
+            set_line(shape, [in_space(p[0], p[1], ORG2, SIDE2) for p in now])
+            set_line(side_curves[0], [below(S[i], now[i, 0]) for i in range(N + 1)])
+            set_line(side_curves[1], [beside(S[i], now[i, 1]) for i in range(N + 1)])
+            v = probe.get_value()                    # one stimulus: its place on each curve and on the shape
+            r1, r2 = np.interp(v, S, now[:, 0]), np.interp(v, S, now[:, 1])
+            spots = [below(v, r1), beside(v, r2), in_space(r1, r2, ORG2, SIDE2)]
+            for d, p in zip(dots, spots):
+                d.move_to(p).set_fill(tone(v), 1).set_stroke(WHITE, 2)
+            guides[0].become(DashedLine(spots[0], spots[2], dash_length=0.08, stroke_width=2, color=INK).set_opacity(0.6))
+            guides[1].become(DashedLine(spots[1], spots[2], dash_length=0.08, stroke_width=2, color=INK).set_opacity(0.6))
+
+        self.play(picture.animate.scale(K, about_point=ORG).shift(ORG2 - ORG), FadeOut(stuff),
+                  run_time=1.3, rate_func=smooth)
         redraw_linked()
         jobs.append(redraw_linked)
-        self.play(FadeIn(small_axes), FadeIn(small_x), FadeIn(small_y), *[FadeIn(m) for m in small + tags],
-                  run_time=0.8)
+        self.play(FadeIn(side_axes), FadeIn(side_notes), *[FadeIn(m) for m in side_curves], run_time=0.8)
+        self.play(FadeIn(guides), FadeIn(dots), run_time=0.4)
+        # one stimulus after another: the two firing rates set where the point sits
+        self.play(probe.animate.set_value(1.0), run_time=4.0, rate_func=smooth)
+        self.play(probe.animate.set_value(0.42), run_time=1.2, rate_func=smooth)
+        self.next_slide()
+
         ghost_shape = shape.copy().set_stroke(opacity=0.22)      # where the shape started
         self.add(ghost_shape)
-        self.bring_to_front(shape)
+        self.bring_to_front(shape, guides, dots)
 
         def caption(text):
-            return T(text, 30, weight=BOLD).move_to([0, 3.45, 0])
+            return T(text, 28, weight=BOLD).move_to([0, 3.62, 0])
 
         note = caption("Every neuron fires more: the shape grows")
         self.play(FadeIn(note), run_time=0.4)
@@ -221,8 +246,10 @@ class Geometry(Slide):
         self.play(turned.animate.set_value(0.0), FadeOut(note_3), run_time=1.0, rate_func=smooth)
         jobs.clear()
         self.remove(ghost_shape)
-        self.play(FadeOut(small_axes), FadeOut(small_x), FadeOut(small_y), *[FadeOut(m) for m in small + tags],
-                  picture.animate.shift(-SHIFT), run_time=1.0, rate_func=smooth)
+        self.play(FadeOut(side_axes), FadeOut(side_notes), FadeOut(guides), FadeOut(dots),
+                  *[FadeOut(m) for m in side_curves],
+                  picture.animate.scale(1 / K, about_point=ORG2).shift(ORG - ORG2), FadeIn(stuff),
+                  run_time=1.2, rate_func=smooth)
 
         # ---------------- 5. split into two cases ----------------
         right = VGroup(space_axes, x_name, y_name, shape)
