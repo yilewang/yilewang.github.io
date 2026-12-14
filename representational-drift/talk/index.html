@@ -26,49 +26,24 @@
   #atlasBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   #atlasBox canvas:active { cursor: grabbing; }
   #atlasBox .grip { top: 4px; left: 4px; }
-  /* ---- brain slide: region panel, the two filter bars, the reset button ---- */
+  /* ---- brain slide: the task squares and the reset button ---- */
   #atlasUI { display: none; }
-  /* the two filter menus: a column of round nodes joined by a line, like a game menu */
-  .sideNav { z-index: 4; position: absolute; top: 236px; width: 272px; display: flex; flex-direction: column; gap: 40px; cursor: default; }
-  #navLeft { left: 26px; } #navRight { right: 26px; }
-  .sideNav h4 { margin: 0 0 -8px; font: 600 18px/1.2 inherit; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-  #navRight h4 { text-align: right; }
-  .sideNav button { position: relative; background: none; border: none; color: #aab3c0; cursor: pointer;
-      font: 500 25px/1.25 Inter, Arial, sans-serif; text-align: left; padding: 0 0 0 40px; transition: color .15s; }
-  #navRight button { text-align: right; padding: 0 40px 0 0; }
-  .sideNav button::before { content: ""; position: absolute; left: 0; top: 3px; width: 24px; height: 24px; border-radius: 50%;
-      border: 3px solid #6b7686; background: var(--bg); box-sizing: border-box; transition: all .15s; }
-  .sideNav button::after { content: ""; position: absolute; left: 11px; top: 29px; bottom: -41px; width: 2px; background: #3a4352; }
-  #navRight button::before { left: auto; right: 0; } #navRight button::after { left: auto; right: 11px; }
-  .sideNav button:last-child::after { display: none; }
-  .sideNav button:hover { color: #fff; } .sideNav button:hover::before { border-color: #fff; }
-  .sideNav button.on { color: var(--accent); font-weight: 700; }
-  .sideNav button.on::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 5px rgba(255,209,102,.22), 0 0 16px rgba(255,209,102,.7); }
-  #resetView, .rp-sets button { background: #161c26; color: var(--ink); border: 1.5px solid #3a4352;
-      border-radius: 9px; font: 500 17px/1.2 Inter, Arial, sans-serif; padding: 10px 8px; cursor: pointer; }
-  .rp-sets button.on { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 700; }
-  #resetView { z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; font-size: 19px; }
-  #regionPanel { position: absolute; top: 0; bottom: 0; width: 640px; display: none; flex-direction: column; gap: 16px;
-      background: #111823; border: 2px solid #3a4352; border-radius: 16px; padding: 22px 24px; cursor: default; }
-  .rp-head { display: flex; align-items: baseline; gap: 14px; }
-  .rp-name { font: 700 32px/1.1 Inter, Arial, sans-serif; }
-  .rp-type { color: var(--muted); font-size: 19px; flex: 1; }
-  .rp-close { background: none; border: none; color: var(--muted); font-size: 34px; line-height: 1; cursor: pointer; padding: 0 4px; }
-  .rp-sets { display: flex; gap: 8px; flex-wrap: wrap; }
-  .rp-sets button { padding: 7px 14px; }
-  .rp-row { display: flex; gap: 18px; }
-  .rp-card { background: #0c1119; border: 1px solid #2a3341; border-radius: 12px; padding: 14px 16px; }
-  .rp-task { flex: 1.25; } .rp-stats { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-  .rp-label { font: 600 14px/1 inherit; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
-  .rp-task svg { width: 100%; height: auto; display: block; }
-  .rp-kind { font: 700 22px/1.2 inherit; margin-top: 8px; }
-  .rp-desc { color: #b6bdc9; font-size: 17px; line-height: 1.3; margin-top: 4px; }
-  .rp-stat b { display: block; font: 700 27px/1.1 inherit; }
-  .rp-stat span { color: var(--muted); font-size: 15px; }
-  .rp-fig { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .rp-hole { flex: 1; border: 2px dashed #3a4352; border-radius: 10px; display: flex; align-items: center;
-      justify-content: center; color: var(--muted); font-size: 19px; min-height: 0; overflow: hidden; }
-  .rp-hole img { max-width: 100%; max-height: 100%; }
+  #resetView { z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
+      background: #161c26; color: var(--ink); border: 1.5px solid #3a4352; border-radius: 9px;
+      font: 500 19px/1.2 Inter, Arial, sans-serif; }
+  /* the five kinds of task, on the right once the brain has moved to the left */
+  #taskGrid { position: absolute; left: 54%; right: 0; top: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 22px;
+      align-content: center; justify-content: center; opacity: 0; pointer-events: none; cursor: default; }
+  #taskGrid.on { pointer-events: auto; }
+  #taskGrid button { width: 30.5%; aspect-ratio: 1; background: #111823; border: 2.5px solid #3a4352; border-radius: 16px;
+      color: var(--ink); cursor: pointer; padding: 14px 12px 10px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; transition: border-color .2s, opacity .2s, box-shadow .2s; }
+  #taskGrid button svg { width: 100%; height: auto; display: block; margin-top: 6%; }
+  #taskGrid button span { font: 600 23px/1.2 Inter, Arial, sans-serif; }
+  #taskGrid button:hover { border-color: #8b93a1; }
+  #taskGrid.picked button { opacity: .45; }
+  #taskGrid button.on { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,209,102,.2), 0 0 22px rgba(255,209,102,.45); }
+  #taskGrid button.on span { color: var(--accent); }
   /* two half-width videos that play on their own: click the left or the right one */
   #halves { position: absolute; inset: 0; display: none; }
   #videoBox #halves video { visibility: visible; width: 50%; inset: 0 auto 0 0; background: transparent; }
@@ -161,10 +136,8 @@
         <video muted playsinline preload="auto" data-side="right" src="clips/half_right.mp4"></video>
       </div>
     </div>
-    <div id="atlasBox" class="item"><canvas></canvas><div id="regionPanel"></div></div>
+    <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
     <div id="atlasUI">
-      <div id="navLeft" class="sideNav"><h4>Region type</h4></div>
-      <div id="navRight" class="sideNav"><h4>Task type</h4></div>
       <button id="resetView">&#10226; Top view</button>
     </div>
   </div>
@@ -273,7 +246,11 @@
     stops = [];
     layout.slides.forEach(function (sl, i) {
       var m = meta(i), first = clipStart[sl.src], before = i ? layout.slides[i - 1] : null;
-      if (!m.clips) { stops.push({ slide: i, clip: -1, step: 0 }); return; }
+      if (!m.clips) {
+        stops.push({ slide: i, clip: -1, step: 0 });
+        if (m.atlas) stops.push({ slide: i, clip: -1, step: 1, split: true });
+        return;
+      }
       // it starts on its first frame, unless it carries straight on from the video slide before it
       var carriesOn = before && before.src !== null && before.src === sl.src - 1 && meta(i - 1).clips;
       // (or plays as soon as it is reached, with no click of its own)
@@ -338,7 +315,7 @@
   // A see-through mouse brain with the regions of the talk in colour. Drag it to turn it.
   var atlasBox = document.getElementById("atlasBox"), atlasCanvas = atlasBox.querySelector("canvas");
   var ATLAS_RATIO = 0.52, atlas = null;
-  var TAG_INSET = 150, TAG_ROOM = 400;      // name tags keep clear of the two menus; room a tag needs
+  var TAG_INSET = 150;                      // how far the name tags sit from the edge when the brain is in the middle
   function startView(T) {                    // seen from above, nose up
     return new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, -Math.PI / 2, 0, "XYZ"));
   }
@@ -380,6 +357,7 @@
     atlasInit();
     if (!atlas || atlasBox.style.display === "none") return;
     var a = atlas, T = a.T, w = atlasBox.offsetWidth, h = atlasBox.offsetHeight;
+    if (!w || !h) return;                      // not laid out yet
     var d = Math.max(1, Math.min(2, scale * (window.devicePixelRatio || 1)));      // sharpness
     var cw = Math.round(w * d), ch = Math.round(h * d);
     if (atlasCanvas.width !== cw || atlasCanvas.height !== ch) {
@@ -387,14 +365,10 @@
     }
     var ctx = a.ctx; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
     var s = Math.min(w, h) / 800 * a.zoom;      // the whole brain fits, whichever way it is turned
-    // with a panel open, the brain moves over to the middle of the space that is left
-    var off = 0;
-    if (a.open) {                             // between the panel and the name tags of the other side
-      var pw = regionPanel.offsetWidth;
-      var lo = a.open.side ? TAG_INSET + TAG_ROOM : pw, hi = a.open.side ? w - pw : w - TAG_INSET - TAG_ROOM;
-      off = (lo + hi) / 2 - w / 2;
-      s *= Math.min(1, (hi - lo) / 500);
-    }
+    // split: 0 = the brain in the middle of the slide, 1 = moved over to the left half
+    var sp = a.split || 0, right = w * (1 - 0.47 * sp), inset = TAG_INSET * (1 - sp) + 6 * sp;
+    var off = right / 2 - w / 2;
+    s *= 1 - 0.36 * sp;
     a.cam.right = (w / 2 - off) / s; a.cam.left = (-w / 2 - off) / s; a.cam.top = h / 2 / s; a.cam.bottom = -a.cam.top;
     a.cam.updateProjectionMatrix();
     a.group.quaternion.copy(a.q);
@@ -416,7 +390,6 @@
     });
     tags.sort(function (m, n) { return m.cx - n.cx; });
     var nLeft = Math.ceil(tags.length / 2);
-    a.tags = [];
     [tags.slice(0, nLeft), tags.slice(nLeft)].forEach(function (side, which) {
       side.forEach(function (t) {             // point at the part of the region nearest to its tag
         var lo = Math.min.apply(null, t.xs), hi = Math.max.apply(null, t.xs), n = 0;
@@ -426,19 +399,10 @@
         t.ax /= n; t.ay /= n;
       });
       side.sort(function (m, n) { return m.ay - n.ay; });
-      ctx.font = "600 27px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
+      ctx.font = "600 " + (27 - 4 * sp) + "px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
       side.forEach(function (t, j) {
         var ty = h * (0.5 + 0.8 * ((j + 0.5) / side.length - 0.5));
-        var tw = ctx.measureText(t.name).width + 34, left = which ? w - tw - TAG_INSET : TAG_INSET;
-        if (a.open && a.open.name === t.name) {            // its panel is open: point at the panel
-          var px = a.open.side ? w - regionPanel.offsetWidth : regionPanel.offsetWidth;
-          ctx.strokeStyle = t.color; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(px, 44); ctx.stroke();
-          ctx.beginPath(); ctx.arc(t.ax, t.ay, 7, 0, 7); ctx.fillStyle = t.color; ctx.fill();
-          return;
-        }
-        if (a.open && a.open.side === which) return;       // hidden behind the open panel
-        a.tags.push({ name: t.name, side: which, x0: left, x1: left + tw, y0: ty - 26, y1: ty + 26 });
+        var tw = ctx.measureText(t.name).width + 34, left = which ? right - tw - inset : inset;
         ctx.globalAlpha = regionOn(t.name) ? 1 : 0.22;
         ctx.strokeStyle = t.color; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(which ? left : left + tw, ty); ctx.stroke();
@@ -453,36 +417,15 @@
       });
     });
   }
-  // ---- which regions are picked: by an open name tag, or by one of the two filter bars
-  var regionPanel = document.getElementById("regionPanel"), atlasUI = document.getElementById("atlasUI");
-  var info = deck.atlas.info || {}, pick = null;          // pick: { by: "type" | "domain", value: ... }
+  // ---- which regions are lit: all of them, or those of the task square that was clicked
+  var atlasUI = document.getElementById("atlasUI"), taskGrid = document.getElementById("taskGrid");
+  var info = deck.atlas.info || {}, pick = null;          // pick: the task type that was clicked, or nothing
   function regionOn(name) {
-    if (atlas && atlas.open) return atlas.open.name === name;
-    return inPick(name);
-  }
-  function inPick(name) {                    // does the region belong to the picked category?
     if (!pick) return true;
-    var r = info[name]; if (!r) return false;
-    if (pick.by === "type") return r.type === pick.value;
-    return r.sets.some(function (d) { return d.domain === pick.value; });
+    var r = info[name];
+    return !!r && r.sets.some(function (d) { return d.domain === pick; });
   }
-  function fillNav(box, by, values) {
-    values.forEach(function (v) {
-      var b = document.createElement("button"); b.textContent = v;
-      b.addEventListener("click", function () {
-        pick = pick && pick.by === by && pick.value === v ? null : { by: by, value: v };
-        if (atlas) atlas.open = null;
-        drawPanel(); atlasDraw();
-      });
-      box.appendChild(b);
-    });
-  }
-  function unique(list) { return list.filter(function (v, i) { return list.indexOf(v) === i; }); }
-  var regionNames = deck.atlas.regions.map(function (r) { return r[0]; }).filter(function (n) { return info[n]; });
-  fillNav(document.getElementById("navLeft"), "type", deck.atlas.types);
-  fillNav(document.getElementById("navRight"), "domain", deck.atlas.domains);
   atlasUI.addEventListener("click", function (ev) { ev.stopPropagation(); });
-  regionPanel.addEventListener("click", function (ev) { ev.stopPropagation(); });
   document.getElementById("resetView").addEventListener("click", function () {
     if (atlas) { atlas.q = startView(atlas.T); atlas.zoom = 1; atlasDraw(); }
   });
@@ -526,58 +469,41 @@
           '<circle cx="' + x + '" cy="44" r="30" fill="none" stroke="#ffd166" stroke-width="3.5" opacity="0">' +
           '<animate attributeName="opacity" values="' + (i ? '0;0;0;1;1;0' : '0;1;1;0;0;0') + '" dur="4s" repeatCount="indefinite"/></circle>'; }).join("")
   };
-  function drawPanel() {
-    var navs = atlasUI.querySelectorAll(".sideNav button");
-    for (var i = 0; i < navs.length; i++) {
-      var left = navs[i].parentNode.id === "navLeft";
-      navs[i].className = pick && pick.by === (left ? "type" : "domain") && pick.value === navs[i].textContent ? "on" : "";
+  // the five task squares: still pictures until one is clicked; a click starts its animation
+  // and lights up the brain regions recorded in that kind of task
+  var TASK_PICTURE = { "Passive viewing": "viewing", "Passive listening": "listening", "Linear track": "track",
+                       "Open arena": "arena", "Maze and choice": "maze" };
+  (deck.atlas.domains || []).forEach(function (name) {
+    var b = document.createElement("button");
+    b.innerHTML = '<svg viewBox="0 0 260 150">' + (PICTURES[TASK_PICTURE[name]] || "") + '</svg><span>' + name + '</span>';
+    b.dataset.task = name;
+    b.addEventListener("click", function () { pick = pick === name ? null : name; drawTasks(); atlasDraw(); });
+    taskGrid.appendChild(b);
+  });
+  function drawTasks() {
+    var all = taskGrid.querySelectorAll("button");
+    taskGrid.classList.toggle("picked", !!pick);
+    for (var i = 0; i < all.length; i++) {
+      var on = all[i].dataset.task === pick, svg = all[i].querySelector("svg");
+      all[i].classList.toggle("on", on);
+      try { if (on) svg.unpauseAnimations(); else { svg.pauseAnimations(); svg.setCurrentTime(0); } } catch (e) {}
     }
-    var o = atlas && atlas.open;
-    // the open panel takes the place of the menu on its side
-    document.getElementById("navLeft").style.visibility = o && !o.side ? "hidden" : "";
-    document.getElementById("navRight").style.visibility = o && o.side ? "hidden" : "";
-    if (!o) { regionPanel.style.display = "none"; return; }
-    var r = info[o.name], d = r.sets[o.set || 0], color = "";
-    deck.atlas.regions.forEach(function (x) { if (x[0] === o.name) color = x[1]; });
-    function stat(big, small) { return '<div class="rp-stat"><b>' + big + '</b><span>' + small + '</span></div>'; }
-    regionPanel.style.left = o.side ? "auto" : "0"; regionPanel.style.right = o.side ? "0" : "auto";
-    regionPanel.style.borderColor = color;
-    regionPanel.innerHTML =
-      '<div class="rp-head"><span class="rp-name" style="color:' + color + '">' + o.name + '</span><span class="rp-type">' + r.type +
-      '</span><button class="rp-close" title="Close">&times;</button></div>' +
-      (r.sets.length > 1 ? '<div class="rp-sets">' + r.sets.map(function (x, k) {
-        return '<button data-k="' + k + '"' + (k === (o.set || 0) ? ' class="on"' : '') + '>' + x.name + '</button>'; }).join("") + '</div>' : '') +
-      '<div class="rp-row"><div class="rp-card rp-task"><div class="rp-label">Task</div>' +
-      '<svg viewBox="0 0 260 150">' + (PICTURES[d.picture] || "") + '</svg>' +
-      '<div class="rp-kind">' + d.kind + '</div><div class="rp-desc">' + d.task + '</div></div>' +
-      '<div class="rp-card rp-stats"><div class="rp-label">Tracking</div>' +
-      stat(d.span, "how long") + stat(d.sessions, "sessions") + stat(d.neurons, "neurons tracked") + stat(d.animals, d.method) + '</div></div>' +
-      '<div class="rp-card rp-fig"><div class="rp-label">Geometry alignment</div><div class="rp-hole">' +
-      (d.figure ? '<img src="' + d.figure + '" alt="">' : 'Figure to be added') + '</div></div>';
-    regionPanel.style.display = "flex";
-    regionPanel.querySelector(".rp-close").addEventListener("click", function () { atlas.open = null; drawPanel(); atlasDraw(); });
-    var subs = regionPanel.querySelectorAll(".rp-sets button");
-    for (var k = 0; k < subs.length; k++) subs[k].addEventListener("click", function () { o.set = +this.dataset.k; drawPanel(); });
   }
-  function tagAt(ev) {                       // which name tag is under the pointer, if any
-    if (!atlas || !atlas.tags) return null;
-    var box = atlasCanvas.getBoundingClientRect(), k = atlasBox.offsetWidth / box.width;
-    var x = (ev.clientX - box.left) * k, y = (ev.clientY - box.top) * k, hit = null;
-    atlas.tags.forEach(function (t) { if (x >= t.x0 && x <= t.x1 && y >= t.y0 && y <= t.y1) hit = t; });
-    return hit;
+  drawTasks();
+  var splitTimer = 0;
+  function setSplit(to, animate) {           // the brain glides to the left and the squares fade in (or back)
+    cancelAnimationFrame(splitTimer);
+    if (!to) { pick = null; drawTasks(); }
+    taskGrid.classList.toggle("on", !!to);
+    var from = atlas ? (atlas.split || 0) : 0, t0 = performance.now();
+    function put(v) { if (atlas) atlas.split = v; taskGrid.style.opacity = Math.max(0, (v - 0.45) / 0.55); atlasDraw(); }
+    if (!animate || !atlas || from === to) { atlasInit(); put(to); return; }
+    (function step(now) {
+      var u = Math.min(1, (now - t0) / 900), e = u * u * (3 - 2 * u);
+      put(from + (to - from) * e);
+      if (u < 1) splitTimer = requestAnimationFrame(step);
+    })(t0);
   }
-  atlasCanvas.addEventListener("click", function (ev) {    // a click on a name tag opens its panel
-    var t = tagAt(ev);
-    if (!t || turned || document.body.classList.contains("editing") || !info[t.name]) return;
-    ev.stopPropagation();
-    if (!inPick(t.name)) return;             // greyed out by the picked category: does not open
-    atlas.open = { name: t.name, side: t.side, set: 0 };       // the picked category is kept
-    drawPanel(); atlasDraw();
-  });
-  atlasCanvas.addEventListener("pointermove", function (ev) {
-    var t = tagAt(ev);
-    if (!turning) atlasCanvas.style.cursor = t && inPick(t.name) ? "pointer" : "";
-  });
   var turning = null, turned = false;
   atlasCanvas.addEventListener("pointerdown", function (ev) {
     if (!atlas) return;
@@ -603,8 +529,12 @@
     atlas.zoom = Math.max(0.5, Math.min(4, atlas.zoom * Math.exp(-ev.deltaY * 0.001))); atlasDraw();
   }, { passive: false });
   // a drag turns the brain; only a plain click or tap moves on to the next step
-  // a click on the brain never moves the talk on (use Next, the arrow keys, or click outside the brain)
-  atlasBox.addEventListener("click", function (ev) { ev.stopPropagation(); turned = false; });
+  // once the brain is on the left, a click on it does not move the talk on (use Next, the arrow keys, or click outside)
+  atlasBox.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    var plain = !turned && !editing; turned = false;
+    if (plain && !stops[pos].split && !ev.target.closest("#taskGrid")) next();   // first click: the brain moves left
+  });
   window.addEventListener("load", function () { atlasDraw(); });
   window.addEventListener("resize", function () { setTimeout(atlasDraw, 80); });
 
@@ -635,6 +565,7 @@
     hideHalves();
     atlasBox.style.display = meta(stop.slide).atlas ? "block" : "none";
     atlasUI.style.display = atlasBox.style.display;
+    if (meta(stop.slide).atlas) setSplit(stop.split ? 1 : 0, animate && !!stop.split);
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
@@ -696,8 +627,6 @@
     pos = 0;
     stops.some(function (st, k) { if (st.slide === i) { pos = k; return true; } return false; });
     shownSlide = -1;
-    if (atlas) atlas.open = null;
-    drawPanel();
     show(false);
   }
   function drawChips() {
@@ -920,7 +849,7 @@
   scrub.oninput = function () {              // drag to jump: every step of every slide is one notch
     var to = Math.max(0, Math.min(stops.length - 1, +scrub.value));
     if (to === pos) return;
-    pos = to; if (atlas) atlas.open = null;
+    pos = to;
     show(false);
   };
   scrub.onkeydown = function (ev) { ev.preventDefault(); };   // the arrow keys keep their usual job
