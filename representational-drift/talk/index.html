@@ -358,10 +358,18 @@
   function startView(T) {                    // seen from above, nose up
     return new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, -Math.PI / 2, 0, "XYZ"));
   }
-  function atlasTurn(ax, ay) {               // turn about the screen's own axes, whatever the current view
-    var T = atlas.T, q = new T.Quaternion().setFromEuler(new T.Euler(ax, ay, 0, "XYZ"));
-    atlas.q.premultiply(q).normalize();
+  // Turning works like a globe on a stand. Dragging sideways spins the brain about its own long
+  // (nose to tail) axis; dragging up or down tips the nose towards you or away. Only these two
+  // movements exist, so the brain never ends up twisted, and the same drag always does the same thing.
+  function atlasTurn(tip, spin) {
+    var T = atlas.T, half = Math.PI / 2;
+    atlas.spin += spin;
+    atlas.tip = Math.max(-half, Math.min(half, atlas.tip + tip));
+    atlas.q = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), atlas.tip)
+      .multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), atlas.spin))
+      .multiply(startView(T));
   }
+  function atlasHome() { atlas.spin = 0; atlas.tip = 0; atlas.q = startView(atlas.T); atlas.zoom = 1; atlasDraw(); }
   function atlasInit() {
     if (atlas || !window.THREE || !window.ATLAS_DATA) return;
     var T = THREE, bin = atob(window.ATLAS_DATA), bytes = new Uint8Array(bin.length);
@@ -389,7 +397,7 @@
       }
       group.add(new T.Mesh(g, mat));
     }
-    atlas = { T: T, scene: scene, group: group, cam: cam, q: startView(T), zoom: 1,
+    atlas = { T: T, scene: scene, group: group, cam: cam, q: startView(T), spin: 0, tip: 0, zoom: 1,
               renderer: new T.WebGLRenderer({ alpha: true, antialias: true }), ctx: atlasCanvas.getContext("2d") };
   }
   function atlasDraw() {
@@ -501,7 +509,7 @@
   }
   atlasUI.addEventListener("click", function (ev) { ev.stopPropagation(); });
   document.getElementById("resetView").addEventListener("click", function () {
-    if (atlas) { atlas.q = startView(atlas.T); atlas.zoom = 1; atlasDraw(); }
+    if (atlas) atlasHome();
   });
 
   // small moving pictures of each kind of experiment
@@ -602,13 +610,13 @@
     var dx = ev.clientX - turning.x, dy = ev.clientY - turning.y;
     turning.x = ev.clientX; turning.y = ev.clientY; turning.far += Math.abs(dx) + Math.abs(dy);
     if (turning.far > 5) turned = true;
-    atlasTurn(dy * 0.008, dx * 0.008); atlasDraw();
+    atlasTurn(dy * 0.007, dx * 0.007); atlasDraw();
   });
   ["pointerup", "pointercancel"].forEach(function (n) {
     atlasCanvas.addEventListener(n, function () { turning = null; });
   });
   atlasCanvas.addEventListener("dblclick", function () {      // double click: back to the first view
-    if (atlas) { atlas.q = startView(atlas.T); atlas.zoom = 1; atlasDraw(); }
+    if (atlas) atlasHome();
   });
   atlasCanvas.addEventListener("wheel", function (ev) {
     if (!atlas) return;
