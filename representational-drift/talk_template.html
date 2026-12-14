@@ -29,17 +29,17 @@
   /* ---- brain slide: region panel, the two filter bars, the reset button ---- */
   #atlasUI { display: none; }
   /* the two filter menus: a column of round nodes joined by a line, like a game menu */
-  .sideNav { z-index: 4; position: absolute; top: 250px; width: 146px; display: flex; flex-direction: column; gap: 30px; cursor: default; }
-  #navLeft { left: 14px; } #navRight { right: 14px; }
-  .sideNav h4 { margin: 0 0 -6px; font: 600 14px/1.2 inherit; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .sideNav { z-index: 4; position: absolute; top: 236px; width: 272px; display: flex; flex-direction: column; gap: 40px; cursor: default; }
+  #navLeft { left: 26px; } #navRight { right: 26px; }
+  .sideNav h4 { margin: 0 0 -8px; font: 600 18px/1.2 inherit; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   #navRight h4 { text-align: right; }
   .sideNav button { position: relative; background: none; border: none; color: #aab3c0; cursor: pointer;
-      font: 500 18px/1.25 Inter, Arial, sans-serif; text-align: left; padding: 0 0 0 30px; transition: color .15s; }
-  #navRight button { text-align: right; padding: 0 30px 0 0; }
-  .sideNav button::before { content: ""; position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%;
-      border: 2.5px solid #6b7686; background: var(--bg); box-sizing: border-box; transition: all .15s; }
-  .sideNav button::after { content: ""; position: absolute; left: 8px; top: 22px; bottom: -30px; width: 2px; background: #3a4352; }
-  #navRight button::before { left: auto; right: 0; } #navRight button::after { left: auto; right: 8px; }
+      font: 500 25px/1.25 Inter, Arial, sans-serif; text-align: left; padding: 0 0 0 40px; transition: color .15s; }
+  #navRight button { text-align: right; padding: 0 40px 0 0; }
+  .sideNav button::before { content: ""; position: absolute; left: 0; top: 3px; width: 24px; height: 24px; border-radius: 50%;
+      border: 3px solid #6b7686; background: var(--bg); box-sizing: border-box; transition: all .15s; }
+  .sideNav button::after { content: ""; position: absolute; left: 11px; top: 29px; bottom: -41px; width: 2px; background: #3a4352; }
+  #navRight button::before { left: auto; right: 0; } #navRight button::after { left: auto; right: 11px; }
   .sideNav button:last-child::after { display: none; }
   .sideNav button:hover { color: #fff; } .sideNav button:hover::before { border-color: #fff; }
   .sideNav button.on { color: var(--accent); font-weight: 700; }
@@ -213,6 +213,16 @@
       });
     });
     lay.known = baked.slides.length;
+    if (!lay.brainLast) {                     // the brain slide now comes after the geometry slide
+      var where = function (flag) {
+        var found = -1;
+        lay.slides.forEach(function (sl, i) { if (sl.src !== null && deck.slides[sl.src] && deck.slides[sl.src][flag]) found = i; });
+        return found;
+      };
+      var brain = where("atlas"), geo = where("halves");
+      if (brain >= 0 && geo > brain) lay.slides.splice(geo, 0, lay.slides.splice(brain, 1)[0]);
+      lay.brainLast = true;
+    }
     return lay;
   }
   baked.slides.forEach(function (b, i) { if (b.src === undefined) b.src = i; });
@@ -302,6 +312,7 @@
   // A see-through mouse brain with the regions of the talk in colour. Drag it to turn it.
   var atlasBox = document.getElementById("atlasBox"), atlasCanvas = atlasBox.querySelector("canvas");
   var ATLAS_RATIO = 0.52, atlas = null;
+  var TAG_INSET = 150, TAG_ROOM = 400;      // name tags keep clear of the two menus; room a tag needs
   function startView(T) {                    // seen from above, nose up
     return new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2, -Math.PI / 2, 0, "XYZ"));
   }
@@ -351,7 +362,13 @@
     var ctx = a.ctx; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
     var s = Math.min(w, h) / 800 * a.zoom;      // the whole brain fits, whichever way it is turned
     // with a panel open, the brain moves over to the middle of the space that is left
-    var off = a.open ? (a.open.side ? -1 : 1) * regionPanel.offsetWidth / 2 : 0;
+    var off = 0;
+    if (a.open) {                             // between the panel and the name tags of the other side
+      var pw = regionPanel.offsetWidth;
+      var lo = a.open.side ? TAG_INSET + TAG_ROOM : pw, hi = a.open.side ? w - pw : w - TAG_INSET - TAG_ROOM;
+      off = (lo + hi) / 2 - w / 2;
+      s *= Math.min(1, (hi - lo) / 500);
+    }
     a.cam.right = (w / 2 - off) / s; a.cam.left = (-w / 2 - off) / s; a.cam.top = h / 2 / s; a.cam.bottom = -a.cam.top;
     a.cam.updateProjectionMatrix();
     a.group.quaternion.copy(a.q);
@@ -386,7 +403,7 @@
       ctx.font = "600 27px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
       side.forEach(function (t, j) {
         var ty = h * (0.5 + 0.8 * ((j + 0.5) / side.length - 0.5));
-        var tw = ctx.measureText(t.name).width + 34, left = which ? w - tw - 8 : 8;
+        var tw = ctx.measureText(t.name).width + 34, left = which ? w - tw - TAG_INSET : TAG_INSET;
         if (a.open && a.open.name === t.name) {            // its panel is open: point at the panel
           var px = a.open.side ? w - regionPanel.offsetWidth : regionPanel.offsetWidth;
           ctx.strokeStyle = t.color; ctx.lineWidth = 2.5;
@@ -490,6 +507,9 @@
       navs[i].className = pick && pick.by === (left ? "type" : "domain") && pick.value === navs[i].textContent ? "on" : "";
     }
     var o = atlas && atlas.open;
+    // the open panel takes the place of the menu on its side
+    document.getElementById("navLeft").style.visibility = o && !o.side ? "hidden" : "";
+    document.getElementById("navRight").style.visibility = o && o.side ? "hidden" : "";
     if (!o) { regionPanel.style.display = "none"; return; }
     var r = info[o.name], d = r.sets[o.set || 0], color = "";
     deck.atlas.regions.forEach(function (x) { if (x[0] === o.name) color = x[1]; });
