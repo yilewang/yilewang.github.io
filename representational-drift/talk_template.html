@@ -403,44 +403,61 @@
       a.group.children[i + 1].renderOrder = on ? 0 : 1;
     });
     a.renderer.render(a.scene, a.cam); ctx.drawImage(a.renderer.domElement, 0, 0, w, h);
-    // name tags: half of them on the left, half on the right, each pointing at its region
-    var p = new T.Vector3(), tags = deck.atlas.regions.map(function (r, i) {
-      var pts = a.group.children[i + 1].geometry.attributes.position, xs = [], ys = [], sum = 0;
-      for (var j = 0; j < pts.count; j += 3) {
-        p.fromBufferAttribute(pts, j).applyMatrix4(a.group.matrixWorld);
-        xs.push(w / 2 + off + p.x * s); ys.push(h / 2 - p.y * s); sum += xs[xs.length - 1];
+    // name tags: each tag belongs to one fixed spot of its region, and travels round the brain with it
+    if (!a.anchors) a.anchors = makeAnchors();
+    var cx0 = w / 2 + off, cy0 = h / 2, p = new T.Vector3(), tags = [];
+    ctx.font = "600 " + (27 - 4 * sp) + "px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
+    deck.atlas.regions.forEach(function (r, i) {
+      if (isHidden(r[0])) return;
+      p.copy(a.anchors[i]).applyMatrix4(a.group.matrixWorld);
+      var ax = cx0 + p.x * s, ay = cy0 - p.y * s, ang = Math.atan2(ay - cy0, ax - cx0);
+      var tw = ctx.measureText(r[0]).width + 34, c = Math.cos(ang);
+      // the tag sits on a ring round the brain, in the direction of its spot
+      tags.push({ name: r[0], color: r[1], ax: ax, ay: ay, tw: tw,
+                  x: cx0 + (c < 0 ? -1 : 1) * Math.min(1, 1.7 * Math.pow(Math.abs(c), 0.5)) * (right / 2 - inset - tw / 2),
+                  y: cy0 + Math.sin(ang) * (h / 2 - 34) });
+    });
+    for (var round = 0; round < 14; round++)          // tags that would overlap nudge each other apart
+      for (var m = 0; m < tags.length; m++) for (var n = m + 1; n < tags.length; n++) {
+        var A = tags[m], B = tags[n], dy = A.y - B.y;
+        if (Math.abs(A.x - B.x) < (A.tw + B.tw) / 2 + 10 && Math.abs(dy) < 60) {
+          var push = (60 - Math.abs(dy)) / 2 * (dy < 0 || (dy === 0 && m < n) ? -1 : 1);
+          A.y += push; B.y -= push;
+        }
       }
-      return { name: r[0], color: r[1], xs: xs, ys: ys, cx: sum / xs.length };
+    tags.forEach(function (t) {
+      var ty = Math.max(30, Math.min(h - 30, t.y)), left = t.x - t.tw / 2;
+      ctx.globalAlpha = regionOn(t.name) ? 1 : 0.22;
+      ctx.strokeStyle = t.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(Math.max(left, Math.min(left + t.tw, t.ax)), ty); ctx.stroke();
+      ctx.beginPath(); ctx.arc(t.ax, t.ay, 6, 0, 7); ctx.fillStyle = t.color; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#101928f5"; ctx.strokeStyle = t.color; ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(left, ty - 26, t.tw, 52, 10); else ctx.rect(left, ty - 26, t.tw, 52);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = t.color; ctx.fillText(t.name, left + 17, ty + 1);
+      ctx.globalAlpha = 1;
     });
-    tags = tags.filter(function (t) { return !isHidden(t.name); });
-    tags.sort(function (m, n) { return m.cx - n.cx; });
-    var nLeft = Math.ceil(tags.length / 2);
-    [tags.slice(0, nLeft), tags.slice(nLeft)].forEach(function (side, which) {
-      side.forEach(function (t) {             // point at the part of the region nearest to its tag
-        var lo = Math.min.apply(null, t.xs), hi = Math.max.apply(null, t.xs), n = 0;
-        var edge = which ? hi - 0.3 * (hi - lo) : lo + 0.3 * (hi - lo);
-        t.ax = 0; t.ay = 0;
-        t.xs.forEach(function (x, j) { if (which ? x >= edge : x <= edge) { t.ax += x; t.ay += t.ys[j]; n++; } });
-        t.ax /= n; t.ay /= n;
-      });
-      side.sort(function (m, n) { return m.ay - n.ay; });
-      ctx.font = "600 " + (27 - 4 * sp) + "px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
-      side.forEach(function (t, j) {
-        var ty = h * (0.5 + 0.8 * ((j + 0.5) / side.length - 0.5));
-        var tw = ctx.measureText(t.name).width + 34, left = which ? right - tw - inset : inset;
-        ctx.globalAlpha = regionOn(t.name) ? 1 : 0.22;
-        ctx.strokeStyle = t.color; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(t.ax, t.ay); ctx.lineTo(which ? left : left + tw, ty); ctx.stroke();
-        ctx.beginPath(); ctx.arc(t.ax, t.ay, 6, 0, 7); ctx.fillStyle = t.color; ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = "#101928f5"; ctx.strokeStyle = t.color; ctx.lineWidth = 2;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(left, ty - 26, tw, 52, 10); else ctx.rect(left, ty - 26, tw, 52);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = t.color; ctx.fillText(t.name, left + 17, ty + 1);
-        ctx.globalAlpha = 1;
-      });
+  }
+  // One fixed spot per region, chosen once in the top view: half of the regions get a spot on their
+  // left half, the others on their right half, so the tags start out spread over both sides.
+  function makeAnchors() {
+    var T = atlas.T, q0 = startView(T), v = new T.Vector3(), list = [];
+    deck.atlas.regions.forEach(function (r, i) {
+      var pts = atlas.group.children[i + 1].geometry.attributes.position, xs = [], sum = 0;
+      for (var j = 0; j < pts.count; j += 3) { xs.push(v.fromBufferAttribute(pts, j).applyQuaternion(q0).x); sum += xs[xs.length - 1]; }
+      list.push({ i: i, pts: pts, xs: xs, cx: sum / xs.length, shown: !isHidden(r[0]) });
     });
+    var shown = list.filter(function (t) { return t.shown; }).sort(function (m, n) { return m.cx - n.cx; });
+    var nLeft = Math.ceil(shown.length / 2), anchors = [];
+    list.forEach(function (t) {
+      var which = shown.indexOf(t) >= nLeft, lo = Math.min.apply(null, t.xs), hi = Math.max.apply(null, t.xs);
+      var edge = which ? hi - 0.3 * (hi - lo) : lo + 0.3 * (hi - lo), spot = new T.Vector3(), n = 0;
+      t.xs.forEach(function (x, k) { if (which ? x >= edge : x <= edge) { spot.add(v.fromBufferAttribute(t.pts, k * 3)); n++; } });
+      anchors[t.i] = spot.divideScalar(n || 1);
+    });
+    return anchors;
   }
   // ---- which regions are lit: all of them, or those of the task square that was clicked
   var atlasUI = document.getElementById("atlasUI"), taskGrid = document.getElementById("taskGrid");
