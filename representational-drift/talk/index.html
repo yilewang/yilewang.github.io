@@ -102,6 +102,23 @@
   #bar .gap { flex: 1; }
   .editOnly { display: none; }
   body.editing .editOnly { display: inline-block; }
+  /* the slide strip (edit mode only): the list of slides and the slide buttons */
+  #strip { position: absolute; left: 0; right: 0; bottom: 46px; height: 44px; background: #11151b; display: none;
+           align-items: center; gap: 6px; padding: 0 12px; font-size: 13px; border-top: 1px solid #262c36;
+           overflow-x: auto; white-space: nowrap; }
+  #strip > * { flex-shrink: 0; }
+  body.editing #strip { display: flex; }
+  body.editing #viewport { inset: 0 0 90px 0; }
+  body.presenting #strip { display: none; }
+  #strip button { background: #232a35; color: var(--ink); border: 1px solid #323a47; border-radius: 6px;
+                  padding: 5px 9px; font: inherit; cursor: pointer; }
+  #strip button:hover { background: #2c3441; }
+  #strip .chip { background: #171b22; color: var(--muted); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+  #strip .chip.here { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+  #strip .sep { width: 1px; height: 22px; background: #323a47; margin: 0 4px; }
+  #strip button.sure { background: #b3261e; border-color: #b3261e; color: #fff; }
+  body.editing #panel { bottom: 102px; }
+  body.editing #hint { bottom: 104px; }
   #panel { position: absolute; right: 12px; bottom: 58px; width: 520px; max-width: 90vw; display: none;
            background: var(--bar); border: 1px solid #323a47; border-radius: 8px; padding: 12px; z-index: 20; }
   #panel textarea { width: 100%; height: 220px; background: #0b0e12; color: var(--ink);
@@ -143,6 +160,17 @@
   </div>
 </div>
 
+<div id="strip">
+  <button id="undo" title="Take back the last edit">&#8630; Undo</button>
+  <span class="sep"></span>
+  <button id="addSlide" title="A new blank slide after this one">+ Slide</button>
+  <button id="copySlide" title="A copy of this slide after it">Duplicate</button>
+  <button id="slideLeft" title="Move this slide earlier">&#9664; Move</button>
+  <button id="slideRight" title="Move this slide later">Move &#9654;</button>
+  <button id="dropSlide">Delete slide</button>
+  <span class="sep"></span>
+  <span id="chips"></span>
+</div>
 <div id="bar">
   <button id="prev" title="Left arrow">◀ Back</button>
   <button id="next" title="Right arrow or space">Next ▶</button>
@@ -177,18 +205,39 @@
   var KEY = "drift-talk-layout-" + deck.version;
   var layout = JSON.parse(JSON.stringify(baked));
   try { var kept = localStorage.getItem(KEY); if (kept) layout = JSON.parse(kept); } catch (e) {}
-  baked.slides.forEach(function (b, i) {      // slides added since the edits were kept
-    var kv = layout.slides[i] && layout.slides[i].video;   // the video used to sit in a smaller box
-    if (kv && kv.x === 160 && kv.y === 150 && kv.w === 1600) layout.slides[i].video = JSON.parse(JSON.stringify(b.video));
-    if (!layout.slides[i]) layout.slides[i] = JSON.parse(JSON.stringify(b));
-    if (b.atlas && !layout.slides[i].atlas) layout.slides[i].atlas = JSON.parse(JSON.stringify(b.atlas));
-    // the brain was a rat brain at first: swap its credit line for the mouse one
-    var texts = layout.slides[i].texts, old = texts.filter(function (t) { return t.id === "brain-credit"; })[0];
-    if (old) {
-      texts.splice(texts.indexOf(old), 1);
-      b.texts.forEach(function (t) { if (t.id === "brain-credit-mouse") texts.push(JSON.parse(JSON.stringify(t))); });
-    }
-  });
+  // Each slide in the layout says which built-in slide it shows ("src": its number in the deck;
+  // null for a blank slide the user added). The order of layout.slides is the order of the talk.
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function tidy(lay) {
+    var fresh = lay.known === undefined;      // kept before slides could be added, moved or deleted
+    lay.slides.forEach(function (sl, i) { if (sl.src === undefined) sl.src = i; });
+    var known = fresh ? lay.slides.length : lay.known;
+    baked.slides.forEach(function (b, i) {
+      if (i >= known) { var n = copy(b); n.src = i; lay.slides.push(n); }    // built-in slides added since
+      lay.slides.forEach(function (sl) {
+        if (sl.src !== i) return;
+        var kv = sl.video;                    // the video used to sit in a smaller box
+        if (kv && kv.x === 160 && kv.y === 150 && kv.w === 1600) sl.video = copy(b.video);
+        if (b.atlas && !sl.atlas) sl.atlas = copy(b.atlas);
+        // the brain was a rat brain at first: swap its credit line for the mouse one
+        var old = sl.texts.filter(function (t) { return t.id === "brain-credit"; })[0];
+        if (old) {
+          sl.texts.splice(sl.texts.indexOf(old), 1);
+          b.texts.forEach(function (t) { if (t.id === "brain-credit-mouse") sl.texts.push(copy(t)); });
+        }
+      });
+    });
+    lay.known = baked.slides.length;
+    return lay;
+  }
+  baked.slides.forEach(function (b, i) { if (b.src === undefined) b.src = i; });
+  tidy(layout);
+  function meta(i) {                          // what kind of slide number i of the talk is
+    var sl = layout.slides[i];
+    if (sl.src !== null && deck.slides[sl.src]) return deck.slides[sl.src];
+    var first = sl.texts[0] ? sl.texts[0].text.split("\n")[0].slice(0, 28) : "";
+    return { title: first || "Blank slide", clips: 0 };
+  }
 
   var stage = document.getElementById("stage"), viewport = document.getElementById("viewport");
   var videoBox = document.getElementById("videoBox");
@@ -197,14 +246,21 @@
   // The talk is a list of stops. A slide without video is one stop. A slide with video has one
   // stop per clip (shown after that clip has played), plus a stop on its first frame when the
   // slide before it has no video to continue from.
-  var stops = [], firstClip = 0;
-  deck.slides.forEach(function (s, i) {
-    if (!s.clips) { stops.push({ slide: i, clip: -1, step: 0 }); return; }
-    if (i === 0 || !deck.slides[i - 1].clips) stops.push({ slide: i, clip: firstClip, step: 0, atStart: true });
-    for (var k = 0; k < s.clips; k++) stops.push({ slide: i, clip: firstClip + k, step: k + 1 });
-    if (s.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
-    firstClip += s.clips;
-  });
+  var stops = [], clipStart = [], count = 0;
+  deck.slides.forEach(function (d) { clipStart.push(count); count += d.clips || 0; });
+  function buildStops() {
+    stops = [];
+    layout.slides.forEach(function (sl, i) {
+      var m = meta(i), first = clipStart[sl.src], before = i ? layout.slides[i - 1] : null;
+      if (!m.clips) { stops.push({ slide: i, clip: -1, step: 0 }); return; }
+      // it starts on its first frame, unless it carries straight on from the video slide before it
+      var carriesOn = before && before.src !== null && before.src === sl.src - 1 && meta(i - 1).clips;
+      if (!carriesOn) stops.push({ slide: i, clip: first, step: 0, atStart: true });
+      for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
+      if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
+    });
+  }
+  buildStops();
 
   var pos = 0;           // which stop is on screen
   var editing = false, selected = null, scale = 1, shownSlide = -1;
@@ -543,7 +599,7 @@
   function show(animate) {                  // put the current stop on screen
     var stop = stops[pos];
     hideHalves();
-    atlasBox.style.display = deck.slides[stop.slide].atlas ? "block" : "none";
+    atlasBox.style.display = meta(stop.slide).atlas ? "block" : "none";
     atlasUI.style.display = atlasBox.style.display;
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
@@ -586,9 +642,38 @@
 
   // ---------------------------------------------- boxes on the slide ---
   function slideLayout() { return layout.slides[stops[pos].slide]; }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(layout)); } catch (e) {}
+  var past = [], lastKind = "";
+  function save(kind) {                      // kind: typing in one box counts as a single edit
+    var now = JSON.stringify(layout);
+    try { localStorage.setItem(KEY, now); } catch (e) {}
     document.getElementById("layoutText").value = JSON.stringify(layout, null, 1);
+    var top = past[past.length - 1];
+    if (top && top.text === now) return;
+    var entry = { text: now, slide: stops[pos] ? stops[pos].slide : 0 };
+    if (kind && kind === lastKind && past.length > 1) past[past.length - 1] = entry; else past.push(entry);
+    lastKind = kind || "";
+    if (past.length > 60) past.shift();
+  }
+  function goToSlide(i) {                    // rebuild the list of stops and stand on slide i
+    buildStops();
+    i = Math.max(0, Math.min(layout.slides.length - 1, i));
+    pos = 0;
+    stops.some(function (st, k) { if (st.slide === i) { pos = k; return true; } return false; });
+    shownSlide = -1;
+    if (atlas) atlas.open = null;
+    drawPanel();
+    show(false);
+  }
+  function drawChips() {
+    var box = document.getElementById("chips"), here = stops[pos].slide;
+    if (!editing) return;
+    box.innerHTML = "";
+    layout.slides.forEach(function (sl, i) {
+      var b = document.createElement("button");
+      b.className = "chip" + (i === here ? " here" : ""); b.textContent = (i + 1) + "  " + meta(i).title;
+      b.onclick = function () { goToSlide(i); };
+      box.appendChild(b);
+    });
   }
   function place(el, box) {
     el.style.left = box.x + "px"; el.style.top = box.y + "px"; el.style.width = box.w + "px";
@@ -646,7 +731,7 @@
     el.contentEditable = editing ? "true" : "false";
     addHandles(el);
     el.addEventListener("pointerdown", function () { if (editing) select(el); });
-    el.addEventListener("input", function () { t.text = textOf(el); save(); });
+    el.addEventListener("input", function () { t.text = textOf(el); save("typing " + t.id); });
     stage.appendChild(el);
     return el;
   }
@@ -664,7 +749,8 @@
   function refresh() {
     drawSlide(false);
     atlasDraw();
-    var stop = stops[pos], sl = deck.slides[stop.slide];
+    var stop = stops[pos], sl = meta(stop.slide);
+    drawChips();
     document.getElementById("where").textContent =
       sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
       (halvesOn ? " · click the left or the right picture" : "");
@@ -681,6 +767,7 @@
     });
     if (!on) { select(null); document.getElementById("panel").style.display = "none"; }
     if (on) flash("Click a box to select it. Drag ✥ to move, ⤡ to resize. Click text to type.");
+    drawChips(); fit(); atlasDraw();
   }
   var hintTimer;
   function flash(msg) {
@@ -711,9 +798,55 @@
     selected.remove(); select(null); save();
   };
   document.getElementById("reset").onclick = function () {
-    var i = stops[pos].slide;
-    layout.slides[i] = JSON.parse(JSON.stringify(baked.slides[i]));
+    var i = stops[pos].slide, src = layout.slides[i].src;
+    layout.slides[i] = src === null ? blankSlide() : copy(baked.slides[src]);
     drawSlide(true); setEditing(true); save();
+  };
+  function blankSlide() {
+    var id = "t" + Date.now();
+    return { src: null, video: { x: 0, y: 0, w: 1920 }, texts: [
+      { id: id + "a", x: 160, y: 150, w: 1600, size: 64, text: "Slide title", color: "#e6e9ef", bold: true },
+      { id: id + "b", x: 160, y: 300, w: 1600, size: 40, text: "Text", color: "#e6e9ef" }] };
+  }
+  document.getElementById("addSlide").onclick = function () {
+    var i = stops[pos].slide;
+    layout.slides.splice(i + 1, 0, blankSlide()); goToSlide(i + 1); save();
+  };
+  document.getElementById("copySlide").onclick = function () {
+    var i = stops[pos].slide, c = copy(layout.slides[i]), stamp = Date.now();
+    c.texts.forEach(function (t, k) { t.id = "t" + stamp + "c" + k; });
+    layout.slides.splice(i + 1, 0, c); goToSlide(i + 1); save();
+  };
+  function moveSlide(by) {
+    var i = stops[pos].slide, j = i + by;
+    if (j < 0 || j >= layout.slides.length) return;
+    var sl = layout.slides.splice(i, 1)[0];
+    layout.slides.splice(j, 0, sl); goToSlide(j); save();
+  }
+  document.getElementById("slideLeft").onclick = function () { moveSlide(-1); };
+  document.getElementById("slideRight").onclick = function () { moveSlide(1); };
+  var sureTimer;
+  document.getElementById("dropSlide").onclick = function () {   // asks once more before it deletes
+    var b = this;
+    if (layout.slides.length < 2) { flash("This is the only slide"); return; }
+    if (!b.classList.contains("sure")) {
+      b.classList.add("sure"); b.textContent = "Click again to delete";
+      sureTimer = setTimeout(function () { b.classList.remove("sure"); b.textContent = "Delete slide"; }, 3500);
+      return;
+    }
+    clearTimeout(sureTimer); b.classList.remove("sure"); b.textContent = "Delete slide";
+    var i = stops[pos].slide;
+    layout.slides.splice(i, 1); goToSlide(Math.min(i, layout.slides.length - 1)); save();
+    flash("Slide deleted. Undo brings it back.");
+  };
+  document.getElementById("undo").onclick = function () {
+    if (past.length < 2) { flash("Nothing to undo"); return; }
+    past.pop();
+    var prev = past[past.length - 1];
+    layout = JSON.parse(prev.text); lastKind = "";
+    try { localStorage.setItem(KEY, prev.text); } catch (e) {}
+    document.getElementById("layoutText").value = JSON.stringify(layout, null, 1);
+    goToSlide(prev.slide); setEditing(true);
   };
   document.getElementById("showLayout").onclick = function () {
     var p = document.getElementById("panel");
