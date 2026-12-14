@@ -419,19 +419,29 @@
       a.group.children[i + 1].renderOrder = on ? 0 : 1;
     });
     a.renderer.render(a.scene, a.cam); ctx.drawImage(a.renderer.domElement, 0, 0, w, h);
-    // name tags: each tag belongs to one fixed spot of its region, and travels round the brain with it
+    // name tags: in the top view they stand in two tidy columns. Each tag is tied to one fixed spot
+    // of its region; when the brain turns, the tag follows its spot, but only part of the way, so
+    // the tags stay calm, keep their order and never jump from one place to another.
     if (!a.anchors) a.anchors = makeAnchors();
-    var cx0 = w / 2 + off, cy0 = h / 2, p = new T.Vector3(), tags = [];
+    var cx0 = w / 2 + off, cy0 = h / 2, p = new T.Vector3(), tags = [], q0 = startView(T), FOLLOW = 0.35 * (1 - 0.6 * sp);
     ctx.font = "600 " + (27 - 4 * sp) + "px Inter, Arial, sans-serif"; ctx.textBaseline = "middle";
     deck.atlas.regions.forEach(function (r, i) {
       if (isHidden(r[0])) return;
-      p.copy(a.anchors[i]).applyMatrix4(a.group.matrixWorld);
-      var ax = cx0 + p.x * s, ay = cy0 - p.y * s, ang = Math.atan2(ay - cy0, ax - cx0);
-      var tw = ctx.measureText(r[0]).width + 34, c = Math.cos(ang);
-      // the tag sits on a ring round the brain, in the direction of its spot
-      tags.push({ name: r[0], color: r[1], ax: ax, ay: ay, tw: tw,
-                  x: cx0 + (c < 0 ? -1 : 1) * Math.min(1, 1.7 * Math.pow(Math.abs(c), 0.5)) * (right / 2 - inset - tw / 2),
-                  y: cy0 + Math.sin(ang) * (h / 2 - 34) });
+      p.copy(a.anchors[i]).applyQuaternion(q0);                          // where its spot is in the top view
+      var hx = cx0 + p.x * s, hy = cy0 - p.y * s;
+      p.copy(a.anchors[i]).applyMatrix4(a.group.matrixWorld);            // and where it is now
+      tags.push({ name: r[0], color: r[1], side: a.anchors[i].side, hx: hx, hy: hy, ax: cx0 + p.x * s, ay: cy0 - p.y * s,
+                  tw: ctx.measureText(r[0]).width + 34 });
+    });
+    [0, 1].forEach(function (which) {
+      var side = tags.filter(function (t) { return t.side === which; }).sort(function (m, n) { return m.hy - n.hy; });
+      side.forEach(function (t, k) {
+        var homeY = h * (0.5 + 0.8 * ((k + 0.5) / side.length - 0.5));
+        var homeX = which ? right - inset - t.tw / 2 : inset + t.tw / 2;
+        t.x = homeX + FOLLOW * (t.ax - t.hx);
+        t.y = homeY + FOLLOW * (t.ay - t.hy);
+        t.x = Math.max(t.tw / 2 + 4, Math.min(right - t.tw / 2 - 4, t.x));
+      });
     });
     for (var round = 0; round < 14; round++)          // tags that would overlap nudge each other apart
       for (var m = 0; m < tags.length; m++) for (var n = m + 1; n < tags.length; n++) {
@@ -472,6 +482,7 @@
       var edge = which ? hi - 0.3 * (hi - lo) : lo + 0.3 * (hi - lo), spot = new T.Vector3(), n = 0;
       t.xs.forEach(function (x, k) { if (which ? x >= edge : x <= edge) { spot.add(v.fromBufferAttribute(t.pts, k * 3)); n++; } });
       anchors[t.i] = spot.divideScalar(n || 1);
+      anchors[t.i].side = which ? 1 : 0;
     });
     return anchors;
   }
