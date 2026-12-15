@@ -85,6 +85,7 @@ def head_direction(source):
     last, info2 = ring("No transform", "last day")
     aligned, _ = ring("Rotate -> scale", "first day")
     return dict(follow(first, last, aligned, SHOW[0]), title="Head direction (postsubiculum)", closed=True,
+                region="Postsubiculum", task="head direction",
                 who=f"mouse {SHOW[0]}, {int(info1['n_neurons'])} neurons", what="",
                 day_first=int(float(info1["day"])), day_last=int(float(info2["day"])))
 
@@ -95,6 +96,7 @@ def belt(source):
     last = np.array(d["left_panel_no_transform"]["last_day_points"])
     aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
     return dict(follow(first, last, aligned, d["animal"], later_moves=False), title="Position on a track (CA1)",
+                region="Hippocampus CA1", task="treadmill belt",
                 closed=bool(d["close_the_line_into_a_ring"]),
                 who=f"mouse {d['animal']}, {d['neurons']} neurons", what="",
                 day_first=d["first_day"], day_last=d["last_day"])
@@ -107,6 +109,7 @@ def track(source):
     last = np.array(d["left_panel_no_transform"]["last_day_points"])
     aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
     return dict(follow(first, last, aligned, d["recording"]), title="Position on a linear track (CA1)",
+                region="Hippocampus CA1", task="linear track",
                 closed=False, lines=[x["point_indices_in_order"] for x in d["lines_within_each_day"]],
                 home={"spin": 0.78, "tip": 0.42},     # from the usual side, day 6 is seen end-on (a blob)
                 who=f"mouse {d['recording']}, {d['neurons']} neurons", what="",
