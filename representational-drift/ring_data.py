@@ -1,15 +1,14 @@
 """
-Make ring_data.json for the "real data" slide of the talk: two pictures side by side, each one
+Make ring_data.json for the "real data" slide of the talk: three pictures side by side, each one
 animal's activity on its first and on its last day as 3D points (first three PCs), and the turn
-and the resize that bring the LAST day onto the FIRST day (the first day stays put; in the
-source files' own aligned panels it is the other way round).
+and the resize that bring one day onto the other.
 
-    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM28_day1_vs_7_3d_points.json>
+    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM28_day1_vs_7_3d_points.json> \
+                         <gonzalez_m187_LH_day6_vs_53_3d_points.json>
 
-The turn and resize are worked out here, in the three PCs of the picture: the best pure rotation
-(no mirror image) and one resize factor, by Procrustes. So the animation is a clean turn followed
-by a clean resize. It is not the source files' own "Rotate -> scale" panel: that alignment was
-done in more PCs than three, and its result cannot be reached by a pure turn in the picture.
+Every picture follows its source file's own alignment (made in more PCs than the three shown), see
+follow(). The head-direction and Gonzalez pictures move the later day onto the earlier one; the
+Vaidya picture moves day 1 onto day 7, as in its file.
 """
 import csv
 import json
@@ -101,8 +100,21 @@ def belt(source):
                 day_first=d["first_day"], day_last=d["last_day"])
 
 
-def main(csv_file, json_file):
-    panels = [head_direction(csv_file), belt(json_file)]
+def track(source):
+    """Gonzalez: a linear track run in two directions, so each day is two separate lines of points."""
+    d = json.load(open(source))
+    first = np.array(d["left_panel_no_transform"]["first_day_points"])
+    last = np.array(d["left_panel_no_transform"]["last_day_points"])
+    aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
+    return dict(follow(first, last, aligned, d["recording"]), title="Position on a linear track (CA1)",
+                closed=False, lines=[x["point_indices_in_order"] for x in d["lines_within_each_day"]],
+                home={"spin": 0.78, "tip": 0.42},     # from the usual side, day 6 is seen end-on (a blob)
+                who=f"mouse {d['recording']}, {d['neurons']} neurons", what="",
+                day_first=d["first_day"], day_last=d["last_day"])
+
+
+def main(csv_file, json_file, track_file):
+    panels = [head_direction(csv_file), belt(json_file), track(track_file)]
     (HERE / "ring_data.json").write_text(json.dumps({"panels": panels}))
 
 

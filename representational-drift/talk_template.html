@@ -90,7 +90,7 @@
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
-  .ringBox { display: none; top: 210px; width: 680px; height: 640px; cursor: grab; touch-action: none; background: #fff; border-radius: 10px; }
+  .ringBox { display: none; top: 240px; width: 580px; height: 600px; cursor: grab; touch-action: none; background: #fff; border-radius: 10px; }
   .ringBox canvas { width: 100%; height: 100%; display: block; }
   #ringReset { display: none; z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
                font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
@@ -139,6 +139,7 @@
   #scrub .tile.first { margin-left: 5px; border-radius: 5px 0 0 5px; }
   #scrub .tile.last { border-radius: 0 5px 5px 0; }
   #scrub .tile.first.last { border-radius: 5px; }
+  #scrub .tile.off { opacity: .3; filter: none; margin-left: 14px; }
   #scrub .tile:first-child { margin-left: 0; }
   #scrub .tile.here { opacity: 1; filter: none; transform: scale(1.55); z-index: 2; border-radius: 6px;
                       box-shadow: 0 0 0 2px #fff, 0 4px 14px rgba(0, 0, 0, .6); }
@@ -204,8 +205,9 @@
     </div>
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div><div id="cardPanel"><div id="cardTabs"></div><div id="cardBody"></div></div></div>
     <div id="figureBox" class="item"><img alt=""></div>
-    <div class="ringBox item" style="left: 200px"><canvas></canvas></div>
-    <div class="ringBox item" style="left: 1040px"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 45px"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 670px"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 1295px"><canvas></canvas></div>
     <button id="ringReset">&#10226; Reset view</button>
     <div id="banner" class="item"><div id="bannerWords"></div></div>
     <div id="atlasUI">
@@ -221,6 +223,7 @@
   <button id="copySlide" title="A copy of this slide after it">Duplicate</button>
   <button id="slideLeft" title="Move this slide earlier">&#9664; Move</button>
   <button id="slideRight" title="Move this slide later">Move &#9654;</button>
+  <button id="hideSlide" title="A hidden slide is passed over by Next and Back; its small picture in the strip still opens it">Hide slide</button>
   <button id="dropSlide">Delete slide</button>
   <span class="sep"></span>
   <span id="chips"></span>
@@ -1030,6 +1033,7 @@
     return { box: box, canvas: box.querySelector("canvas"), d: ((deck.ring || {}).panels || [])[k] || null,
              spin: RING_HOME.spin, tip: RING_HOME.tip, u: 0, timer: 0, turned: false };
   });
+  rings.forEach(function (r) { r.home = (r.d && r.d.home) || RING_HOME; r.spin = r.home.spin; r.tip = r.home.tip; });
   var ringsOn = false;
   function ringShow(on) {
     if (on && !ringsOn) rings.forEach(function (r) { cancelAnimationFrame(r.timer); r.u = 0; });   // arriving: as recorded
@@ -1104,17 +1108,23 @@
       ctx.fillText(ax[0], Z.x + dx / len * 46, Z.y + dy / len * 28);
     });
     // the two days: points joined in order (into a ring where the conditions go round)
+    // Some data has more than one line per day (a track run in two directions): "lines" lists each one's points.
+    var lines = d.lines || [d.first.map(function (p, i) { return i; })], light = [];
+    lines.forEach(function (ln) { ln.forEach(function (i, k) { light[i] = ln.length > 1 ? k / (ln.length - 1) : 0; }); });
     var path = function (pts) {
-      ctx.strokeStyle = "#8c8c8c"; ctx.lineWidth = 2.2; ctx.beginPath();
-      pts.forEach(function (p, i) { var q = see(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
-      if (d.closed) ctx.closePath();
-      ctx.stroke();
+      ctx.strokeStyle = "#8c8c8c"; ctx.lineWidth = 2.2;
+      lines.forEach(function (ln) {
+        ctx.beginPath();
+        ln.forEach(function (i, k) { var q = see(pts[i]); if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+        if (d.closed) ctx.closePath();
+        ctx.stroke();
+      });
     };
     path(day1); path(dayN);
-    day1.forEach(function (p, i) { var q = see(p); q.c = shade("#a9cdf0", "#0b3c78", i / (n - 1)); dots.push(q); });
-    dayN.forEach(function (p, i) { var q = see(p); q.c = shade("#f5b7aa", "#7b1410", i / (n - 1)); dots.push(q); });
+    day1.forEach(function (p, i) { var q = see(p); q.c = shade("#a9cdf0", "#0b3c78", light[i]); dots.push(q); });
+    dayN.forEach(function (p, i) { var q = see(p); q.c = shade("#f5b7aa", "#7b1410", light[i]); dots.push(q); });
     dots.sort(function (a, b) { return b.far - a.far; });
-    var rad = n > 30 ? 6.5 : 9;
+    var rad = n > 30 ? 6 : 8;
     dots.forEach(function (q) {
       ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, 7); ctx.fillStyle = q.c; ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
@@ -1155,7 +1165,7 @@
     });
   });
   ringReset.addEventListener("click", function (ev) {
-    ev.stopPropagation(); rings.forEach(function (r) { r.spin = RING_HOME.spin; r.tip = RING_HOME.tip; ringDraw(r); });
+    ev.stopPropagation(); rings.forEach(function (r) { r.spin = r.home.spin; r.tip = r.home.tip; ringDraw(r); });
   });
   window.addEventListener("resize", function () { setTimeout(function () { rings.forEach(ringDraw); }, 80); });
   // ----------------------------------------------------- the banner ---
@@ -1227,15 +1237,22 @@
       var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
       if (waiting) { playHalf(waiting); return; }
     }
-    if (pos >= stops.length - 1) { flash("End of the talk"); return; }
-    pos += 1;
+    var to = pos + 1;
+    while (to < stops.length && passedOver(to)) to += 1;
+    if (to >= stops.length) { flash("End of the talk"); return; }
+    pos = to;
     show(true);
   }
   function back() {
-    if (pos === 0) return;
-    pos -= 1;
+    var to = pos - 1;
+    while (to >= 0 && passedOver(to)) to -= 1;
+    if (to < 0) return;
+    pos = to;
     show(false);
   }
+  // A hidden slide (a backup slide) is passed over by Next and Back while presenting. A press on
+  // its small picture in the strip still opens it, and in edit mode it is a slide like any other.
+  function passedOver(k) { return !editing && !!layout.slides[stops[k].slide].hidden; }
 
   // ---------------------------------------------- boxes on the slide ---
   function slideLayout() { return layout.slides[stops[pos].slide]; }
@@ -1365,8 +1382,9 @@
     var stop = stops[pos], sl = meta(stop.slide);
     drawChips();
     drawStrip();
+    document.getElementById("hideSlide").textContent = layout.slides[stop.slide].hidden ? "Unhide slide" : "Hide slide";
     document.getElementById("where").textContent =
-      sl.title + (stop.banner ? " · banner" : sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
+      sl.title + (layout.slides[stop.slide].hidden ? " · hidden" : "") + (stop.banner ? " · banner" : sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
       (halvesOn ? " · click the left or the right picture" : "");
   }
 
@@ -1483,6 +1501,12 @@
   }
   document.getElementById("slideLeft").onclick = function () { moveSlide(-1); };
   document.getElementById("slideRight").onclick = function () { moveSlide(1); };
+  document.getElementById("hideSlide").onclick = function () {
+    var sl = slideLayout();
+    if (sl.hidden) delete sl.hidden; else sl.hidden = true;
+    save(); refresh();
+    flash(sl.hidden ? "Hidden: Next and Back pass over this slide. Its small picture in the strip opens it." : "This slide is part of the talk again.");
+  };
   var sureTimer;
   document.getElementById("dropSlide").onclick = function () {   // asks once more before it deletes
     var b = this;
@@ -1541,7 +1565,7 @@
   // the strip: one small picture per step, grouped by slide; press or slide along it to jump there
   var stripKey = "";
   function drawStrip() {
-    var key = stops.map(function (st) { return layout.slides[st.slide].src + "_" + st.step + "/" + st.slide; }).join(",");
+    var key = stops.map(function (st) { return layout.slides[st.slide].src + "_" + st.step + "/" + st.slide + (layout.slides[st.slide].hidden ? "h" : ""); }).join(",");
     if (key !== stripKey) {
       stripKey = key; scrub.innerHTML = "";
       stops.forEach(function (st, k) {
@@ -1549,7 +1573,9 @@
         t.className = "tile" + (!k || stops[k - 1].slide !== st.slide ? " first" : "") +
                       (k === stops.length - 1 || stops[k + 1].slide !== st.slide ? " last" : "");
         if (src !== null) t.style.backgroundImage = "url(thumbs/" + src + "_" + st.step + ".jpg)";
-        t.title = meta(st.slide).title + (meta(st.slide).clips ? " · step " + st.step : "");
+        if (layout.slides[st.slide].hidden) t.className += " off";
+        t.title = meta(st.slide).title + (meta(st.slide).clips ? " · step " + st.step : "") +
+                  (layout.slides[st.slide].hidden ? " (hidden: press to open)" : "");
         scrub.appendChild(t);
       });
     }
