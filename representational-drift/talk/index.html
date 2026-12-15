@@ -218,6 +218,7 @@
   <button class="editOnly" id="remove">Delete box</button>
   <button class="editOnly" id="reset" title="Undo all my edits on this slide">Reset slide</button>
   <span class="gap"></span>
+  <span class="editOnly" id="saveNote" style="font: 500 14px Inter, Arial, sans-serif; color: #8b93a1; margin-right: 10px;"></span>
   <button class="editOnly" id="showLayout">Show my edits</button>
   <button class="editOnly" id="copyLayout">Copy my edits</button>
   <button id="edit" title="E">Edit</button>
@@ -284,6 +285,8 @@
   }
   baked.slides.forEach(function (b, i) { if (b.src === undefined) b.src = i; });
   tidy(layout);
+  // does this browser hold edits of its own (different from the page as it was built)?
+  var localEdits = JSON.stringify(layout) !== JSON.stringify(tidy(copy(baked)));
   function meta(i) {                          // what kind of slide number i of the talk is
     var sl = layout.slides[i];
     if (sl.src !== null && deck.slides[sl.src]) return deck.slides[sl.src];
@@ -1006,6 +1009,7 @@
     if (kind && kind === lastKind && past.length > 1) past[past.length - 1] = entry; else past.push(entry);
     lastKind = kind || "";
     if (past.length > 60) past.shift();
+    if (top) storeLater();                   // a real edit (not the first look at the page): keep it with the page
   }
   function goToSlide(i) {                    // rebuild the list of stops and stand on slide i
     buildStops();
@@ -1258,6 +1262,7 @@
     var prev = past[past.length - 1];
     layout = JSON.parse(prev.text); lastKind = "";
     try { localStorage.setItem(KEY, prev.text); } catch (e) {}
+    storeLater();
     document.getElementById("layoutText").value = JSON.stringify(layout, null, 1);
     goToSlide(prev.slide); setEditing(true);
   };
@@ -1349,6 +1354,58 @@
     else if (ev.key === "e" || ev.key === "E") setEditing(!editing);
     else if (ev.key === "f" || ev.key === "F") present(!document.body.classList.contains("presenting"));
   });
+
+  // ------------------------------------------ edits kept with the page ---
+  // Every edit is saved in the page's own store (one document, "talk/layout"), so the talk looks
+  // the same on every computer. The copy in this browser is only a fallback for when the store
+  // cannot be reached. Nothing is written before the store has answered what it already holds.
+  var store = null, storeReady = false, storeBusy = false, storeAgain = false, storeTimer = null, editedHere = false;
+  function storeNote(t) { document.getElementById("saveNote").textContent = t; }
+  function storePush() {
+    if (!store || !storeReady) return;
+    if (storeBusy) { storeAgain = true; return; }          // one write at a time
+    storeBusy = true; storeNote("Saving\u2026");
+    store.set({ json: JSON.stringify(layout), at: new Date().toISOString() }).then(
+      function () { storeNote("Saved to the page \u2713"); },
+      function () { storeNote("Not saved to the page (kept on this computer)"); }
+    ).then(function () { storeBusy = false; if (storeAgain) { storeAgain = false; storePush(); } });
+  }
+  function storeLater() {                    // a burst of edits becomes one save
+    editedHere = true;
+    if (!store) return;
+    storeNote("Saving\u2026");
+    clearTimeout(storeTimer); storeTimer = setTimeout(storePush, 700);
+  }
+  function storeAdopt(text) {                // show what the page's store holds
+    var lay;
+    try { lay = tidy(JSON.parse(text)); } catch (e) { return; }
+    if (!lay || !lay.slides || JSON.stringify(lay) === JSON.stringify(layout)) return;
+    var here = stops[pos] ? layout.slides[stops[pos].slide].src : 0, at = 0;
+    layout = lay;
+    try { localStorage.setItem(KEY, JSON.stringify(layout)); } catch (e) {}
+    layout.slides.forEach(function (sl, i) { if (sl.src === here) at = i; });
+    past = []; lastKind = "";
+    var wasEditing = editing;
+    goToSlide(at); save();
+    if (wasEditing) setEditing(true);
+  }
+  if (window.claude && typeof window.claude.use === "function") {
+    window.claude.use("db").then(function (db) {
+      if (!db) { storeNote("Edits stay on this computer"); return; }
+      var ref = db.doc("talk/layout"), stop = null, done = false;
+      var slow = setTimeout(function () { storeNote("Saved edits not reached yet"); }, 10000);
+      var end = function () { if (stop) { stop(); stop = null; } };
+      stop = ref.onSnapshot(function (snap) {
+        if (done || snap.metadata.fromCache) return;       // wait for the store's own answer
+        done = true; clearTimeout(slow);
+        store = ref; storeReady = true;
+        if (snap.exists && !editedHere) { storeAdopt(String((snap.data() || {}).json || "")); storeNote("Saved to the page \u2713"); }
+        else if (editedHere || (!snap.exists && localEdits)) storePush();   // first time: this computer's edits go up
+        else storeNote("");
+        setTimeout(end, 0);
+      }, function () { clearTimeout(slow); storeNote("Edits stay on this computer"); });
+    }, function () {});
+  }
 
   fit(); show(false); save();
   window.driftTalk = { layout: function () { return layout; }, stop: function () { return stops[pos]; } };
