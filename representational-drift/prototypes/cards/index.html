@@ -27,7 +27,6 @@
   .stats { display: flex; gap: 10px; margin-top: 20px; }
   .stat { flex: 1; }
   .stat b { display: block; font: 700 44px Inter, Arial; color: #f1f3f7; letter-spacing: -.5px; white-space: nowrap; }
-  .stat b i { font: 500 15px Inter, Arial; color: #8b93a1; margin-right: 5px; }
   .stat span { font: 500 13px Inter, Arial; color: #8b93a1; text-transform: uppercase; letter-spacing: 1px; }
   .tl { position: relative; height: 2px; background: #2a313d; margin: 24px 6px 0; }
   .tl .run { position: absolute; left: 0; top: 0; height: 2px; opacity: .55; }
@@ -72,7 +71,7 @@ var REGIONS = {
              ["Sessions", "7 consecutive days. First 15 minutes of each session"], ["Same neurons", "Cells found and matched in one combined step. About 583 per pair"],
              ["Repeats", "No trials: each session is cut into 8 equal time blocks"]] }] },
   ca1: { box: [136, 500, 262, 100], col: "#f09a78", sets: [
-    { t: "Gonzalez et al., 2019", b: ["p1", "blue"], mice: 8, days: 48, up: 1, n: "1,081", ses: 23, sl: "up to 23 sessions",
+    { t: "Gonzalez et al., 2019", b: ["p1", "blue"], mice: 8, days: 48, dr: "3–48", n: "1,081", ses: 23, sl: "3–23 sessions",
       note: "About 1 session in 5, the place map flips to its mirror image.",
       rows: [["Recording", "1-photon miniscope, 25 Hz, freely moving"], ["Cells", "Mainly pyramidal cells (Thy1 mouse line)"],
              ["Sessions", "3 to 23 sessions over 3 to 48 days (median 9 days), after learning"], ["Same neurons", "All days analysed as one movie, so every day has the same cells. About 1,081 per pair"],
@@ -87,7 +86,7 @@ var REGIONS = {
       rows: [["Recording", "2-photon, 31 Hz, head-fixed in virtual reality"], ["Cells", "Virus labels all neuron types. Authors checked each cell's shape and call them pyramidal"],
              ["Sessions", "5 consecutive days"], ["Same neurons", "Same field found again each day; matched with CellReg and curated. About 182 per pair"],
              ["Repeats", "About 80 laps per session"]] },
-    { t: "Keinath et al., 2022", b: ["p1", "amber"], mice: 5, days: 31, up: 1, n: "183", ses: 6, sl: "5–6 visits per arena",
+    { t: "Keinath et al., 2022", b: ["p1", "amber"], mice: 5, days: 31, dr: "22–31", n: "183", ses: 6, sl: "5–6 visits per arena",
       rows: [["Recording", "1-photon miniscope, 30 Hz, freely moving"], ["Cells", "All neuron types mixed"],
              ["Sessions", "Each arena shape visited 5 to 6 times over 22 to 31 days"], ["Same neurons", "Matched by cell shape and position. About 183 per pair"],
              ["Repeats", "No trials: each 20-minute session is cut into 8 equal time blocks"]] }] },
@@ -97,7 +96,7 @@ var REGIONS = {
              ["Sessions", "5 consecutive days"], ["Same neurons", "Each day aligned to day 1; a cell is kept only if its image matches day 1. About 218 per pair"],
              ["Repeats", "About 12 correct trials per trial type, per session"]] }] },
   ppc: { box: [574, 232, 266, 80], col: "#a98cf0", sets: [
-    { t: "Driscoll et al., 2017", b: ["p2", "amber"], mice: 5, days: 66, up: 1, n: "62", ses: 40, sl: "16–40 sessions",
+    { t: "Driscoll et al., 2017", b: ["p2", "amber"], mice: 5, days: 66, dr: "20–66", n: "62", ses: 40, sl: "16–40 sessions",
       note: "The fewest neurons of any dataset.",
       rows: [["Recording", "2-photon, 4 depths, head-fixed in virtual reality"], ["Cells", "All neuron types mixed"],
              ["Sessions", "16 to 40 sessions per mouse over 20 to 66 days"], ["Same neurons", "Matched by position and image similarity, then checked by eye. About 62 per pair"],
@@ -113,20 +112,20 @@ var REGIONS = {
              ["Sessions", "4 sessions: days 1, 3, 5 and 7. Baseline mice only"], ["Same neurons", "Tracked with a red marker in the cell nucleus. About 131 per pair, per field"],
              ["Repeats", "About 20 per sound, per session"]] }] },
   vis: { box: [574, 500, 266, 100], col: "#3fd9c4", sets: [
-    { t: "Marks & Goard, 2021", b: ["p2", "green"], mice: 12, days: 43, up: 1, n: "217", ses: 7, sl: "5–7 weekly sessions",
+    { t: "Marks & Goard, 2021", b: ["p2", "green"], mice: 12, days: 43, dmax: 1, n: "217", ses: 7, sl: "5–7 weekly sessions",
       rows: [["Recording", "2-photon, 10 Hz, head-fixed. 13 imaging fields"], ["Cells", "Excitatory only (Emx1 or Slc17a7 mouse lines)"],
              ["Sessions", "5 to 7 weekly sessions, up to 43 days"], ["Same neurons", "Aligned by blood vessels and image registration, checked by hand. About 217 per pair"],
              ["Repeats", "8 per grating direction; about 30 per movie"]] },
-    { t: "Bauer et al., 2024", b: ["p2", "amberq"], mice: 6, days: 30, up: 1, n: "134", ses: 17, sl: "12–17 sessions",
+    { t: "Bauer et al., 2024", b: ["p2", "amberq"], mice: 6, days: 30, dr: "21–30", n: "134", ses: 17, sl: "12–17 sessions",
       rows: [["Recording", "2-photon, head-fixed, awake"], ["Cells", "All neuron types or excitatory only, depending on the virus mix. The paper does not say which mouse got which"],
              ["Sessions", "12 to 17 sessions over 21 to 30 days"], ["Same neurons", "Cells outlined each day, matched by overlap, checked by hand. About 134 per pair"],
              ["Repeats", "32 per grating direction, per session"]] },
-    { t: "Deitch et al., 2021", off: "not included", b: ["p2", "green"], mice: 170, days: 30, up: 1, ses: 3, sl: "3 sessions per field",
+    { t: "Deitch et al., 2021", off: "not included", b: ["p2", "green"], mice: 170, days: 30, dr: "1–30", ses: 3, sl: "3 sessions per field",
       note: "Left out of the summary: the data check is not finished.",
       rows: [["Recording", "2-photon (Allen Brain Observatory), head-fixed. 288 fields in 6 visual areas"], ["Cells", "Excitatory only"],
              ["Sessions", "3 sessions per field, 1 to 30 days apart"], ["Repeats", "10 movie repeats per session"]] }] },
   post: { box: [574, 646, 266, 80], col: "#f0d5b8", sets: [
-    { t: "Skromne Carrasco et al., 2026", b: ["p1", "amber"], mice: 10, days: 29, up: 1, n: "52–90", ses: 19, sl: "5–19 sessions",
+    { t: "Skromne Carrasco et al., 2026", b: ["p1", "amber"], mice: 10, days: 29, dr: "23–29", n: "52–90", ses: 19, sl: "5–19 sessions",
       note: "The whole head-direction map can turn between sessions (up to 48°).",
       rows: [["Recording", "1-photon miniscope, about 30 Hz, freely moving"], ["Cells", "All neuron types mixed. Head-direction cells are not selected"],
              ["Sessions", "Two groups of 5 mice: daily for about 4 weeks, or weekly (5 sessions over 29 days)"], ["Same neurons", "Matched with CellReg. About 52 per pair (daily mice) and 90 (weekly mice)"],
@@ -151,8 +150,8 @@ function head(c, badges) {
     (badges ? '<div class="badges">' + c.b.map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" : "");
 }
 function stats(c) {
-  var stat = function (v, l, pre) { return '<div class="stat"><b>' + (pre ? "<i>" + pre + "</i>" : "") + v + "</b><span>" + l + "</span></div>"; };
-  return '<div class="stats">' + stat(c.mice, "mice") + stat(c.days, "days", c.up ? "up to" : "") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>";
+  var stat = function (v, l) { return '<div class="stat"><b>' + v + "</b><span>" + l + "</span></div>"; };
+  return '<div class="stats">' + stat(c.mice, "mice") + stat(c.dr || c.days, c.dmax ? "days at most" : "days") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>";
 }
 function timeline(c, col) {
   var days = c.at ? c.at.slice() : [], W = 100 * (c.days - 1) / (SPAN - 1), out = "";
@@ -167,11 +166,11 @@ function draw() {
   var photon = BADGE[c.b[0]][0], cells = BADGE[c.b[1]][0];
   if (option === "A") html = head(c, true) + stats(c) + timeline(c, col) + note(c);
   if (option === "B") html = head(c, false) + '<div class="rows line">' + row("Recording", photon + " imaging") + row("Cells", cells) +
-      row("Mice", c.mice) + row("Sessions", c.sl + ", " + (c.up ? "up to " : "") + c.days + " days") +
+      row("Mice", c.mice) + row("Sessions", c.sl + " over " + (c.dmax ? "at most " : "") + (c.dr || c.days) + " days") +
       (c.n ? row("Neurons tracked", "about " + c.n + " shared by two sessions") : "") + "</div>" + note(c);
   if (option === "C") html = head(c, true) + stats(c) + '<div class="rows line">' + row("Sessions", find(c, "Sessions")) +
       (find(c, "Same neurons") ? row("Same neurons", find(c, "Same neurons")) : "") + row("Repeats", find(c, "Repeats")) + "</div>" + note(c);
-  if (option === "D") html = head(c, true) + '<div class="sentence"><b>' + c.mice + " mice</b>, " + c.sl + " over <b>" + (c.up ? "up to " : "") + c.days + " days</b>" +
+  if (option === "D") html = head(c, true) + '<div class="sentence"><b>' + c.mice + " mice</b>, " + c.sl + " over <b>" + (c.dmax ? "at most " : "") + (c.dr || c.days) + " days</b>" +
       (c.n ? ", with about <b>" + c.n + " neurons</b> followed from one session to another." : ".") + "</div>" + timeline(c, col) + note(c);
   card.innerHTML = html; card.style.opacity = c.off ? .6 : 1;
   card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
