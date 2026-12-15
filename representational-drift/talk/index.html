@@ -68,7 +68,17 @@
   #cardBody .tl .run { position: absolute; left: 0; top: 0; height: 2px; opacity: .55; }
   #cardBody .tl .dot { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
   #cardBody .tlx { display: flex; justify-content: space-between; font: 500 13px Inter, Arial, sans-serif; color: #667080; margin-top: 10px; }
-  #cardBody .note { font: 500 17px/1.4 Inter, Arial, sans-serif; color: #ffd166; margin-top: 16px; padding-top: 13px; border-top: 1px solid #232c39; }
+  #cardBody .adv { margin-top: 16px; padding-top: 10px; border-top: 1px solid #232c39; }
+  #cardBody .advBtn { font: 600 15px Inter, Arial, sans-serif; color: #8b93a1; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+  #cardBody .advBtn:hover { color: #e6e9ef; }
+  #cardBody .advBtn .tri { display: inline-block; transition: transform .15s; }
+  #cardBody .adv.open .tri { transform: rotate(90deg); }
+  #cardBody .advIn { display: none; }
+  #cardBody .adv.open .advIn { display: block; }
+  #cardBody .note { font: 500 16px/1.4 Inter, Arial, sans-serif; color: #ffd166; margin-top: 6px; }
+  #cardBody .rows { margin-top: 6px; }
+  #cardBody .row { display: flex; gap: 14px; padding: 4px 0; font: 500 15px/1.4 Inter, Arial, sans-serif; color: #dfe3ea; }
+  #cardBody .row span:first-child { flex: 0 0 125px; color: #8b93a1; }
   /* two half-width videos that play on their own: click the left or the right one */
   #halves { position: absolute; inset: 0; display: none; }
   #videoBox #halves video { visibility: visible; width: 50%; inset: 0 auto 0 0; background: transparent; }
@@ -850,7 +860,10 @@
       '<div class="stats">' + stat(c.mice, "mice") + stat(c.dr || c.days, c.dmax ? "days at most" : "days") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>" +
       '<div class="tl"><div class="run" style="width:' + W + '%;background:' + col + '"></div>' + dots + "</div>" +
       '<div class="tlx"><span>day 1</span><span>' + c.sl + "</span><span>day " + SPAN + "</span></div>" +
-      (c.note ? '<div class="note">' + c.note + "</div>" : "");
+      '<div class="adv"><button class="advBtn" type="button"><span class="tri">\u25b8</span> Advanced</button><div class="advIn">' +
+      (c.note ? '<div class="note">' + c.note + "</div>" : "") +
+      '<div class="rows">' + c.rows.map(function (x) { return '<div class="row"><span>' + x[0] + "</span><span>" + x[1] + "</span></div>"; }).join("") + "</div></div></div>";
+    cardBody.querySelector(".advBtn").addEventListener("click", function (ev) { ev.stopPropagation(); cardBody.querySelector(".adv").classList.toggle("open"); });
     cardBody.style.opacity = c.off ? .6 : 1;
     [].forEach.call(cardTabs.children, function (t, i) { t.classList.toggle("on", i === cardShown); });
   }
