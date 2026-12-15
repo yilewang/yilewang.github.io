@@ -449,7 +449,8 @@ def video2(self, pause=lambda: None, lead=0.4):
             num_dashes=26, dashed_ratio=0.6).set_stroke(MUTED, 2.5)
         fixed.set_z_index(-1)                                        # under the behavior line
         fixed_label = T(FIXED_NAME, 18, MUTED)
-        fixed_label.next_to(corner + np.array([wide * 0.9, tall * fall(0.9), 0]), RIGHT, buff=0.14)
+        # under the chart, below where the line ends (to its right the label would leave the frame)
+        fixed_label.next_to(corner + np.array([wide * 0.62, 0, 0]), DOWN, buff=0.13)
         phase = ValueTracker(16.0)
         lighter.clear_updaters()
         lighter.add_updater(lambda _m: run_chart(phase.get_value()))

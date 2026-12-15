@@ -41,7 +41,7 @@ def fit(first, last):
             "axis": axis.round(5).tolist(), "angle": round(angle, 5), "size": round(size, 5)}
 
 
-def follow(first, last, aligned, name):
+def follow(first, last, aligned, name, later_moves=True):
     """Follow the source file's own alignment (made in more PCs than the three of the picture): day 1
     is moved onto the last day and ends exactly on the file's "Rotate -> scale" points. In the 3 PCs
     of the picture that is the best pure turn plus what the hidden PCs bring in ("extra"), then a resize."""
@@ -52,11 +52,23 @@ def follow(first, last, aligned, name):
     angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
     axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
     axis = axis / np.linalg.norm(axis)
-    extra = aligned / size - first @ turn.T
-    print(name, f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
-          f"{gap(aligned / size, last):.2f} -> {gap(aligned, last):.2f}")
-    return dict(first=first.round(4).tolist(), last=last.round(4).tolist(), move="first",
-                axis=axis.round(5).tolist(), angle=round(angle, 5), size=round(size, 5),
+    if not later_moves:                      # as in the file: day 1 moves and ends exactly on the file's points
+        extra = aligned / size - first @ turn.T
+        print(name, f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
+              f"{gap(aligned / size, last):.2f} -> {gap(aligned, last):.2f}")
+        return dict(first=first.round(4).tolist(), last=last.round(4).tolist(), move="first",
+                    axis=axis.round(5).tolist(), angle=round(angle, 5), size=round(size, 5),
+                    extra=extra.round(4).tolist())
+    # The talk shows it the other way round: the LATER day is moved onto the earlier one. That is the
+    # same alignment undone: turn back, then resize by 1/size. Each later-day point then ends as far
+    # from its day-1 partner as in the file's result (seen in day 1's frame).
+    extra = size * first - aligned @ turn
+    back = 1 / size
+    end = back * (last @ turn + extra)
+    print(name, f"turn {np.degrees(angle):.0f} deg back, resize x{back:.2f}, gap {gap(first, last):.2f} -> "
+          f"{gap(last @ turn + extra, first):.2f} -> {gap(end, first):.2f}")
+    return dict(first=first.round(4).tolist(), last=last.round(4).tolist(), move="last",
+                axis=axis.round(5).tolist(), angle=round(-angle, 5), size=round(back, 5),
                 extra=extra.round(4).tolist())
 
 
@@ -83,7 +95,7 @@ def belt(source):
     first = np.array(d["left_panel_no_transform"]["first_day_points"])
     last = np.array(d["left_panel_no_transform"]["last_day_points"])
     aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
-    return dict(follow(first, last, aligned, d["animal"]), title="Position on a track (CA1)",
+    return dict(follow(first, last, aligned, d["animal"], later_moves=False), title="Position on a track (CA1)",
                 closed=bool(d["close_the_line_into_a_ring"]),
                 who=f"mouse {d['animal']}, {d['neurons']} neurons", what="",
                 day_first=d["first_day"], day_last=d["last_day"])
