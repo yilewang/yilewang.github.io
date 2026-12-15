@@ -51,8 +51,8 @@
   var AX0 = 170, CW = 30, TW = CW * S, TH = CW * N;            // left column: tables of 3 rows by 8 columns
   var BAR_Y = 172, TRIAL_Y = 262, STACK_Y = 476, OFF = 4, MEAN_Y = 694;
   var BX0 = 720, BCW = 27, BW = BCW * S, BH = BCW * N;          // middle column: one averaged table per day
-  var DAY_Y = [250, 366, 0, 598];                              // day 1, day 2, (dots), day N
-  var MID = [0.7, 0.7, 0.62], ZOOM = 172, PX = 1275, PY = 590, AXL = 1.8;
+  var DAY_Y = [300, 0, 0, 560];                                // day 1, (dots), day N
+  var MID = [0.7, 0.7, 0.62], ZOOM = 172, PX = 1205, PY = 590, AXL = 1.8;
 
   function table(x, y, cw, at, a, fill) {
     var gap = cw > 28 ? 2 : 1.5;
@@ -173,18 +173,14 @@
     // 4. the same for every day: day 1 ... day N, one under the other
     var a4 = on(4);
     if (a4 > 0) {
-      ctx.globalAlpha = clamp(a4 * 2); ctx.strokeStyle = FAINT; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(AX0 + TW / 2, MEAN_Y + TH + 12); ctx.lineTo(AX0 + TW / 2, MEAN_Y + TH + 40);
-      ctx.lineTo(BX0 - 62, MEAN_Y + TH + 40); ctx.lineTo(BX0 - 62, DAY_Y[0] + BH / 2); ctx.stroke(); ctx.globalAlpha = 1;
-      arrow(BX0 - 62, DAY_Y[0] + BH / 2, BX0 - 12, DAY_Y[0] + BH / 2, clamp(a4 * 2));
-      [[0, DAY_Y[0], "day 1", DAY1], [1, DAY_Y[1], "day 2", MUTED], [LAST, DAY_Y[3], "day N", DAYN]].forEach(function (it, k) {
+      [[0, DAY_Y[0], "day 1", DAY1], [LAST, DAY_Y[3], "day N", DAYN]].forEach(function (it, k) {
         var a = clamp(a4 * 2.2 - k * 0.45);
         table(BX0, it[1], BCW, function (n, j) { return D.mean[it[0]][n][j]; }, a);
         ctx.globalAlpha = a; ctx.fillStyle = it[3]; ctx.font = "600 21px " + FONT; ctx.textAlign = "left";
         ctx.fillText(it[2], BX0 + BW + 16, it[1] + BH / 2); ctx.globalAlpha = 1;
       });
       ctx.globalAlpha = clamp(a4 * 2.2 - 0.7); ctx.fillStyle = MUTED;
-      for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(BX0 + BW / 2, 492 + i * 26, 4.5, 0, 7); ctx.fill(); }
+      for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(BX0 + BW / 2, 444 + i * 26, 4.5, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
     // 5 and 6. one axis per neuron; day 1's tones become points, then day N's
@@ -201,8 +197,8 @@
       shape(LAST, a6, DAYN, DAY_Y[3]);
       shape(0, clamp((a5 - 0.12) / 0.88), DAY1, DAY_Y[0]);
       [[DAY1, "day 1", clamp(a5 * 4 - 3)], [DAYN, "day N", clamp(a6 * 4 - 3)]].forEach(function (it, k) {
-        ctx.globalAlpha = it[2]; ctx.strokeStyle = it[0]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1450, 190 + k * 34); ctx.lineTo(1486, 190 + k * 34); ctx.stroke();
-        ctx.fillStyle = INK; ctx.font = "20px " + FONT; ctx.textAlign = "left"; ctx.fillText(it[1], 1498, 191 + k * 34);
+        ctx.globalAlpha = it[2]; ctx.strokeStyle = it[0]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1380, 190 + k * 34); ctx.lineTo(1416, 190 + k * 34); ctx.stroke();
+        ctx.fillStyle = INK; ctx.font = "20px " + FONT; ctx.textAlign = "left"; ctx.fillText(it[1], 1428, 191 + k * 34);
       });
       ctx.globalAlpha = 1;
     }
