@@ -23,6 +23,9 @@ SLIDES = [
      "banner": "What is the structure of\nrepresentational drift?"},
     {"title": "Brain regions", "clips": 0, "atlas": True},
     {"title": "Geometry", "clips": 3, "halves": True},
+    # real data in 3D (the points come from ring_data.json, made by ring_data.py): as recorded,
+    # then one click: the first day is turned and resized onto the last day
+    {"title": "Real data", "clips": 0, "ring": True},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
 # not a clip of its own: it is cut into a left and a right half, each played by a click on it.
@@ -133,7 +136,14 @@ def default_layout():
     ]}
     geometry = {"video": dict(DEFAULT_VIDEO), "texts": [
         text("geometry-title", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
-    return {"slides": [cover] + videos + [brain, geometry]}
+    ring = json.loads((HERE / "ring_data.json").read_text())
+    real = {"video": dict(DEFAULT_VIDEO), "texts": [
+        text("ring-title", 48, 54, "Real data: the head-direction ring, day {day_first} and day {day_last}".format(**ring),
+             bold=True),
+        text("ring-credit", 1010, 22, "Postsubiculum, mouse {mouse}: {neurons} neurons, alignment in {pcs} PCs.  "
+             "Data: Skromne Carrasco et al. (2026).  Drag to turn the picture.".format(**ring), color="#8b93a1"),
+    ]}
+    return {"slides": [cover] + videos + [brain, geometry, real]}
 
 
 TAGS = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-colorspace", "bt709",
@@ -188,7 +198,8 @@ def main():
                       "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"],
                       "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE],   # no square for CHOICE
                       # regions left off the brain for now (to bring one back, take it out of this list)
-                      "hidden": ["Orbitofrontal cortex"]}}
+                      "hidden": ["Orbitofrontal cortex"]},
+            "ring": json.loads((HERE / "ring_data.json").read_text())}
 
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))

@@ -53,6 +53,12 @@
   body.editing #stage { cursor: default; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
+  /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
+  #ringBox { display: none; left: 210px; top: 150px; width: 1500px; height: 850px; cursor: grab; touch-action: none; }
+  #ringBox canvas { width: 100%; height: 100%; display: block; }
+  #ringReset { display: none; z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
+               font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
+               border-radius: 8px; }
   /* a white band across the slide that flies in from the bottom (text and height editable) */
   #banner { display: none; left: 0; width: 1920px; box-sizing: border-box; padding: 10px 60px; z-index: 4;
             align-items: center; justify-content: center; overflow: visible;
@@ -174,6 +180,8 @@
       </div>
     </div>
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
+    <div id="ringBox" class="item"><canvas></canvas></div>
+    <button id="ringReset">&#10226; Reset view</button>
     <div id="banner" class="item"><div id="bannerWords"></div></div>
     <div id="atlasUI">
       <button id="resetView">&#10226; Top view</button>
@@ -216,8 +224,8 @@
 
 <script src="atlas/three.min.js" defer></script>
 <script src="atlas/atlas_data.js" defer></script>
-<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 7, "loop": true, "banner": "What is the structure of\nrepresentational drift?"}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]], "info": {"Visual cortex": {"type": "Sensory cortex", "sets": [{"name": "Marks", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; drifting gratings and a natural movie", "span": "5\u20137 weeks", "sessions": "5\u20137, weekly", "neurons": "3,318", "animals": "12 mice", "method": "two-photon imaging", "cite": "Marks & Goard, 2021"}, {"name": "Ziv", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; a natural movie, six visual areas", "span": "3 days", "sessions": "3", "neurons": "60,796", "animals": "328 fields of view", "method": "two-photon imaging", "cite": "Deitch et al., 2021"}, {"name": "Bauer", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; 12 drifting grating directions", "span": "21\u201330 days", "sessions": "12\u201317", "neurons": "1,104", "animals": "6 mice", "method": "two-photon imaging", "cite": "Bauer et al., 2024"}]}, "Auditory cortex": {"type": "Sensory cortex", "sets": [{"name": "Noda", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "23 days", "sessions": "5\u20138", "neurons": "4,216", "animals": "9 mice", "method": "two-photon imaging", "cite": "Noda et al., 2025"}, {"name": "Aschauer", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "7 days", "sessions": "4", "neurons": "21,830", "animals": "12 mice", "method": "two-photon imaging", "cite": "Aschauer et al., 2022"}]}, "Retrosplenial cortex": {"type": "Association cortex", "sets": [{"name": "Franco", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; the context tells which way to turn", "span": "5 days", "sessions": "5", "neurons": "3,646", "animals": "6 mice", "method": "two-photon imaging", "cite": "Franco & Goard, 2021"}]}, "Posterior parietal cortex": {"type": "Association cortex", "sets": [{"name": "Harvey", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; a visual cue tells which way to turn", "span": "7\u201327 days", "sessions": "8\u201320", "neurons": "184", "animals": "5 mice", "method": "two-photon imaging", "cite": "Driscoll et al., 2017"}]}, "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Zhang", "domain": "Economic choice", "picture": "choice", "kind": "Economic choice", "task": "Head-fixed; choose between two juice offers, cued by odor", "span": "3\u20137 sessions", "sessions": "3\u20137", "neurons": "246", "animals": "7 mice", "method": "two-photon imaging", "cite": ""}]}, "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Muysers", "domain": "Maze", "picture": "maze", "kind": "Odor-guided M-maze", "task": "Freely moving; an odor tells which arm to run to", "span": "24 days", "sessions": "13", "neurons": "496", "animals": "7 mice", "method": "miniscope imaging", "cite": "Muysers et al., 2024"}]}, "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [{"name": "ACC", "domain": "Open arena", "picture": "arena", "kind": "Open arena with objects", "task": "Freely moving; exploring objects in an arena", "span": "8 days", "sessions": "8", "neurons": "3,442", "animals": "7 mice", "method": "miniscope imaging", "cite": "Descamps et al., 2026"}]}, "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [{"name": "Gonzalez", "domain": "Linear track", "picture": "track", "kind": "Linear track", "task": "Freely moving; running back and forth on a 1.5 m track", "span": "10 days", "sessions": "10", "neurons": "9,636", "animals": "9 mice", "method": "miniscope imaging", "cite": "Gonzalez et al., 2019"}, {"name": "Vaidya", "domain": "Linear track", "picture": "track", "kind": "Linear treadmill", "task": "Head-fixed; two reward places that swap in blocks", "span": "7 days", "sessions": "7", "neurons": "2,511", "animals": "10 mice", "method": "two-photon imaging", "cite": "Vaidya et al., 2025"}, {"name": "Climer", "domain": "Linear track", "picture": "track", "kind": "Virtual linear track", "task": "Head-fixed; a 3 m track in virtual reality", "span": "5 days", "sessions": "5", "neurons": "3,059", "animals": "23 mice", "method": "two-photon imaging", "cite": "Climer et al., 2025"}, {"name": "Keinath", "domain": "Open arena", "picture": "arena", "kind": "Open arena", "task": "Freely moving; the same square arena every 6 days", "span": "31 days", "sessions": "6", "neurons": "300", "animals": "5 mice", "method": "miniscope imaging", "cite": "Keinath et al., 2022"}]}, "Postsubiculum": {"type": "Hippocampal formation", "sets": [{"name": "Peyrache", "domain": "Open arena", "picture": "direction", "kind": "Open arena (head direction)", "task": "Freely moving; exploring an open arena", "span": "7 sessions", "sessions": "7", "neurons": "374", "animals": "8 mice", "method": "miniscope imaging", "cite": "Skromne Carrasco et al., 2026"}]}}, "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"], "domains": ["Passive viewing", "Passive listening", "Linear track", "Open arena", "Maze"], "hidden": ["Orbitofrontal cortex"]}}</script>
-<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}]}</script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 7, "loop": true, "banner": "What is the structure of\nrepresentational drift?"}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}, {"title": "Real data", "clips": 0, "ring": true}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]], "info": {"Visual cortex": {"type": "Sensory cortex", "sets": [{"name": "Marks", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; drifting gratings and a natural movie", "span": "5\u20137 weeks", "sessions": "5\u20137, weekly", "neurons": "3,318", "animals": "12 mice", "method": "two-photon imaging", "cite": "Marks & Goard, 2021"}, {"name": "Ziv", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; a natural movie, six visual areas", "span": "3 days", "sessions": "3", "neurons": "60,796", "animals": "328 fields of view", "method": "two-photon imaging", "cite": "Deitch et al., 2021"}, {"name": "Bauer", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; 12 drifting grating directions", "span": "21\u201330 days", "sessions": "12\u201317", "neurons": "1,104", "animals": "6 mice", "method": "two-photon imaging", "cite": "Bauer et al., 2024"}]}, "Auditory cortex": {"type": "Sensory cortex", "sets": [{"name": "Noda", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "23 days", "sessions": "5\u20138", "neurons": "4,216", "animals": "9 mice", "method": "two-photon imaging", "cite": "Noda et al., 2025"}, {"name": "Aschauer", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "7 days", "sessions": "4", "neurons": "21,830", "animals": "12 mice", "method": "two-photon imaging", "cite": "Aschauer et al., 2022"}]}, "Retrosplenial cortex": {"type": "Association cortex", "sets": [{"name": "Franco", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; the context tells which way to turn", "span": "5 days", "sessions": "5", "neurons": "3,646", "animals": "6 mice", "method": "two-photon imaging", "cite": "Franco & Goard, 2021"}]}, "Posterior parietal cortex": {"type": "Association cortex", "sets": [{"name": "Harvey", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; a visual cue tells which way to turn", "span": "7\u201327 days", "sessions": "8\u201320", "neurons": "184", "animals": "5 mice", "method": "two-photon imaging", "cite": "Driscoll et al., 2017"}]}, "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Zhang", "domain": "Economic choice", "picture": "choice", "kind": "Economic choice", "task": "Head-fixed; choose between two juice offers, cued by odor", "span": "3\u20137 sessions", "sessions": "3\u20137", "neurons": "246", "animals": "7 mice", "method": "two-photon imaging", "cite": ""}]}, "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Muysers", "domain": "Maze", "picture": "maze", "kind": "Odor-guided M-maze", "task": "Freely moving; an odor tells which arm to run to", "span": "24 days", "sessions": "13", "neurons": "496", "animals": "7 mice", "method": "miniscope imaging", "cite": "Muysers et al., 2024"}]}, "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [{"name": "ACC", "domain": "Open arena", "picture": "arena", "kind": "Open arena with objects", "task": "Freely moving; exploring objects in an arena", "span": "8 days", "sessions": "8", "neurons": "3,442", "animals": "7 mice", "method": "miniscope imaging", "cite": "Descamps et al., 2026"}]}, "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [{"name": "Gonzalez", "domain": "Linear track", "picture": "track", "kind": "Linear track", "task": "Freely moving; running back and forth on a 1.5 m track", "span": "10 days", "sessions": "10", "neurons": "9,636", "animals": "9 mice", "method": "miniscope imaging", "cite": "Gonzalez et al., 2019"}, {"name": "Vaidya", "domain": "Linear track", "picture": "track", "kind": "Linear treadmill", "task": "Head-fixed; two reward places that swap in blocks", "span": "7 days", "sessions": "7", "neurons": "2,511", "animals": "10 mice", "method": "two-photon imaging", "cite": "Vaidya et al., 2025"}, {"name": "Climer", "domain": "Linear track", "picture": "track", "kind": "Virtual linear track", "task": "Head-fixed; a 3 m track in virtual reality", "span": "5 days", "sessions": "5", "neurons": "3,059", "animals": "23 mice", "method": "two-photon imaging", "cite": "Climer et al., 2025"}, {"name": "Keinath", "domain": "Open arena", "picture": "arena", "kind": "Open arena", "task": "Freely moving; the same square arena every 6 days", "span": "31 days", "sessions": "6", "neurons": "300", "animals": "5 mice", "method": "miniscope imaging", "cite": "Keinath et al., 2022"}]}, "Postsubiculum": {"type": "Hippocampal formation", "sets": [{"name": "Peyrache", "domain": "Open arena", "picture": "direction", "kind": "Open arena (head direction)", "task": "Freely moving; exploring an open arena", "span": "7 sessions", "sessions": "7", "neurons": "374", "animals": "8 mice", "method": "miniscope imaging", "cite": "Skromne Carrasco et al., 2026"}]}}, "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"], "domains": ["Passive viewing", "Passive listening", "Linear track", "Open arena", "Maze"], "hidden": ["Orbitofrontal cortex"]}, "ring": {"mouse": "A0668", "day_first": 1, "day_last": 25, "neurons": 107, "pcs": 4, "first": [[0.5864, 0.4483, 0.0091], [0.6546, 0.2187, -0.108], [0.6303, 0.1558, -0.1101], [0.6138, 0.0344, -0.1434], [0.5527, -0.2294, -0.2258], [0.5894, -0.3095, -0.2231], [0.4384, -0.249, -0.0544], [0.2508, -0.3564, -0.0044], [0.2068, -0.3491, 0.0463], [-0.0243, -0.4116, 0.0678], [-0.0545, -0.4177, 0.0491], [-0.2785, -0.4033, -0.0202], [-0.4519, -0.482, -0.0558], [-0.4687, -0.3839, -0.1383], [-0.5905, -0.1668, -0.1196], [-0.6083, -0.0736, -0.0504], [-0.9318, 0.0361, -0.0226], [-0.7234, 0.1754, 0.0586], [-0.5794, 0.4714, 0.1383], [-0.3199, 0.4576, 0.228], [-0.1795, 0.4563, 0.2132], [0.0911, 0.4671, 0.1312], [0.2159, 0.4503, 0.2654], [0.3804, 0.4608, 0.0689]], "last": [[0.0151, 0.11, -0.1975], [0.0505, 0.031, -0.0919], [0.0688, 0.0203, -0.0296], [0.038, -0.0217, 0.002], [0.0102, -0.0432, 0.0628], [0.0549, -0.081, 0.108], [0.0344, -0.2429, 0.158], [0.0982, -0.2298, 0.1998], [0.1687, -0.1306, 0.2824], [0.0772, -0.1861, 0.3122], [0.0588, -0.1521, 0.251], [0.1234, -0.165, 0.2484], [0.086, -0.07, 0.2141], [0.0379, -0.1036, 0.1764], [0.031, -0.0863, 0.0326], [0.0142, 0.0346, -0.0141], [0.0178, 0.12, -0.0927], [-0.072, 0.0958, -0.1192], [-0.1824, 0.0987, -0.2374], [-0.2531, 0.1503, -0.3114], [-0.2399, 0.2191, -0.2761], [-0.2022, 0.2565, -0.2497], [-0.0484, 0.2343, -0.2238], [0.0127, 0.1418, -0.2041]], "axis": [-0.97147, 0.20276, 0.12301], "angle": 1.29751, "size": 0.22981, "left_over": [[-0.1368, 0.1051, -0.0831], [-0.1034, 0.0964, 0.0337], [-0.0748, 0.0672, 0.0147], [-0.0563, 0.0485, 0.0626], [-0.0103, 0.0173, 0.1713], [-0.0215, -0.01, 0.2114], [-0.0754, -0.069, 0.1726], [-0.0451, -0.1259, 0.1623], [-0.056, -0.1501, 0.145], [0.0009, -0.1775, 0.1056], [0.0389, -0.1801, 0.0635], [0.1328, -0.1333, 0.0061], [0.1849, -0.128, 0.0179], [0.1885, -0.0315, 0.0502], [0.1537, 0.0609, 0.0414], [0.1217, 0.0557, 0.0056], [0.1712, 0.0967, -0.0709], [0.0636, 0.0983, -0.0556], [-0.0017, 0.1379, -0.1605], [-0.0556, 0.0474, -0.2019], [-0.067, 0.0407, -0.2028], [-0.0874, 0.0732, -0.1646], [-0.1437, -0.0288, -0.2066], [-0.1213, 0.0889, -0.1178]]}}</script>
+<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "ring-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Real data: the head-direction ring, day 1 and day 25", "color": "#e6e9ef", "bold": true}, {"id": "ring-credit", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Postsubiculum, mouse A0668: 107 neurons, alignment in 4 PCs.  Data: Skromne Carrasco et al. (2026).  Drag to turn the picture.", "color": "#8b93a1"}]}]}</script>
 <script>
 (function () {
   "use strict";
@@ -287,6 +295,8 @@
       if (!m.clips) {
         stops.push({ slide: i, clip: -1, step: 0 });
         if (m.atlas) stops.push({ slide: i, clip: -1, step: 1, split: true });
+        // the real-data slide: as recorded, then one click: the first day is turned and resized onto the last
+        if (m.ring) { stops[stops.length - 1].ring = 0; stops.push({ slide: i, clip: -1, step: 1, ring: 1 }); }
         return;
       }
       // it starts on its first frame, unless it carries straight on from the video slide before it
@@ -706,6 +716,7 @@
     atlasBox.style.display = meta(stop.slide).atlas ? "block" : "none";
     atlasUI.style.display = atlasBox.style.display;
     if (meta(stop.slide).atlas) setSplit(stop.split ? 1 : 0, animate && !!stop.split);
+    ringShow(stop.ring === undefined ? -1 : stop.ring, animate);
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
@@ -734,6 +745,149 @@
     drawBanner(!!stop.banner && animate);
     refresh();
   }
+  // ------------------------------------------------ the real-data ring ---
+  // One mouse's head-direction ring on its first and last day, as points in the space of the first
+  // three PCs. Drag to look from any side. A click turns and resizes the first day; it ends exactly
+  // where the alignment in the data put it, and the view closes in on the two rings.
+  var ringBox = document.getElementById("ringBox"), ringCanvas = ringBox.querySelector("canvas");
+  var ringReset = document.getElementById("ringReset"), ringData = deck.ring || null;
+  var RING_HOME = { spin: -0.78, tip: 0.42 };
+  var ring = { spin: RING_HOME.spin, tip: RING_HOME.tip, u: 0, timer: 0, turned: false };
+  function ringShow(step, animate) {
+    var on = step >= 0 && !!ringData;
+    ringBox.style.display = on ? "block" : "none"; ringReset.style.display = on ? "block" : "none";
+    cancelAnimationFrame(ring.timer);
+    if (!on) return;
+    if (!animate || Math.abs(step - ring.u) < 0.001) { ring.u = step; ringDraw(); return; }
+    var from = ring.u, t0 = performance.now(), long = 3200 * Math.abs(step - from);
+    var tick = function (now) {
+      var k = Math.min(1, (now - t0) / long), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      ring.u = from + (step - from) * e; ringDraw();
+      if (k < 1) ring.timer = requestAnimationFrame(tick);
+    };
+    ring.timer = requestAnimationFrame(tick);
+  }
+  function ringFirst(u) {                    // where the first day's points are, u = 0 (as recorded) .. 1 (aligned)
+    var d = ringData, th = d.angle * u, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * u;
+    return d.first.map(function (p, i) {
+      var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
+      var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
+      return [0, 1, 2].map(function (j) {    // turned about the axis and resized, plus the part a 3D turn cannot show
+        return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c)) + u * d.left_over[i][j];
+      });
+    });
+  }
+  function ringReach(pts) {                  // the largest coordinate among these points
+    var m = 0; pts.forEach(function (p) { p.forEach(function (v) { m = Math.max(m, Math.abs(v)); }); }); return m;
+  }
+  function shade(from, to, f) {
+    var h = function (c, k) { return parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16); };
+    return "rgb(" + [0, 1, 2].map(function (k) { return Math.round(h(from, k) + (h(to, k) - h(from, k)) * f); }).join(",") + ")";
+  }
+  function ringDraw() {
+    if (!ringData || ringBox.style.display === "none") return;
+    var d = ringData, w = ringBox.offsetWidth, h = ringBox.offsetHeight, dpr = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, scale);
+    if (ringCanvas.width !== Math.round(w * dpr)) { ringCanvas.width = Math.round(w * dpr); ringCanvas.height = Math.round(h * dpr); }
+    var ctx = ringCanvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    // half the side of the box: it fits both rings as recorded, and closes in on them once they are aligned
+    var wide = ringReach(d.first.concat(d.last)), close = ringReach(ringFirst(1).concat(d.last));
+    var L = 1.1 * (wide + (close - wide) * Math.min(1, ring.u));
+    var cs = Math.cos(ring.spin), sn = Math.sin(ring.spin), ct = Math.cos(ring.tip), st = Math.sin(ring.tip);
+    var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.52;
+    var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
+      var x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs, z = p[2];
+      return { x: cx + x * zoom, y: cy - (z * ct - y * st) * zoom, far: y * ct + z * st };
+    };
+    // the box: its three back walls with a grid, like a 3D plot
+    var corners = [], k;
+    for (k = 0; k < 8; k++) corners.push([k & 1 ? L : -L, k & 2 ? L : -L, k & 4 ? L : -L]);
+    var far = corners.map(function (c) { return see(c).far; }), back = far.indexOf(Math.max.apply(null, far));
+    var B = corners[back];
+    ctx.lineWidth = 1;
+    [0, 1, 2].forEach(function (fixed) {       // the wall where this coordinate stays at the back corner's value
+      var others = [0, 1, 2].filter(function (j) { return j !== fixed; });
+      for (var g = 0; g <= 6; g++) others.forEach(function (run, which) {
+        var a = [0, 0, 0], b = [0, 0, 0], other = others[1 - which];
+        a[fixed] = b[fixed] = B[fixed]; a[other] = b[other] = -L + 2 * L * g / 6; a[run] = -L; b[run] = L;
+        var A = see(a), Z = see(b);
+        ctx.strokeStyle = g === 0 || g === 6 ? "#3a4659" : "#1f2835";
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+      });
+    });
+    // the names of the axes, on the three edges that meet at the front bottom corner
+    ctx.font = "500 24px Inter, Arial, sans-serif"; ctx.fillStyle = "#aeb8c8"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var F = [-B[0], -B[1], -L];
+    [["PC 1", 0], ["PC 2", 1], ["PC 3", 2]].forEach(function (ax) {
+      var a = F.slice(), b = F.slice(), j = ax[1];
+      if (j === 2) { a[0] = b[0] = B[0]; a[1] = b[1] = -B[1]; }            // PC 3 on an upright edge at the side
+      a[j] = -L; b[j] = L;
+      var A = see(a), Z = see(b), mx = (A.x + Z.x) / 2, my = (A.y + Z.y) / 2;
+      var ox = mx - cx, oy = my - cy, len = Math.sqrt(ox * ox + oy * oy) || 1;
+      ctx.strokeStyle = "#5a6679"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+      ctx.fillText(ax[0], mx + ox / len * 46, my + oy / len * 34);
+    });
+    // the two rings
+    var first = ringFirst(ring.u), n = d.first.length, dots = [];
+    var loop = function (pts, colour, dash, width) {
+      ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath();
+      pts.forEach(function (p, i) { var q = see(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    };
+    loop(d.last, "rgba(200,205,215,0.55)", [], 2); loop(first, "rgba(200,205,215,0.55)", [], 2);
+    first.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
+    d.last.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
+    dots.sort(function (a, b) { return b.far - a.far; });
+    dots.forEach(function (q) {
+      ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, 7); ctx.fillStyle = q.c; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
+    });
+    // what the colours mean, and how far apart the two days are right now
+    var gap = 0; first.forEach(function (p, i) {
+      var q = d.last[i]; gap += Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2));
+    });
+    gap /= n;
+    ctx.textAlign = "left"; ctx.font = "500 24px Inter, Arial, sans-serif";
+    var row = function (y, from, to, words) {
+      for (var j = 0; j < 5; j++) {
+        ctx.beginPath(); ctx.arc(22 + j * 20, y, 9, 0, 7); ctx.fillStyle = shade(from, to, j / 4); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      ctx.fillStyle = "#e6e9ef"; ctx.fillText(words, 128, y + 1);
+    };
+    row(26, "#c6dbef", "#08306b", "Day " + d.day_first + (ring.u > 0.5 ? "  (turned and resized)" : ""));
+    row(64, "#fcbba1", "#7a0010", "Day " + d.day_last);
+    ctx.font = "300 19px Inter, Arial, sans-serif"; ctx.fillStyle = "#aeb8c8";
+    ctx.fillText("light to dark: head direction 0\u00b0 to 345\u00b0", 14, 102);
+    ctx.textAlign = "right"; ctx.font = "600 28px Inter, Arial, sans-serif"; ctx.fillStyle = "#ffd166";
+    ctx.fillText(ring.u < 0.5 ? "No transform" : "Rotate \u2192 scale", w - 14, 28);
+    ctx.font = "400 22px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
+    ctx.fillText("mean distance between the two days: " + gap.toFixed(2), w - 14, 66);
+  }
+  ringBox.addEventListener("pointerdown", function (ev) {
+    if (editing) return;
+    var x0 = ev.clientX, y0 = ev.clientY, spin0 = ring.spin, tip0 = ring.tip;
+    ring.turned = false; ringBox.setPointerCapture(ev.pointerId); ringBox.style.cursor = "grabbing";
+    var move = function (e) {
+      var dx = e.clientX - x0, dy = e.clientY - y0;
+      if (Math.abs(dx) + Math.abs(dy) > 5) ring.turned = true;
+      ring.spin = spin0 + dx * 0.007;
+      ring.tip = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, tip0 + dy * 0.007));
+      ringDraw();
+    };
+    var up = function () {
+      ringBox.removeEventListener("pointermove", move); ringBox.removeEventListener("pointerup", up);
+      ringBox.removeEventListener("pointercancel", up); ringBox.style.cursor = "";
+    };
+    ringBox.addEventListener("pointermove", move); ringBox.addEventListener("pointerup", up); ringBox.addEventListener("pointercancel", up);
+  });
+  ringBox.addEventListener("click", function (ev) {      // a drag turns the picture and is not a click for "next"
+    if (ring.turned) { ev.stopPropagation(); ring.turned = false; }
+  });
+  ringReset.addEventListener("click", function (ev) {
+    ev.stopPropagation(); ring.spin = RING_HOME.spin; ring.tip = RING_HOME.tip; ringDraw();
+  });
+  window.addEventListener("resize", function () { setTimeout(ringDraw, 80); });
   // ----------------------------------------------------- the banner ---
   var banner = document.getElementById("banner"), bannerWords = document.getElementById("bannerWords");
   function bannerBox() {                     // where this slide keeps its banner (made on first use)
