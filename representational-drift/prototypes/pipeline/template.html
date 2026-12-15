@@ -172,10 +172,6 @@
     // 4. the same for every day: day 1 ... day N, one under the other
     var a4 = on(4);
     if (a4 > 0) {
-      ctx.globalAlpha = clamp(a4 * 2); ctx.strokeStyle = FAINT; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(AX0 + TW / 2, MEAN_Y + TH + 12); ctx.lineTo(AX0 + TW / 2, MEAN_Y + TH + 40);
-      ctx.lineTo(BX0 - 62, MEAN_Y + TH + 40); ctx.lineTo(BX0 - 62, DAY_Y[0] + BH / 2); ctx.stroke(); ctx.globalAlpha = 1;
-      arrow(BX0 - 62, DAY_Y[0] + BH / 2, BX0 - 12, DAY_Y[0] + BH / 2, clamp(a4 * 2));
       [[0, DAY_Y[0], "day 1", DAY1], [LAST, DAY_Y[3], "day N", DAYN]].forEach(function (it, k) {
         var a = clamp(a4 * 2.2 - k * 0.45);
         table(BX0, it[1], BCW, function (n, j) { return D.mean[it[0]][n][j]; }, a);
