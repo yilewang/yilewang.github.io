@@ -283,6 +283,10 @@
         var kv = sl.video;                    // the video used to sit in a smaller box
         if (kv && kv.x === 160 && kv.y === 150 && kv.w === 1600) sl.video = copy(b.video);
         if (b.atlas && !sl.atlas) sl.atlas = copy(b.atlas);
+        b.texts.forEach(function (t) {         // an equation cannot be retyped on the page: its words follow the built-in ones
+          if (!t.frac) return;
+          sl.texts.forEach(function (o) { if (o.id === t.id) { o.frac = copy(t.frac); if (t.lead) o.lead = t.lead; else delete o.lead; } });
+        });
         b.texts.forEach(function (t) {         // a built-in box added since these edits were saved: add it once
           if (!t.late) return;
           lay.seen = lay.seen || [];

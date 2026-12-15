@@ -152,7 +152,7 @@ def default_layout():
         dict(text("summary-equation", 700, 30, "", frac=["between^2 − within^2", "1 − within^2"], late=True),
              x=1562, w=340, align="center"),
         dict(text("summary-equation-decoding", 300, 23, "", lead="Relative decoding accuracy =", late=True,
-                  frac=["Acc_{day i → day j} − Acc_{shuffle}", "Acc_{day i → day i} − Acc_{shuffle}"]),
+                  frac=["cross-day accuracy − chance", "same-day accuracy − chance"]),
              x=1550, w=364, align="center")]}
     backup = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 110, "y": 170, "w": 1700}, "hidden": True, "texts": [
         text("trajectories-title", 48, 54, "Neural representation trajectories", bold=True)]}
