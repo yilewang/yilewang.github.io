@@ -54,16 +54,11 @@
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
-  #ringBox { display: none; left: 210px; top: 150px; width: 1500px; height: 850px; cursor: grab; touch-action: none; }
-  #ringBox canvas { width: 100%; height: 100%; display: block; }
+  .ringBox { display: none; top: 150px; width: 900px; height: 850px; cursor: grab; touch-action: none; }
+  .ringBox canvas { width: 100%; height: 100%; display: block; }
   #ringReset { display: none; z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
                font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
                border-radius: 8px; }
-  #ringMice { display: none; z-index: 4; position: absolute; left: 160px; top: 958px; gap: 6px; align-items: center;
-              font: 400 17px Inter, Arial, sans-serif; color: #8b93a1; }
-  #ringMice button { font: 500 16px Inter, Arial, sans-serif; color: #aeb8c8; background: #141b26; cursor: pointer;
-                     border: 1px solid #2b3648; border-radius: 7px; padding: 5px 9px; }
-  #ringMice button.on { color: #111; background: var(--accent); border-color: var(--accent); }
   /* a slide that shows a figure (a picture file): it sits on a white card and can be moved and resized */
   #figureBox { display: none; background: #fff; border-radius: 10px; padding: 14px; box-sizing: border-box; }
   #figureBox img { display: block; width: 100%; height: auto; pointer-events: none; }
@@ -189,9 +184,9 @@
     </div>
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
     <div id="figureBox" class="item"><img alt=""></div>
-    <div id="ringBox" class="item"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 50px"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 970px"><canvas></canvas></div>
     <button id="ringReset">&#10226; Reset view</button>
-    <div id="ringMice"></div>
     <div id="banner" class="item"><div id="bannerWords"></div></div>
     <div id="atlasUI">
       <button id="resetView">&#10226; Top view</button>
@@ -234,8 +229,8 @@
 
 <script src="atlas/three.min.js" defer></script>
 <script src="atlas/atlas_data.js" defer></script>
-<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 7, "loop": true, "banner": "What is the structure of\nrepresentational drift?"}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}, {"title": "Real data", "clips": 0, "ring": true}, {"title": "Summary", "clips": 0, "figure": "figures/summary.webp"}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]], "info": {"Visual cortex": {"type": "Sensory cortex", "sets": [{"name": "Marks", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; drifting gratings and a natural movie", "span": "5\u20137 weeks", "sessions": "5\u20137, weekly", "neurons": "3,318", "animals": "12 mice", "method": "two-photon imaging", "cite": "Marks & Goard, 2021"}, {"name": "Ziv", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; a natural movie, six visual areas", "span": "3 days", "sessions": "3", "neurons": "60,796", "animals": "328 fields of view", "method": "two-photon imaging", "cite": "Deitch et al., 2021"}, {"name": "Bauer", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; 12 drifting grating directions", "span": "21\u201330 days", "sessions": "12\u201317", "neurons": "1,104", "animals": "6 mice", "method": "two-photon imaging", "cite": "Bauer et al., 2024"}]}, "Auditory cortex": {"type": "Sensory cortex", "sets": [{"name": "Noda", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "23 days", "sessions": "5\u20138", "neurons": "4,216", "animals": "9 mice", "method": "two-photon imaging", "cite": "Noda et al., 2025"}, {"name": "Aschauer", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "7 days", "sessions": "4", "neurons": "21,830", "animals": "12 mice", "method": "two-photon imaging", "cite": "Aschauer et al., 2022"}]}, "Retrosplenial cortex": {"type": "Association cortex", "sets": [{"name": "Franco", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; the context tells which way to turn", "span": "5 days", "sessions": "5", "neurons": "3,646", "animals": "6 mice", "method": "two-photon imaging", "cite": "Franco & Goard, 2021"}]}, "Posterior parietal cortex": {"type": "Association cortex", "sets": [{"name": "Harvey", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; a visual cue tells which way to turn", "span": "7\u201327 days", "sessions": "8\u201320", "neurons": "184", "animals": "5 mice", "method": "two-photon imaging", "cite": "Driscoll et al., 2017"}]}, "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Zhang", "domain": "Economic choice", "picture": "choice", "kind": "Economic choice", "task": "Head-fixed; choose between two juice offers, cued by odor", "span": "3\u20137 sessions", "sessions": "3\u20137", "neurons": "246", "animals": "7 mice", "method": "two-photon imaging", "cite": ""}]}, "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Muysers", "domain": "Maze", "picture": "maze", "kind": "Odor-guided M-maze", "task": "Freely moving; an odor tells which arm to run to", "span": "24 days", "sessions": "13", "neurons": "496", "animals": "7 mice", "method": "miniscope imaging", "cite": "Muysers et al., 2024"}]}, "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [{"name": "ACC", "domain": "Open arena", "picture": "arena", "kind": "Open arena with objects", "task": "Freely moving; exploring objects in an arena", "span": "8 days", "sessions": "8", "neurons": "3,442", "animals": "7 mice", "method": "miniscope imaging", "cite": "Descamps et al., 2026"}]}, "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [{"name": "Gonzalez", "domain": "Linear track", "picture": "track", "kind": "Linear track", "task": "Freely moving; running back and forth on a 1.5 m track", "span": "10 days", "sessions": "10", "neurons": "9,636", "animals": "9 mice", "method": "miniscope imaging", "cite": "Gonzalez et al., 2019"}, {"name": "Vaidya", "domain": "Linear track", "picture": "track", "kind": "Linear treadmill", "task": "Head-fixed; two reward places that swap in blocks", "span": "7 days", "sessions": "7", "neurons": "2,511", "animals": "10 mice", "method": "two-photon imaging", "cite": "Vaidya et al., 2025"}, {"name": "Climer", "domain": "Linear track", "picture": "track", "kind": "Virtual linear track", "task": "Head-fixed; a 3 m track in virtual reality", "span": "5 days", "sessions": "5", "neurons": "3,059", "animals": "23 mice", "method": "two-photon imaging", "cite": "Climer et al., 2025"}, {"name": "Keinath", "domain": "Open arena", "picture": "arena", "kind": "Open arena", "task": "Freely moving; the same square arena every 6 days", "span": "31 days", "sessions": "6", "neurons": "300", "animals": "5 mice", "method": "miniscope imaging", "cite": "Keinath et al., 2022"}]}, "Postsubiculum": {"type": "Hippocampal formation", "sets": [{"name": "Peyrache", "domain": "Open arena", "picture": "direction", "kind": "Open arena (head direction)", "task": "Freely moving; exploring an open arena", "span": "7 sessions", "sessions": "7", "neurons": "374", "animals": "8 mice", "method": "miniscope imaging", "cite": "Skromne Carrasco et al., 2026"}]}}, "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"], "domains": ["Passive viewing", "Passive listening", "Linear track", "Open arena", "Maze"], "hidden": ["Orbitofrontal cortex"]}, "ring": {"mice": [{"mouse": "A0671", "day_first": 1, "day_last": 29, "neurons": 198, "first": [[-0.3707, 0.2889, -0.6179], [-0.5005, 0.1302, -0.6484], [-0.5732, 0.0883, -0.6048], [-0.5259, -0.0986, -0.4637], [-0.4985, -0.1911, -0.3795], [-0.3859, -0.3727, -0.2807], [-0.2864, -0.5603, -0.0712], [-0.1588, -0.5791, -0.005], [-0.051, -0.6235, -0.0695], [0.0957, -0.5893, 0.0276], [0.5193, -0.5208, 0.536], [0.5235, -0.3145, 0.5118], [0.5569, -0.2715, 0.6251], [0.5636, -0.0929, 0.56], [0.5681, -0.0005, 0.5141], [0.3955, 0.1624, 0.4358], [0.3327, 0.2747, 0.4402], [0.1857, 0.3256, 0.2286], [0.1195, 0.4022, 0.1571], [0.0873, 0.5083, 0.0023], [-0.0177, 0.5655, -0.0501], [-0.1373, 0.5842, -0.1902], [-0.1582, 0.513, -0.2709], [-0.284, 0.3716, -0.3869]], "last": [[-0.9502, 0.0365, 0.314], [-1.0675, 0.0722, 0.456], [-1.0772, 0.0755, 0.5178], [-0.8457, -0.061, 0.4487], [-0.6693, -0.2758, 0.3081], [-0.4864, -0.5008, 0.1646], [-0.3174, -0.9627, -0.129], [-0.1455, -0.8892, -0.1863], [0.1383, -0.8593, -0.3747], [0.3206, -0.7869, -0.2873], [0.5556, -0.7394, -0.3405], [0.8026, -0.4944, -0.2073], [0.9035, -0.2105, -0.0594], [0.9606, -0.0358, -0.1389], [1.0317, 0.0853, -0.212], [0.9398, 0.431, -0.1724], [0.5582, 0.6358, -0.2674], [0.4638, 0.7463, -0.1071], [0.2784, 0.8156, -0.0943], [0.1728, 0.7987, -0.0877], [-0.0164, 0.7736, -0.0308], [-0.2659, 0.6232, 0.1197], [-0.4361, 0.5456, 0.1432], [-0.8483, 0.1766, 0.223]], "axis": [-0.12197, -0.98421, -0.12831], "angle": 1.12938, "size": 0.70234, "gap_csv": 0.224}], "start": "A0671"}}</script>
-<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "ring-title-all", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Real data: the head-direction ring, first day and last day", "color": "#e6e9ef", "bold": true}, {"id": "ring-credit-all", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Postsubiculum head-direction cells.  Data: Skromne Carrasco et al. (2026).  Drag to turn the picture.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "figure": {"x": 380, "y": 150, "w": 1160}, "texts": [{"id": "summary-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Summary across brain regions", "color": "#e6e9ef", "bold": true}]}]}</script>
+<script id="deck" type="application/json">{"version": 2, "slides": [{"title": "Cover", "clips": 0}, {"title": "Video 1", "clips": 1}, {"title": "Video 2", "clips": 7, "loop": true, "banner": "What is the structure of\nrepresentational drift?"}, {"title": "Brain regions", "clips": 0, "atlas": true}, {"title": "Geometry", "clips": 3, "halves": true}, {"title": "Real data", "clips": 0, "ring": true}, {"title": "Summary", "clips": 0, "figure": "figures/summary.webp"}], "atlas": {"regions": [["Hippocampus CA1", "#ff9766"], ["Posterior parietal cortex", "#bb96ff"], ["Visual cortex", "#4fdbc7"], ["Auditory cortex", "#61aaff"], ["Retrosplenial cortex", "#ffd166"], ["Orbitofrontal cortex", "#ff7eb6"], ["Medial prefrontal cortex", "#a3e635"], ["Postsubiculum", "#d9b38c"], ["Anterior cingulate cortex", "#f2665f"]], "info": {"Visual cortex": {"type": "Sensory cortex", "sets": [{"name": "Marks", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; drifting gratings and a natural movie", "span": "5\u20137 weeks", "sessions": "5\u20137, weekly", "neurons": "3,318", "animals": "12 mice", "method": "two-photon imaging", "cite": "Marks & Goard, 2021"}, {"name": "Ziv", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; a natural movie, six visual areas", "span": "3 days", "sessions": "3", "neurons": "60,796", "animals": "328 fields of view", "method": "two-photon imaging", "cite": "Deitch et al., 2021"}, {"name": "Bauer", "domain": "Passive viewing", "picture": "viewing", "kind": "Passive viewing", "task": "Head-fixed; 12 drifting grating directions", "span": "21\u201330 days", "sessions": "12\u201317", "neurons": "1,104", "animals": "6 mice", "method": "two-photon imaging", "cite": "Bauer et al., 2024"}]}, "Auditory cortex": {"type": "Sensory cortex", "sets": [{"name": "Noda", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "23 days", "sessions": "5\u20138", "neurons": "4,216", "animals": "9 mice", "method": "two-photon imaging", "cite": "Noda et al., 2025"}, {"name": "Aschauer", "domain": "Passive listening", "picture": "listening", "kind": "Passive listening", "task": "Head-fixed; 34 sounds (pure tones and complex sounds)", "span": "7 days", "sessions": "4", "neurons": "21,830", "animals": "12 mice", "method": "two-photon imaging", "cite": "Aschauer et al., 2022"}]}, "Retrosplenial cortex": {"type": "Association cortex", "sets": [{"name": "Franco", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; the context tells which way to turn", "span": "5 days", "sessions": "5", "neurons": "3,646", "animals": "6 mice", "method": "two-photon imaging", "cite": "Franco & Goard, 2021"}]}, "Posterior parietal cortex": {"type": "Association cortex", "sets": [{"name": "Harvey", "domain": "Maze", "picture": "maze", "kind": "Virtual T-maze", "task": "Head-fixed; a visual cue tells which way to turn", "span": "7\u201327 days", "sessions": "8\u201320", "neurons": "184", "animals": "5 mice", "method": "two-photon imaging", "cite": "Driscoll et al., 2017"}]}, "Orbitofrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Zhang", "domain": "Economic choice", "picture": "choice", "kind": "Economic choice", "task": "Head-fixed; choose between two juice offers, cued by odor", "span": "3\u20137 sessions", "sessions": "3\u20137", "neurons": "246", "animals": "7 mice", "method": "two-photon imaging", "cite": ""}]}, "Medial prefrontal cortex": {"type": "Frontal cortex", "sets": [{"name": "Muysers", "domain": "Maze", "picture": "maze", "kind": "Odor-guided M-maze", "task": "Freely moving; an odor tells which arm to run to", "span": "24 days", "sessions": "13", "neurons": "496", "animals": "7 mice", "method": "miniscope imaging", "cite": "Muysers et al., 2024"}]}, "Anterior cingulate cortex": {"type": "Frontal cortex", "sets": [{"name": "ACC", "domain": "Open arena", "picture": "arena", "kind": "Open arena with objects", "task": "Freely moving; exploring objects in an arena", "span": "8 days", "sessions": "8", "neurons": "3,442", "animals": "7 mice", "method": "miniscope imaging", "cite": "Descamps et al., 2026"}]}, "Hippocampus CA1": {"type": "Hippocampal formation", "sets": [{"name": "Gonzalez", "domain": "Linear track", "picture": "track", "kind": "Linear track", "task": "Freely moving; running back and forth on a 1.5 m track", "span": "10 days", "sessions": "10", "neurons": "9,636", "animals": "9 mice", "method": "miniscope imaging", "cite": "Gonzalez et al., 2019"}, {"name": "Vaidya", "domain": "Linear track", "picture": "track", "kind": "Linear treadmill", "task": "Head-fixed; two reward places that swap in blocks", "span": "7 days", "sessions": "7", "neurons": "2,511", "animals": "10 mice", "method": "two-photon imaging", "cite": "Vaidya et al., 2025"}, {"name": "Climer", "domain": "Linear track", "picture": "track", "kind": "Virtual linear track", "task": "Head-fixed; a 3 m track in virtual reality", "span": "5 days", "sessions": "5", "neurons": "3,059", "animals": "23 mice", "method": "two-photon imaging", "cite": "Climer et al., 2025"}, {"name": "Keinath", "domain": "Open arena", "picture": "arena", "kind": "Open arena", "task": "Freely moving; the same square arena every 6 days", "span": "31 days", "sessions": "6", "neurons": "300", "animals": "5 mice", "method": "miniscope imaging", "cite": "Keinath et al., 2022"}]}, "Postsubiculum": {"type": "Hippocampal formation", "sets": [{"name": "Peyrache", "domain": "Open arena", "picture": "direction", "kind": "Open arena (head direction)", "task": "Freely moving; exploring an open arena", "span": "7 sessions", "sessions": "7", "neurons": "374", "animals": "8 mice", "method": "miniscope imaging", "cite": "Skromne Carrasco et al., 2026"}]}}, "types": ["Sensory cortex", "Association cortex", "Frontal cortex", "Hippocampal formation"], "domains": ["Passive viewing", "Passive listening", "Linear track", "Open arena", "Maze"], "hidden": ["Orbitofrontal cortex"]}, "ring": {"panels": [{"first": [[-0.3707, 0.2889, -0.6179], [-0.5005, 0.1302, -0.6484], [-0.5732, 0.0883, -0.6048], [-0.5259, -0.0986, -0.4637], [-0.4985, -0.1911, -0.3795], [-0.3859, -0.3727, -0.2807], [-0.2864, -0.5603, -0.0712], [-0.1588, -0.5791, -0.005], [-0.051, -0.6235, -0.0695], [0.0957, -0.5893, 0.0276], [0.5193, -0.5208, 0.536], [0.5235, -0.3145, 0.5118], [0.5569, -0.2715, 0.6251], [0.5636, -0.0929, 0.56], [0.5681, -0.0005, 0.5141], [0.3955, 0.1624, 0.4358], [0.3327, 0.2747, 0.4402], [0.1857, 0.3256, 0.2286], [0.1195, 0.4022, 0.1571], [0.0873, 0.5083, 0.0023], [-0.0177, 0.5655, -0.0501], [-0.1373, 0.5842, -0.1902], [-0.1582, 0.513, -0.2709], [-0.284, 0.3716, -0.3869]], "last": [[-0.9502, 0.0365, 0.314], [-1.0675, 0.0722, 0.456], [-1.0772, 0.0755, 0.5178], [-0.8457, -0.061, 0.4487], [-0.6693, -0.2758, 0.3081], [-0.4864, -0.5008, 0.1646], [-0.3174, -0.9627, -0.129], [-0.1455, -0.8892, -0.1863], [0.1383, -0.8593, -0.3747], [0.3206, -0.7869, -0.2873], [0.5556, -0.7394, -0.3405], [0.8026, -0.4944, -0.2073], [0.9035, -0.2105, -0.0594], [0.9606, -0.0358, -0.1389], [1.0317, 0.0853, -0.212], [0.9398, 0.431, -0.1724], [0.5582, 0.6358, -0.2674], [0.4638, 0.7463, -0.1071], [0.2784, 0.8156, -0.0943], [0.1728, 0.7987, -0.0877], [-0.0164, 0.7736, -0.0308], [-0.2659, 0.6232, 0.1197], [-0.4361, 0.5456, 0.1432], [-0.8483, 0.1766, 0.223]], "axis": [-0.12197, -0.98421, -0.12831], "angle": 1.12938, "size": 0.70234, "title": "Head direction (postsubiculum)", "closed": true, "who": "mouse A0671, 198 neurons", "what": "light to dark: head direction 0\u00b0 to 345\u00b0", "day_first": 1, "day_last": 29}, {"first": [[0.0695, -0.0634, 0.0444], [0.1648, 0.0132, -0.1095], [0.2556, 0.0084, -0.1546], [0.3328, -0.0551, -0.1926], [0.3561, -0.1302, -0.1855], [0.3115, -0.2193, -0.1362], [0.2428, -0.2555, -0.1164], [0.1732, -0.2729, -0.0906], [0.121, -0.2977, -0.0502], [0.0773, -0.345, -0.0317], [0.0144, -0.3549, 0.0137], [-0.0411, -0.3118, 0.013], [-0.0824, -0.2915, 0.018], [-0.1608, -0.244, -0.0292], [-0.2158, -0.21, -0.0526], [-0.2892, -0.1651, -0.056], [-0.3334, -0.1154, -0.0707], [-0.3606, -0.0512, -0.0484], [-0.3896, -0.0107, -0.0166], [-0.3891, 0.0376, 0.0232], [-0.3926, 0.0854, 0.0596], [-0.3623, 0.1129, 0.0954], [-0.3121, 0.1206, 0.1094], [-0.2464, 0.1203, 0.0984], [-0.1846, 0.1389, 0.0991], [-0.1288, 0.1562, 0.0945], [-0.065, 0.1147, 0.1149], [-0.0148, 0.0837, 0.1114], [0.0181, 0.0582, 0.1504], [0.009, 0.0106, 0.1507], [-0.002, -0.0556, 0.1807], [-0.0068, -0.0701, 0.201], [-0.0159, -0.0379, 0.1334], [0.025, -0.024, 0.0092], [0.0665, -0.0094, -0.1637], [0.061, 0.055, -0.2723], [0.0612, 0.0834, -0.3175], [0.1198, 0.1381, -0.2721], [0.1544, 0.2282, -0.1936], [0.1694, 0.2932, -0.1682], [0.1884, 0.3495, -0.1577], [0.1743, 0.3743, -0.1351], [0.1882, 0.3696, -0.0981], [0.1623, 0.3177, -0.0314], [0.149, 0.2378, 0.0858], [0.1249, 0.1554, 0.2082], [0.1141, 0.095, 0.3031], [0.0523, 0.0129, 0.3451], [0.0144, -0.0768, 0.3076], [0.0219, -0.1033, 0.1806]], "last": [[0.4236, -1.1897, 0.3471], [0.4359, -1.3711, 0.3023], [0.3756, -1.4872, 0.2916], [0.2885, -1.5536, 0.2294], [0.1707, -1.5916, 0.1231], [0.0122, -1.5972, 0.0016], [-0.138, -1.5664, -0.1444], [-0.3366, -1.5168, -0.3344], [-0.5486, -1.426, -0.5107], [-0.7681, -1.2686, -0.7185], [-0.9709, -1.0331, -0.8881], [-1.1044, -0.7885, -0.918], [-1.2221, -0.5351, -0.8878], [-1.3491, -0.2997, -0.8566], [-1.463, -0.0323, -0.7454], [-1.6367, 0.2372, -0.6493], [-1.7737, 0.5252, -0.5102], [-1.9204, 0.8342, -0.3546], [-1.9179, 1.0228, -0.1631], [-1.7959, 1.0896, 0.0655], [-1.6335, 1.1538, 0.2762], [-1.3972, 1.1716, 0.4722], [-1.1248, 1.1826, 0.6456], [-0.7331, 1.2055, 0.7522], [-0.344, 1.2046, 0.8362], [0.031, 1.1747, 0.8863], [0.3154, 1.1331, 0.9088], [0.3791, 0.896, 0.9205], [0.2908, 0.5291, 0.9219], [0.2824, 0.3313, 0.9161], [0.3543, 0.3021, 0.8834], [0.3925, 0.2639, 0.7195], [0.4398, 0.2971, 0.27], [0.5648, 0.3405, -0.376], [0.8676, 0.5191, -0.8521], [1.1923, 0.7797, -1.0869], [1.4539, 0.9471, -1.1974], [1.626, 1.0327, -1.243], [1.718, 1.0713, -1.2622], [1.7057, 1.0033, -1.1056], [1.6185, 0.7571, -0.6892], [1.4898, 0.4905, -0.217], [1.3567, 0.2912, 0.2159], [1.1755, 0.117, 0.5579], [0.8843, -0.2546, 0.757], [0.6205, -0.6069, 0.7951], [0.5161, -0.7968, 0.8541], [0.4334, -0.9049, 0.7991], [0.3766, -1.0045, 0.5525], [0.386, -1.0791, 0.4094]], "axis": [-0.28722, 0.17358, 0.942], "angle": 0.76025, "size": 0.17129, "title": "Position on a track (CA1)", "closed": false, "who": "mouse CM28, 268 neurons", "what": "light to dark: position along the belt, start to end", "day_first": 1, "day_last": 7}]}}</script>
+<script id="layout-data" type="application/json">{"slides": [{"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "cover-title", "x": 160, "y": 330, "w": 1600, "size": 92, "text": "Geometry of Representational Drift\nacross brains", "color": "#e6e9ef", "bold": true, "align": "center"}, {"id": "cover-author", "x": 160, "y": 640, "w": 1600, "size": 48, "text": "Yile Wang", "color": "#e6e9ef", "align": "center"}, {"id": "cover-event", "x": 160, "y": 730, "w": 1600, "size": 36, "text": "MoMo meeting \u00b7 12/15/26", "color": "#8b93a1", "align": "center"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title1", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "title2", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "atlas": {"x": 160, "y": 150, "w": 1600}, "texts": [{"id": "brain-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Brain regions in this talk", "color": "#e6e9ef", "bold": true}, {"id": "brain-credit-mouse", "x": 160, "y": 1010, "w": 1600, "size": 22, "text": "Mouse brain: Allen Mouse Brain Common Coordinate Framework (CCFv3), Wang et al. (2020).  Drag to turn the brain.", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "geometry-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Title: press Edit, then click here to type", "color": "#e6e9ef", "bold": true}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "texts": [{"id": "ring-title-three", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Real data: first day and last day", "color": "#e6e9ef", "bold": true}, {"id": "ring-credit-three", "x": 160, "y": 1010, "w": 1600, "size": 30, "text": "Skromne Carrasco et al., 2026;  Vaidya et al., 2025", "color": "#8b93a1"}]}, {"video": {"x": 0, "y": 0, "w": 1920}, "figure": {"x": 380, "y": 150, "w": 1160}, "texts": [{"id": "summary-title", "x": 160, "y": 48, "w": 1600, "size": 54, "text": "Summary across brain regions", "color": "#e6e9ef", "bold": true}]}]}</script>
 <script>
 (function () {
   "use strict";
@@ -310,8 +305,7 @@
       if (!m.clips) {
         stops.push({ slide: i, clip: -1, step: 0 });
         if (m.atlas) stops.push({ slide: i, clip: -1, step: 1, split: true });
-        // the real-data slide: as recorded, then two clicks: the first day is turned, then resized, onto the last
-        if (m.ring) { stops[stops.length - 1].ring = 0; [1, 2].forEach(function (k) { stops.push({ slide: i, clip: -1, step: k, ring: k }); }); }
+        if (m.ring) stops[stops.length - 1].ring = 0;   // the real-data slide: its pictures move on their own clicks
         return;
       }
       // it starts on its first frame, unless it carries straight on from the video slide before it
@@ -731,7 +725,7 @@
     atlasBox.style.display = meta(stop.slide).atlas ? "block" : "none";
     atlasUI.style.display = atlasBox.style.display;
     if (meta(stop.slide).atlas) setSplit(stop.split ? 1 : 0, animate && !!stop.split);
-    ringShow(stop.ring === undefined ? -1 : stop.ring, animate);
+    ringShow(stop.ring !== undefined);
     figureBox.style.display = meta(stop.slide).figure ? "block" : "none";
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
@@ -761,52 +755,43 @@
     drawBanner(!!stop.banner && animate);
     refresh();
   }
-  // ------------------------------------------------ the real-data ring ---
-  // One mouse's head-direction ring on its first and last day, as points in the space of the first
-  // three PCs. Drag to look from any side. One click turns the last day onto the first day (a pure
-  // rotation, the best one in these three PCs), the next click resizes it. The small buttons under
-  // the picture choose the mouse.
-  var ringBox = document.getElementById("ringBox"), ringCanvas = ringBox.querySelector("canvas");
-  var ringReset = document.getElementById("ringReset"), ringMice = document.getElementById("ringMice");
-  var ringData = null;
-  function ringPick(name, keep) {            // show this mouse (and remember it with the layout)
-    var all = (deck.ring || {}).mice || [];
-    ringData = all.filter(function (m) { return m.mouse === name; })[0] || all[0] || null;
-    Array.prototype.forEach.call(ringMice.children, function (b) { if (b.tagName === "BUTTON") b.classList.toggle("on", !!ringData && b.textContent === ringData.mouse); });
-    if (keep && ringData) { layout.ringMouse = ringData.mouse; save(); }
-  }
-  (function () {
-    var all = (deck.ring || {}).mice || [], lead = document.createElement("span");
-    lead.textContent = "mouse"; ringMice.appendChild(lead);
-    all.forEach(function (m) {
-      var b = document.createElement("button"); b.textContent = m.mouse; b.title = m.neurons + " neurons";
-      b.addEventListener("click", function (ev) {
-        ev.stopPropagation(); ringPick(m.mouse, true);
-        if (stops[pos].ring !== undefined) { ring.u = stops[pos].ring; ringDraw(); }
-      });
-      ringMice.appendChild(b);
-    });
-    ringPick(layout.ringMouse || (deck.ring || {}).start, false);
-  })();
+  // ------------------------------------------------ the real-data slide ---
+  // Two pictures side by side, each one animal's activity on its first and last day, as points in
+  // the space of the first three PCs. Drag a picture to look from any side. A click on a picture
+  // turns its last day onto its first day (a pure rotation, the best one in these three PCs); the
+  // next click resizes it; a third click puts it back as recorded.
+  var ringReset = document.getElementById("ringReset");
   var RING_HOME = { spin: -0.78, tip: 0.42 };
-  var ring = { spin: RING_HOME.spin, tip: RING_HOME.tip, u: 0, timer: 0, turned: false };
-  function ringShow(step, animate) {
-    var on = step >= 0 && !!ringData;
-    ringBox.style.display = on ? "block" : "none"; ringReset.style.display = on ? "block" : "none";
-    ringMice.style.display = on && ringMice.children.length > 2 ? "flex" : "none";   // no buttons for a single mouse
-    cancelAnimationFrame(ring.timer);
-    if (!on) return;
-    if (!animate || Math.abs(step - ring.u) < 0.001) { ring.u = step; ringDraw(); return; }
-    var from = ring.u, t0 = performance.now(), long = (from < 1 && step <= 1 ? 3600 : 2000) * Math.abs(step - from);
+  var rings = Array.prototype.map.call(document.querySelectorAll(".ringBox"), function (box, k) {
+    return { box: box, canvas: box.querySelector("canvas"), d: ((deck.ring || {}).panels || [])[k] || null,
+             spin: RING_HOME.spin, tip: RING_HOME.tip, u: 0, timer: 0, turned: false };
+  });
+  var ringsOn = false;
+  function ringShow(on) {
+    if (on && !ringsOn) rings.forEach(function (r) { cancelAnimationFrame(r.timer); r.u = 0; });   // arriving: as recorded
+    ringsOn = on;
+    rings.forEach(function (r) { r.box.style.display = on && r.d ? "block" : "none"; if (!on) cancelAnimationFrame(r.timer); });
+    ringReset.style.display = on ? "block" : "none";
+    if (on) rings.forEach(ringDraw);
+  }
+  function ringGo(r, step, animate) {        // move one picture to a step: 0 as recorded, 1 turned, 2 turned and resized
+    cancelAnimationFrame(r.timer);
+    if (!animate) { r.u = step; ringDraw(r); return; }
+    var from = r.u, t0 = performance.now(), long = (step <= 1 ? 3600 : 2600) * Math.abs(step - from);
     var tick = function (now) {
       var k = Math.min(1, (now - t0) / long), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      ring.u = from + (step - from) * e; ringDraw();
-      if (k < 1) ring.timer = requestAnimationFrame(tick);
+      r.u = from + (step - from) * e; ringDraw(r);
+      if (k < 1) r.timer = requestAnimationFrame(tick);
     };
-    ring.timer = requestAnimationFrame(tick);
+    r.timer = requestAnimationFrame(tick);
   }
-  function ringMoved(u) {                    // the last day's points: u = 0 as recorded, 1 turned, 2 turned and resized
-    var d = ringData, a = Math.min(1, u), b = Math.max(0, u - 1);
+  function ringStep() {                      // for the Next button: the left picture's two steps, then the right one's
+    var r = rings.filter(function (x) { return x.d && Math.round(x.u) < 2; })[0];
+    if (!r) return false;
+    ringGo(r, Math.round(r.u) + 1, true); return true;
+  }
+  function ringMoved(d, u) {                 // the last day's points: u = 0 as recorded, 1 turned, 2 turned and resized
+    var a = Math.min(1, u), b = Math.max(0, u - 1);
     var th = d.angle * a, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * b;
     return d.last.map(function (p) {         // a pure turn about one axis, then a pure resize
       var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
@@ -814,29 +799,30 @@
       return [0, 1, 2].map(function (j) { return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c)); });
     });
   }
-  function ringReach(pts) {                  // the largest coordinate among these points
-    var m = 0; pts.forEach(function (p) { p.forEach(function (v) { m = Math.max(m, Math.abs(v)); }); }); return m;
+  function ringReach(pts) {                  // how far the furthest of these points is from the origin
+    var m = 0; pts.forEach(function (p) { m = Math.max(m, Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2])); }); return m;
   }
   function shade(from, to, f) {
     var h = function (c, k) { return parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16); };
     return "rgb(" + [0, 1, 2].map(function (k) { return Math.round(h(from, k) + (h(to, k) - h(from, k)) * f); }).join(",") + ")";
   }
-  function ringDraw() {
-    if (!ringData || ringBox.style.display === "none") return;
-    var d = ringData, w = ringBox.offsetWidth, h = ringBox.offsetHeight, dpr = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, scale);
-    if (ringCanvas.width !== Math.round(w * dpr)) { ringCanvas.width = Math.round(w * dpr); ringCanvas.height = Math.round(h * dpr); }
-    var ctx = ringCanvas.getContext("2d");
+  function ringDraw(r) {
+    if (!r.d || r.box.style.display === "none") return;
+    var d = r.d, w = r.box.offsetWidth, h = r.box.offsetHeight, dpr = Math.min(2, window.devicePixelRatio || 1) * Math.max(1, scale);
+    if (r.canvas.width !== Math.round(w * dpr)) { r.canvas.width = Math.round(w * dpr); r.canvas.height = Math.round(h * dpr); }
+    var ctx = r.canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    // half the side of the box: it fits both rings at every step
-    var L = 1.1 * Math.max(ringReach(d.first.concat(d.last)), ringReach(ringMoved(1)), ringReach(ringMoved(2)));
-    var cs = Math.cos(ring.spin), sn = Math.sin(ring.spin), ct = Math.cos(ring.tip), st = Math.sin(ring.tip);
-    var zoom = h * 0.40 / L, cx = w / 2, cy = h * 0.54;
+    var moved = ringMoved(d, r.u), n = d.first.length, dots = [];      // the last day moves, the first day stays
+    // half the length of the axes: it fits both days as they are now, so the view closes in as the last day shrinks
+    var L = 1.05 * Math.max(ringReach(d.first), ringReach(moved));
+    var cs = Math.cos(r.spin), sn = Math.sin(r.spin), ct = Math.cos(r.tip), st = Math.sin(r.tip);
+    var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.58;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
       var x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs, z = p[2];
       return { x: cx + x * zoom, y: cy - (z * ct - y * st) * zoom, far: y * ct + z * st };
     };
     // three axes that cross at the origin, each named at its positive end
-    ctx.font = "600 26px Inter, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "600 22px Inter, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     var O = see([0, 0, 0]);
     [["PC 1", 0], ["PC 2", 1], ["PC 3", 2]].forEach(function (ax) {
       var a = [0, 0, 0], b = [0, 0, 0]; a[ax[1]] = -0.7 * L; b[ax[1]] = L;
@@ -848,72 +834,79 @@
         var ux = dx / len, uy = dy / len;
         ctx.beginPath(); ctx.moveTo(Z.x + ux * 16, Z.y + uy * 16);
         ctx.lineTo(Z.x - uy * 7, Z.y + ux * 7); ctx.lineTo(Z.x + uy * 7, Z.y - ux * 7); ctx.closePath(); ctx.fill();
-        ctx.fillText(ax[0], Z.x + ux * 52, Z.y + uy * 40);
-      } else ctx.fillText(ax[0], Z.x + 44, Z.y - 26);
+        ctx.fillText(ax[0], Z.x + ux * 46, Z.y + uy * 34);
+      } else ctx.fillText(ax[0], Z.x + 40, Z.y - 24);
     });
     ctx.lineCap = "butt";
-    // the two rings
-    var moved = ringMoved(ring.u), n = d.first.length, dots = [];      // the last day moves, the first day stays
-    var loop = function (pts, colour, dash, width) {
-      ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath();
+    // the two days: points joined in order (into a ring where the conditions go round)
+    var path = function (pts) {
+      ctx.strokeStyle = "rgba(200,205,215,0.55)"; ctx.lineWidth = 2; ctx.beginPath();
       pts.forEach(function (p, i) { var q = see(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
-      ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      if (d.closed) ctx.closePath();
+      ctx.stroke();
     };
-    loop(d.first, "rgba(200,205,215,0.55)", [], 2); loop(moved, "rgba(200,205,215,0.55)", [], 2);
+    path(d.first); path(moved);
     d.first.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
     moved.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
     dots.sort(function (a, b) { return b.far - a.far; });
+    var rad = n > 30 ? 7 : 10;
     dots.forEach(function (q) {
-      ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, 7); ctx.fillStyle = q.c; ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, 7); ctx.fillStyle = q.c; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
     });
-    // what the colours mean, and how far apart the two days are right now
+    // what the picture is, what the colours mean, and how far apart the two days are right now
     var gap = 0; d.first.forEach(function (p, i) {
       var q = moved[i]; gap += Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2));
     });
     gap /= n;
-    ctx.textAlign = "left"; ctx.font = "500 24px Inter, Arial, sans-serif";
+    ctx.textAlign = "left"; ctx.font = "600 26px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
+    ctx.fillText(d.title, 14, 22);
+    ctx.font = "500 21px Inter, Arial, sans-serif";
     var row = function (y, from, to, words) {
       for (var j = 0; j < 5; j++) {
-        ctx.beginPath(); ctx.arc(22 + j * 20, y, 9, 0, 7); ctx.fillStyle = shade(from, to, j / 4); ctx.fill();
+        ctx.beginPath(); ctx.arc(22 + j * 18, y, 8, 0, 7); ctx.fillStyle = shade(from, to, j / 4); ctx.fill();
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
       }
-      ctx.fillStyle = "#e6e9ef"; ctx.fillText(words, 128, y + 1);
+      ctx.fillStyle = "#e6e9ef"; ctx.fillText(words, 116, y + 1);
     };
-    row(26, "#c6dbef", "#08306b", "Day " + d.day_first);
-    row(64, "#fcbba1", "#7a0010", "Day " + d.day_last + (ring.u > 1.5 ? "  (turned and resized)" : ring.u > 0.5 ? "  (turned)" : ""));
-    ctx.font = "300 19px Inter, Arial, sans-serif"; ctx.fillStyle = "#aeb8c8";
-    ctx.fillText("light to dark: head direction 0\u00b0 to 345\u00b0", 14, 102);
-    ctx.fillText("mouse " + d.mouse + ", " + d.neurons + " neurons", 14, 128);
-    ctx.textAlign = "right"; ctx.font = "600 28px Inter, Arial, sans-serif"; ctx.fillStyle = "#ffd166";
-    ctx.fillText(ring.u < 0.5 ? "No transform" : ring.u < 1.5 ? "Rotate" : "Rotate \u2192 scale", w - 14, 28);
-    ctx.font = "400 22px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
-    ctx.fillText("mean distance between the two days: " + gap.toFixed(2), w - 14, 66);
+    row(64, "#c6dbef", "#08306b", "Day " + d.day_first);
+    row(98, "#fcbba1", "#7a0010", "Day " + d.day_last);
+    ctx.textAlign = "right"; ctx.font = "600 25px Inter, Arial, sans-serif"; ctx.fillStyle = "#ffd166";
+    ctx.fillText(r.u < 0.5 ? "No transform" : r.u < 1.5 ? "Rotate" : "Rotate → scale", w - 14, 66);
+    ctx.font = "400 20px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
+    ctx.fillText("mean distance: " + gap.toFixed(2), w - 14, 98);
   }
-  ringBox.addEventListener("pointerdown", function (ev) {
-    if (editing) return;
-    var x0 = ev.clientX, y0 = ev.clientY, spin0 = ring.spin, tip0 = ring.tip;
-    ring.turned = false; ringBox.setPointerCapture(ev.pointerId); ringBox.style.cursor = "grabbing";
-    var move = function (e) {
-      var dx = e.clientX - x0, dy = e.clientY - y0;
-      if (Math.abs(dx) + Math.abs(dy) > 5) ring.turned = true;
-      ring.spin = spin0 + dx * 0.007;
-      ring.tip = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, tip0 + dy * 0.007));
-      ringDraw();
-    };
-    var up = function () {
-      ringBox.removeEventListener("pointermove", move); ringBox.removeEventListener("pointerup", up);
-      ringBox.removeEventListener("pointercancel", up); ringBox.style.cursor = "";
-    };
-    ringBox.addEventListener("pointermove", move); ringBox.addEventListener("pointerup", up); ringBox.addEventListener("pointercancel", up);
-  });
-  ringBox.addEventListener("click", function (ev) {      // a drag turns the picture and is not a click for "next"
-    if (ring.turned) { ev.stopPropagation(); ring.turned = false; }
+  rings.forEach(function (r) {
+    r.box.addEventListener("pointerdown", function (ev) {
+      if (editing) return;
+      var x0 = ev.clientX, y0 = ev.clientY, spin0 = r.spin, tip0 = r.tip;
+      r.turned = false; r.box.setPointerCapture(ev.pointerId); r.box.style.cursor = "grabbing";
+      var move = function (e) {
+        var dx = e.clientX - x0, dy = e.clientY - y0;
+        if (Math.abs(dx) + Math.abs(dy) > 5) r.turned = true;
+        if (!r.turned) return;
+        r.spin = spin0 + dx * 0.007;
+        r.tip = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, tip0 + dy * 0.007));
+        ringDraw(r);
+      };
+      var up = function () {
+        r.box.removeEventListener("pointermove", move); r.box.removeEventListener("pointerup", up);
+        r.box.removeEventListener("pointercancel", up); r.box.style.cursor = "";
+      };
+      r.box.addEventListener("pointermove", move); r.box.addEventListener("pointerup", up); r.box.addEventListener("pointercancel", up);
+    });
+    r.box.addEventListener("click", function (ev) {      // a click moves this picture on; a drag only turns it
+      if (editing) return;
+      ev.stopPropagation();
+      if (r.turned) { r.turned = false; return; }
+      var at = Math.round(r.u);
+      if (at >= 2) ringGo(r, 0, false); else ringGo(r, at + 1, true);
+    });
   });
   ringReset.addEventListener("click", function (ev) {
-    ev.stopPropagation(); ring.spin = RING_HOME.spin; ring.tip = RING_HOME.tip; ringDraw();
+    ev.stopPropagation(); rings.forEach(function (r) { r.spin = RING_HOME.spin; r.tip = RING_HOME.tip; ringDraw(r); });
   });
-  window.addEventListener("resize", function () { setTimeout(ringDraw, 80); });
+  window.addEventListener("resize", function () { setTimeout(function () { rings.forEach(ringDraw); }, 80); });
   // ----------------------------------------------------- the banner ---
   var banner = document.getElementById("banner"), bannerWords = document.getElementById("bannerWords");
   function bannerBox() {                     // where this slide keeps its banner (made on first use)
@@ -983,6 +976,7 @@
       var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
       if (waiting) { playHalf(waiting); return; }
     }
+    if (stops[pos].ring !== undefined && skipHalves !== true && ringStep()) return;   // Next moves the pictures first
     if (pos >= stops.length - 1) { flash("End of the talk"); return; }
     pos += 1;
     show(true);

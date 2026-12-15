@@ -1,16 +1,15 @@
 """
-Make ring_data.json for the "real data" slide of the talk: for every mouse, its head-direction
-ring on the first and on the last day as 3D points (the "No transform" panel of the csv), and the
-turn and the resize that bring the LAST day onto the FIRST day (the first day stays put; in the
-csv's own aligned panel it is the other way round).
+Make ring_data.json for the "real data" slide of the talk: two pictures side by side, each one
+animal's activity on its first and on its last day as 3D points (first three PCs), and the turn
+and the resize that bring the LAST day onto the FIRST day (the first day stays put; in the
+source files' own aligned panels it is the other way round).
 
-    python3 ring_data.py <first_vs_last_3d_coordinates.csv>
+    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM28_day1_vs_7_3d_points.json>
 
 The turn and resize are worked out here, in the three PCs of the picture: the best pure rotation
 (no mirror image) and one resize factor, by Procrustes. So the animation is a clean turn followed
-by a clean resize. It is not the csv's own "Rotate -> scale" panel: that alignment was done in
-more PCs than three, and its result cannot be reached by a pure turn in the picture. The gap that
-the csv's alignment reaches is kept as "gap_csv", for comparison.
+by a clean resize. It is not the source files' own "Rotate -> scale" panel: that alignment was
+done in more PCs than three, and its result cannot be reached by a pure turn in the picture.
 """
 import csv
 import json
@@ -28,41 +27,54 @@ def gap(a, b):
     return float(np.linalg.norm(a - b, axis=1).mean())
 
 
-def main(source):
+def fit(first, last):
+    u, sv, vt = np.linalg.svd(last.T @ first)
+    keep = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])      # a rotation, never a mirror image
+    turn = (u @ keep @ vt).T
+    size = float((sv * np.diag(keep)).sum() / (last ** 2).sum())
+    angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
+    axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
+    axis = axis / np.linalg.norm(axis)
+    print(f"  turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
+          f"{gap(last @ turn.T, first):.2f} -> {gap(size * last @ turn.T, first):.2f}")
+    return {"first": first.round(4).tolist(), "last": last.round(4).tolist(),
+            "axis": axis.round(5).tolist(), "angle": round(angle, 5), "size": round(size, 5)}
+
+
+def head_direction(source):
     rows = list(csv.DictReader(open(source)))
-    mice = []
-    for name in sorted({r["mouse"] for r in rows}):
-        mine = [r for r in rows if r["mouse"] == name]
+    name = [n for n in sorted({r["mouse"] for r in rows}) if SHOW[0] in n][0]
+    mine = [r for r in rows if r["mouse"] == name]
 
-        def ring(panel, session):
-            pick = sorted((r for r in mine if r["panel"] == panel and r["session"] == session),
-                          key=lambda r: int(r["condition_index"]))
-            return np.array([[float(r[c]) for c in ("PC1", "PC2", "PC3")] for r in pick]), pick[0]
+    def ring(session):
+        pick = sorted((r for r in mine if r["panel"] == "No transform" and r["session"] == session),
+                      key=lambda r: int(r["condition_index"]))
+        return np.array([[float(r[c]) for c in ("PC1", "PC2", "PC3")] for r in pick]), pick[0]
 
-        first, info1 = ring("No transform", "first day")
-        last, info2 = ring("No transform", "last day")
-        csv_aligned, _ = ring("Rotate -> scale", "first day")
-        u, sv, vt = np.linalg.svd(last.T @ first)
-        keep = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])      # a rotation, never a mirror image
-        turn = (u @ keep @ vt).T
-        size = float((sv * np.diag(keep)).sum() / (last ** 2).sum())
-        angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
-        axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
-        axis = axis / np.linalg.norm(axis)
-        mice.append({
-            "mouse": name.split("_")[0].replace("sub-", ""),
-            "day_first": int(float(info1["day"])), "day_last": int(float(info2["day"])),
-            "neurons": int(info1["n_neurons"]),
-            "first": first.round(4).tolist(), "last": last.round(4).tolist(),
-            "axis": axis.round(5).tolist(), "angle": round(angle, 5), "size": round(size, 5),
-            "gap_csv": round(gap(csv_aligned, last), 3),
-        })
-        m = mice[-1]
-        print(f"{m['mouse']}: day {m['day_first']} and {m['day_last']}, {m['neurons']} neurons, "
-              f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
-              f"{gap(last @ turn.T, first):.2f} -> {gap(size * last @ turn.T, first):.2f}")
-    mice = [m for m in mice if m["mouse"] in SHOW]
-    (HERE / "ring_data.json").write_text(json.dumps({"mice": mice, "start": SHOW[0]}))
+    first, info1 = ring("first day")
+    last, info2 = ring("last day")
+    print(SHOW[0])
+    return dict(fit(first, last), title="Head direction (postsubiculum)", closed=True,
+                who=f"mouse {SHOW[0]}, {int(info1['n_neurons'])} neurons",
+                what="light to dark: head direction 0\u00b0 to 345\u00b0",
+                day_first=int(float(info1["day"])), day_last=int(float(info2["day"])))
+
+
+def belt(source):
+    d = json.load(open(source))
+    first = np.array(d["left_panel_no_transform"]["first_day_points"])
+    last = np.array(d["left_panel_no_transform"]["last_day_points"])
+    print(d["animal"])
+    return dict(fit(first, last), title="Position on a track (CA1)",
+                closed=bool(d["close_the_line_into_a_ring"]),
+                who=f"mouse {d['animal']}, {d['neurons']} neurons",
+                what="light to dark: position along the belt, start to end",
+                day_first=d["first_day"], day_last=d["last_day"])
+
+
+def main(csv_file, json_file):
+    panels = [head_direction(csv_file), belt(json_file)]
+    (HERE / "ring_data.json").write_text(json.dumps({"panels": panels}))
 
 
 if __name__ == "__main__":
