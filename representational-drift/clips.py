@@ -23,6 +23,8 @@ from manim import *
 from drift_model import DAYS, FOLLOW, N_START, WIDTH, LinearDriftModel
 from scenes import ACCENT, BG, INK, MUTED, T, heat_rgb
 
+FIXED_NAME = "fixed decoder"      # the small grey label of the decoder line in the behavior chart
+
 P_LEFT, P_WIDTH = -4.6, 9.2      # left edge and width shared by plot, track and heat map
 PASS_TIME = 5                    # seconds for the rat's single pass along the track
 
@@ -432,6 +434,29 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.play(again.animate(rate_func=linear).set_value(1.0), run_time=8)
         pause()
 
+        # 7b. one more click, after the drift: a thin grey line is drawn into the behavior chart. It
+        #     is what a decoder that was fixed before the drift would have read out: it starts at
+        #     the level of the behavior and falls away. It stays quiet, the behavior is the main line.
+        chart_axes = mouse[0]
+        corner, wide, tall = chart_axes[1].get_start(), chart_axes[1].get_length(), chart_axes[0].get_length()
+
+        def fall(x):
+            return 0.725 - 0.53 / (1 + np.exp(-(x - 0.5) / 0.085)) + 0.012 * np.sin(38 * x)
+
+        fixed = DashedVMobject(
+            VMobject().set_points_smoothly([corner + np.array([wide * x, tall * fall(x), 0])
+                                            for x in np.linspace(0.06, 0.9, 60)]),
+            num_dashes=26, dashed_ratio=0.6).set_stroke(MUTED, 2.5)
+        fixed.set_z_index(-1)                                        # under the behavior line
+        fixed_label = T(FIXED_NAME, 18, MUTED)
+        fixed_label.next_to(corner + np.array([wide * 0.9, tall * fall(0.9), 0]), RIGHT, buff=0.14)
+        phase = ValueTracker(16.0)
+        lighter.clear_updaters()
+        lighter.add_updater(lambda _m: run_chart(phase.get_value()))
+        self.play(Create(fixed, lag_ratio=1), phase.animate(rate_func=linear).set_value(22.0), run_time=3)
+        self.play(FadeIn(fixed_label), phase.animate(rate_func=linear).set_value(23.6), run_time=0.8)
+        pause()
+
         # 8. a piece that can play round and round until the next click: the turnover goes on,
         #    through three more random states and back to where this piece started, so that its
         #    last frame is its first frame. The behavior line wobbles on at the same level.
@@ -457,7 +482,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         def tick_loop(_m=None):                  # the wobble repeats exactly after 20 pi
             light_up()
-            run_chart(16 + 20 * np.pi * around.get_value() / 4)
+            run_chart(23.6 + 20 * np.pi * around.get_value() / 4)
 
         lighter.clear_updaters()
         lighter.add_updater(tick_loop)

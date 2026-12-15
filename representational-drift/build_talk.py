@@ -18,7 +18,7 @@ HERE = Path(__file__).parent
 SLIDES = [
     {"title": "Cover", "clips": 0},
     {"title": "Video 1", "clips": 1},
-    {"title": "Video 2", "clips": 7, "loop": True,
+    {"title": "Video 2", "clips": 8, "loop": True,
      # after the last step, one more click: a white band with this question flies in
      "banner": "What is the structure of\nrepresentational drift?"},
     {"title": "Brain regions", "clips": 0, "atlas": True},

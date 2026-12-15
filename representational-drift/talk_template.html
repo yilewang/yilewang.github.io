@@ -777,10 +777,12 @@
   function ringMoved(d, u) {                 // the last day's points: u = 0 as recorded, 1 turned, 2 turned and resized
     var a = Math.min(1, u), b = Math.max(0, u - 1);
     var th = d.angle * a, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * b;
-    return d.last.map(function (p) {         // a pure turn about one axis, then a pure resize
-      var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
+    // the day that moves (the last day, unless the data says the first): a turn about one axis, then a resize.
+    // Where the alignment was made in more PCs than the three shown, "extra" is what those bring into view.
+    return (d.move === "first" ? d.first : d.last).map(function (p, i) {
+      var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2], x = d.extra ? d.extra[i] : [0, 0, 0];
       var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
-      return [0, 1, 2].map(function (j) { return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c)); });
+      return [0, 1, 2].map(function (j) { return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c) + a * x[j]); });
     });
   }
   function ringReach(pts) {                  // how far the furthest of these points is from the origin
@@ -796,9 +798,10 @@
     if (r.canvas.width !== Math.round(w * dpr)) { r.canvas.width = Math.round(w * dpr); r.canvas.height = Math.round(h * dpr); }
     var ctx = r.canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    var moved = ringMoved(d, r.u), n = d.first.length, dots = [];      // the last day moves, the first day stays
+    var moved = ringMoved(d, r.u), n = d.first.length, dots = [];      // one day moves, the other stays
+    var day1 = d.move === "first" ? moved : d.first, dayN = d.move === "first" ? d.last : moved, still = d.move === "first" ? d.last : d.first;
     // half the length of the axes: it fits both days as they are now, so the view closes in as the last day shrinks
-    var L = 1.05 * Math.max(ringReach(d.first), ringReach(moved));
+    var L = 1.05 * Math.max(ringReach(still), ringReach(moved));
     var cs = Math.cos(r.spin), sn = Math.sin(r.spin), ct = Math.cos(r.tip), st = Math.sin(r.tip);
     var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.58;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
@@ -829,9 +832,9 @@
       if (d.closed) ctx.closePath();
       ctx.stroke();
     };
-    path(d.first); path(moved);
-    d.first.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
-    moved.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
+    path(day1); path(dayN);
+    day1.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
+    dayN.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
     dots.sort(function (a, b) { return b.far - a.far; });
     var rad = n > 30 ? 7 : 10;
     dots.forEach(function (q) {
@@ -839,7 +842,7 @@
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
     });
     // what the picture is, what the colours mean, and how far apart the two days are right now
-    var gap = 0; d.first.forEach(function (p, i) {
+    var gap = 0; still.forEach(function (p, i) {
       var q = moved[i]; gap += Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2));
     });
     gap /= n;
