@@ -103,6 +103,9 @@
                font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
                border-radius: 8px; }
   /* a slide that shows a figure (a picture file): it sits on a white card and can be moved and resized */
+  #papersBox { display: none; position: absolute; left: 1170px; top: 40px; width: 730px; height: 386px; z-index: 3; cursor: pointer; }
+  #papersBox img { display: block; width: 100%; opacity: 0; transition: opacity .35s; pointer-events: none; }
+  #papersBox.on img { opacity: 1; }
   #pipeBox { display: none; position: absolute; left: 103px; top: 145px; width: 1840px; height: 920px; touch-action: none; }
   #pipeBox canvas { display: block; width: 100%; height: 100%; }
   #figureBox { display: none; background: #fff; border-radius: 10px; padding: 14px; box-sizing: border-box; }
@@ -215,6 +218,7 @@
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div><div id="cardPanel"><div id="cardTabs"></div><div id="cardBody"></div></div></div>
     <div id="figureBox" class="item"><img alt=""></div>
     <div id="pipeBox"><canvas></canvas></div>
+    <div id="papersBox"><img alt=""></div>
     <div class="ringBox item" style="left: 45px"><canvas></canvas></div>
     <div class="ringBox item" style="left: 670px"><canvas></canvas></div>
     <div class="ringBox item" style="left: 1295px"><canvas></canvas></div>
@@ -1224,6 +1228,8 @@
     return { set: set };
   })();
 
+  var papersBox = document.getElementById("papersBox");
+  papersBox.addEventListener("click", function (ev) { if (editing) return; ev.stopPropagation(); papersBox.classList.toggle("on"); });
   function show(animate) {                  // put the current stop on screen
     var stop = stops[pos];
     hideHalves();
@@ -1232,6 +1238,10 @@
     if (meta(stop.slide).atlas) setSplit(stop.split ? 1 : 0, animate && !!stop.split);
     ringShow(stop.ring !== undefined);
     pipe.set(stop.pipe, animate);
+    var papers = meta(stop.slide).papers;      // a figure that a click on the empty top right shows or hides
+    papersBox.style.display = papers ? "block" : "none";
+    if (!papers) papersBox.classList.remove("on");
+    else if (papersBox.firstChild.getAttribute("src") !== papers) papersBox.firstChild.src = papers;
     figureBox.style.display = meta(stop.slide).figure ? "block" : "none";
     if (typeof figReset === "function") figReset();
     videoBox.style.display = stop.clip < 0 ? "none" : "";
