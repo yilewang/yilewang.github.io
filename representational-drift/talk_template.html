@@ -867,7 +867,9 @@
     [].forEach.call(cardTabs.children, function (t, i) { t.classList.toggle("on", i === cardShown); });
   }
   function drawCards() {                     // called whenever the picture is drawn: cheap unless the region changed
-    var name = solo && CARDS[solo] && atlas && atlas.split > 0.99 ? solo : null;
+    // as soon as a region is picked, the task squares stay away; the card fades in while the brain glides to the left
+    var name = solo && CARDS[solo] && atlas && atlas.split > 0.02 ? solo : null;
+    cardPanel.style.opacity = atlas ? Math.max(0, Math.min(1, ((atlas.split || 0) - 0.45) / 0.55)) : 0;
     if (name === cardFor) return;
     cardFor = name; cardShown = 0;
     cardPanel.style.display = name ? "block" : "none";
