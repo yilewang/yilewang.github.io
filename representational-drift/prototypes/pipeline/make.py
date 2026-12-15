@@ -55,4 +55,5 @@ data = {"N": N, "S": S, "T": T, "days": DAYS,
         "trials": [np.round(t, 2).tolist() for t in trials], "mean": [np.round(m, 3).tolist() for m in mean], "fit": fits}
 page = (HERE / "template.html").read_text().replace("/*DATA*/", json.dumps(data))
 (HERE / "index.html").write_text(page)
+(HERE.parent.parent / "pipeline_data.json").write_text(json.dumps(data))   # the talk uses the same numbers
 print("wrote index.html", len(page))
