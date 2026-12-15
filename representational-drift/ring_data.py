@@ -4,7 +4,7 @@ animal's activity on its first and on its last day as 3D points (first three PCs
 and the resize that bring the LAST day onto the FIRST day (the first day stays put; in the
 source files' own aligned panels it is the other way round).
 
-    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM37_day1_vs_7_3d_points.json>
+    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM28_day1_vs_7_3d_points.json>
 
 The turn and resize are worked out here, in the three PCs of the picture: the best pure rotation
 (no mirror image) and one resize factor, by Procrustes. So the animation is a clean turn followed
@@ -61,14 +61,28 @@ def head_direction(source):
 
 
 def belt(source):
+    """The CA1 picture follows the file's own alignment (made in 6 PCs): day 1 is moved onto the
+    last day and ends exactly on the file's "Rotate -> scale" points. In the 3 PCs of the picture
+    that is the best pure turn plus what the hidden PCs bring in ("extra"), then a resize."""
     d = json.load(open(source))
     first = np.array(d["left_panel_no_transform"]["first_day_points"])
     last = np.array(d["left_panel_no_transform"]["last_day_points"])
-    print(d["animal"])
-    return dict(fit(first, last), title="Position on a track (CA1)",
-                closed=bool(d["close_the_line_into_a_ring"]),
-                who=f"mouse {d['animal']}, {d['neurons']} neurons",
-                what="light to dark: position along the belt, start to end",
+    aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
+    u, sv, vt = np.linalg.svd(first.T @ aligned)
+    keep = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])
+    turn = (u @ keep @ vt).T
+    size = float(np.sqrt((aligned ** 2).sum() / (first ** 2).sum()))   # a turn keeps the size: the rest is the resize
+    angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
+    axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
+    axis = axis / np.linalg.norm(axis)
+    extra = aligned / size - first @ turn.T
+    print(d["animal"], f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
+          f"{gap(aligned / size, last):.2f} -> {gap(aligned, last):.2f}")
+    return dict(first=first.round(4).tolist(), last=last.round(4).tolist(), move="first",
+                axis=axis.round(5).tolist(), angle=round(angle, 5), size=round(size, 5),
+                extra=extra.round(4).tolist(),
+                title="Position on a track (CA1)", closed=bool(d["close_the_line_into_a_ring"]),
+                who=f"mouse {d['animal']}, {d['neurons']} neurons", what="",
                 day_first=d["first_day"], day_last=d["last_day"])
 
 
