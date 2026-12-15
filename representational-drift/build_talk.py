@@ -27,7 +27,9 @@ SLIDES = [
     # by side; a click on a picture turns its last day onto its first day, the next click resizes it
     {"title": "Real data", "clips": 0, "ring": True},
     # a figure (a file in figures/, copied to talk/figures/), on a white card
-    {"title": "Summary", "clips": 0, "figure": "figures/summary.webp"},
+    # (one more click: a white band with the conclusion flies in)
+    {"title": "Summary", "clips": 0, "figure": "figures/summary.webp", "bannerSize": 64,
+     "banner": "Our preliminary data suggest that representational drift\nis predominantly linear across the brain"},
     # a backup slide (hidden: Next and Back pass over it; a press on its small picture in the strip
     # opens it). Its figure is made by make_trajectories.py.
     {"title": "Trajectories", "clips": 0, "figure": "figures/trajectories.webp"},
