@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data processing prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1014; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font-family: Inter, "Helvetica Neue", Arial, sans-serif; }
+  canvas { display: block; cursor: pointer; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script id="data" type="application/json">{"N": 3, "S": 8, "T": 20, "days": 5, "trials": [[[[1.39, 1.9, 1.49, 0.85, 0.5, 0.35, 0.63, 0.55], [0.53, 0.87, 0.97, 1.67, 1.17, 1.46, 0.69, 0.48], [0.51, 0.35, 0.32, 0.83, 0.89, 1.11, 1.71, 0.91]], [[1.78, 1.56, 1.36, 1.45, 1.08, 0.42, 0.52, 0.63], [0.87, 0.63, 1.14, 1.85, 1.6, 1.3, 0.82, 0.14], [0.13, 0.0, 0.32, 0.87, 0.58, 1.67, 1.86, 1.34]], [[1.35, 1.62, 1.13, 0.79, 0.51, 0.54, 0.56, 0.16], [0.65, 0.46, 1.06, 1.63, 1.53, 1.08, 0.73, 0.29], [0.18, 0.3, 0.64, 0.49, 1.36, 1.41, 0.83, 1.24]], [[1.78, 1.6, 1.24, 0.64, 0.86, 0.65, 0.53, 0.46], [0.81, 0.88, 0.79, 1.73, 1.58, 1.08, 0.86, 0.44], [0.0, 0.76, 0.66, 0.49, 0.77, 1.41, 1.27, 1.43]], [[1.29, 1.51, 1.11, 0.69, 0.81, 0.73, 0.49, 0.34], [0.2, 0.85, 1.53, 1.11, 1.84, 0.55, 0.57, 0.53], [0.0, 0.0, 0.43, 0.75, 0.74, 1.7, 1.4, 1.81]], [[1.38, 1.66, 1.51, 0.95, 1.0, 0.96, 0.5, 0.31], [0.13, 0.47, 1.11, 1.51, 1.52, 1.11, 0.79, 0.08], [0.08, 0.65, 0.6, 0.38, 1.2, 1.18, 1.53, 0.88]], [[1.57, 1.6, 1.63, 1.05, 0.55, 0.43, 0.67, 0.31], [0.4, 0.68, 1.32, 1.78, 2.04, 1.09, 1.0, 0.27], [0.52, 0.4, 0.85, 0.69, 0.76, 1.51, 1.7, 1.28]], [[1.29, 1.37, 2.08, 0.91, 0.79, 0.1, 0.09, 0.32], [0.41, 0.88, 0.86, 1.69, 1.94, 0.88, 0.91, 0.2], [0.45, 0.46, 0.85, 0.35, 0.92, 1.64, 1.31, 1.36]], [[1.14, 1.43, 1.54, 1.06, 1.2, 0.76, 0.7, 0.32], [0.37, 0.71, 0.53, 1.98, 1.37, 0.84, 0.55, 0.67], [0.68, 0.27, 0.51, 0.51, 0.61, 1.4, 1.62, 0.96]], [[1.64, 1.2, 1.42, 0.6, 0.31, 0.21, 0.54, 0.03], [0.39, 1.07, 0.93, 1.53, 1.71, 0.96, 0.79, 0.26], [0.54, 0.38, 0.15, 0.89, 0.84, 1.28, 1.36, 1.23]], [[1.33, 1.65, 1.64, 0.53, 0.43, 0.7, 0.41, 0.46], [0.85, 0.75, 1.23, 1.53, 2.0, 1.38, 0.48, 0.58], [0.05, 0.64, 0.56, 0.48, 0.76, 0.89, 1.8, 1.32]], [[1.27, 1.79, 1.18, 0.71, 0.34, 0.03, 0.98, 0.3], [0.34, 0.9, 0.29, 1.52, 1.53, 0.85, 0.78, 0.0], [0.35, 0.58, 0.0, 0.13, 0.81, 1.33, 1.41, 1.42]], [[1.39, 1.22, 1.29, 0.5, 0.0, 0.0, 0.58, 0.28], [0.9, 0.24, 0.97, 1.58, 1.45, 1.19, 0.66, 0.23], [0.0, 0.06, 0.79, 0.68, 1.18, 1.16, 1.51, 1.09]], [[1.42, 1.58, 1.43, 1.29, 0.27, 0.54, 0.0, 0.61], [0.29, 0.61, 1.11, 1.93, 1.49, 0.95, 0.32, 0.47], [0.1, 0.19, 0.35, 0.66, 0.65, 1.49, 2.03, 0.93]], [[1.67, 2.13, 1.17, 0.99, 0.13, 0.44, 0.24, 0.4], [0.16, 0.42, 0.96, 1.31, 1.34, 1.02, 0.34, 0.36], [0.44, 0.0, 0.4, 0.29, 0.53, 0.96, 1.34, 1.12]], [[1.4, 1.23, 1.58, 0.61, 0.65, 0.63, 0.0, 0.59], [0.96, 0.51, 1.23, 1.47, 1.53, 1.04, 0.51, 0.6], [0.56, 0.34, 0.77, 0.79, 1.04, 1.16, 2.09, 1.69]], [[0.79, 1.31, 1.22, 1.1, 0.84, 0.31, 0.42, 0.53], [0.1, 0.81, 1.03, 1.58, 1.52, 0.8, 0.4, 0.44], [0.38, 0.29, 0.66, 0.43, 0.55, 1.26, 1.55, 1.32]], [[1.65, 1.73, 1.63, 1.03, 0.48, 0.66, 0.29, 0.42], [0.17, 0.69, 1.02, 1.63, 2.01, 1.73, 0.93, 0.43], [0.57, 0.42, 0.23, 0.51, 0.8, 1.2, 1.96, 1.21]], [[1.22, 1.79, 1.17, 0.57, 0.3, 0.51, 0.46, 0.43], [0.31, 0.43, 1.35, 1.16, 1.48, 0.77, 0.56, 0.4], [0.67, 0.0, 0.75, 0.29, 0.95, 1.57, 1.41, 1.33]], [[1.48, 1.57, 1.17, 0.92, 0.55, 0.0, 0.72, 0.42], [0.0, 0.45, 1.56, 1.95, 1.61, 0.68, 0.61, 0.72], [0.46, 0.28, 0.2, 0.74, 0.82, 1.45, 1.74, 1.79]]], [[[1.13, 1.33, 0.62, 0.99, 0.75, 0.68, 0.2, 0.58], [0.6, 1.39, 1.34, 1.71, 1.63, 1.36, 0.29, 0.25], [0.0, 0.12, 0.23, 0.67, 0.77, 1.44, 1.38, 1.93]], [[0.95, 1.93, 1.5, 0.39, 0.77, 0.84, 0.38, 0.88], [0.55, 0.93, 0.96, 1.48, 1.52, 0.97, 0.42, 0.43], [0.0, 0.28, 0.0, 1.03, 1.05, 1.54, 1.82, 1.05]], [[1.68, 0.97, 1.2, 0.78, 0.86, 0.68, 0.41, 0.8], [0.0, 0.78, 1.06, 1.9, 1.34, 0.89, 0.38, 0.24], [0.05, 0.34, 0.0, 0.58, 0.65, 1.37, 1.63, 1.05]], [[0.93, 1.28, 1.27, 0.94, 0.48, 0.41, 0.35, 0.92], [0.93, 0.93, 1.58, 1.37, 1.3, 1.42, 0.31, 0.62], [0.29, 0.22, 0.77, 0.4, 0.92, 0.87, 1.31, 1.23]], [[0.97, 1.2, 1.15, 0.51, 0.0, 0.71, 0.88, 0.41], [0.36, 1.29, 1.44, 1.78, 1.58, 1.04, 0.44, 0.61], [0.14, 0.07, 0.31, 0.61, 1.26, 1.16, 2.24, 1.1]], [[0.96, 1.5, 0.85, 0.56, 0.52, 0.0, 0.64, 0.46], [0.5, 0.96, 1.34, 1.88, 1.78, 1.28, 0.56, 0.74], [0.0, 0.16, 0.69, 0.84, 0.67, 1.26, 1.83, 1.53]], [[1.36, 0.79, 0.74, 0.63, 0.26, 0.67, 0.78, 0.81], [0.54, 0.98, 1.38, 1.54, 1.09, 1.35, 0.63, 0.58], [0.24, 0.0, 0.47, 0.47, 0.72, 1.75, 1.51, 1.45]], [[1.31, 1.68, 0.6, 0.5, 0.69, 0.5, 0.0, 0.76], [0.63, 1.04, 1.24, 1.38, 1.46, 1.0, 0.44, 0.53], [0.29, 0.0, 0.59, 0.85, 1.24, 0.7, 1.62, 1.34]], [[0.82, 1.41, 0.68, 1.02, 0.62, 0.54, 1.15, 0.84], [0.66, 0.49, 1.32, 1.86, 1.7, 0.67, 0.94, 0.89], [0.41, 0.08, 0.0, 0.4, 0.88, 1.48, 1.73, 1.17]], [[0.64, 1.14, 0.72, 1.03, 0.19, 0.79, 0.98, 0.45], [0.82, 0.79, 0.96, 1.23, 1.42, 1.28, 0.06, 0.61], [0.14, 0.0, 0.28, 0.62, 1.0, 1.61, 1.34, 1.87]], [[1.3, 1.09, 0.55, 0.67, 0.4, 0.86, 0.96, 1.21], [0.52, 1.03, 1.06, 1.39, 1.8, 0.97, 0.54, 0.37], [0.27, 0.33, 0.28, 0.33, 1.12, 1.19, 1.49, 1.42]], [[1.14, 0.65, 1.52, 0.9, 1.02, 1.33, 0.53, 0.56], [0.63, 1.07, 1.04, 1.41, 1.68, 0.77, 0.62, 0.74], [0.11, 0.38, 0.28, 0.21, 0.88, 1.35, 1.49, 1.36]], [[1.16, 1.31, 1.1, 0.56, 0.44, 0.55, 0.6, 1.05], [0.04, 0.87, 0.72, 1.31, 1.58, 0.9, 0.9, 0.18], [0.07, 0.0, 0.28, 0.51, 0.89, 1.39, 1.83, 1.36]], [[1.04, 1.13, 0.83, 0.26, 0.18, 0.62, 0.22, 0.83], [0.4, 0.52, 0.97, 1.6, 1.44, 1.01, 0.97, 1.02], [0.0, 0.36, 0.07, 0.23, 0.85, 1.64, 1.47, 1.21]], [[1.42, 1.37, 1.03, 1.15, 0.63, 0.47, 0.48, 0.6], [0.61, 1.08, 1.4, 1.52, 1.1, 1.25, 0.6, 0.18], [0.0, 0.24, 0.4, 0.84, 0.71, 1.91, 1.11, 1.35]], [[1.42, 1.52, 0.81, 0.84, 0.83, 0.86, 0.51, 1.14], [0.13, 0.83, 0.88, 1.37, 1.3, 1.12, 0.22, 0.5], [0.51, 0.19, 0.44, 0.73, 0.82, 1.3, 1.58, 1.47]], [[1.59, 1.66, 0.93, 0.56, 0.23, 0.05, 1.1, 0.83], [0.04, 0.82, 1.78, 1.6, 1.52, 1.04, 0.35, 0.14], [0.0, 0.21, 0.24, 0.8, 1.48, 1.55, 1.8, 1.26]], [[0.72, 1.81, 1.25, 0.99, 0.4, 0.22, 1.11, 0.14], [0.51, 0.68, 1.22, 1.7, 1.61, 0.44, 0.82, 0.0], [0.36, 0.06, 0.01, 0.48, 0.67, 1.4, 1.83, 1.57]], [[1.08, 1.54, 1.19, 1.25, 0.64, 0.51, 0.69, 0.5], [0.48, 0.78, 1.35, 1.69, 1.41, 1.11, 0.37, 0.31], [0.0, 0.0, 0.18, 1.3, 0.66, 1.42, 1.49, 0.94]], [[1.14, 1.25, 0.67, 0.06, 0.49, 0.28, 0.94, 0.63], [0.7, 0.74, 1.58, 1.67, 1.8, 1.03, 0.3, 0.08], [0.05, 0.26, 0.15, 1.28, 1.01, 1.53, 1.61, 1.03]]], [[[1.51, 1.69, 1.67, 0.81, 0.73, 0.38, 0.55, 0.0], [0.95, 1.28, 1.21, 1.48, 1.86, 0.85, 0.55, 0.47], [0.32, 0.02, 0.0, 1.16, 1.2, 1.68, 1.28, 1.48]], [[1.17, 1.75, 1.75, 1.04, 0.82, 0.39, 0.0, 0.56], [0.53, 0.53, 1.19, 1.73, 1.53, 0.7, 0.13, 0.0], [0.2, 0.53, 0.25, 0.52, 1.57, 1.47, 0.35, 0.84]], [[0.85, 1.21, 1.98, 1.32, 0.69, 0.4, 0.67, 0.0], [0.97, 0.77, 1.55, 1.76, 1.31, 1.08, 0.4, 0.77], [0.0, 0.11, 0.27, 1.33, 1.18, 1.52, 1.77, 1.19]], [[1.32, 1.6, 1.54, 1.24, 0.65, 0.0, 0.61, 0.0], [1.27, 1.02, 2.18, 2.01, 1.63, 1.04, 0.0, 0.32], [0.0, 0.07, 0.0, 0.41, 1.57, 1.53, 1.29, 1.02]], [[1.05, 1.39, 1.63, 0.99, 0.91, 0.2, 0.0, 0.0], [0.72, 0.63, 1.21, 1.55, 1.75, 1.0, 0.53, 0.05], [0.11, 0.4, 0.48, 0.97, 1.16, 1.73, 1.45, 1.3]], [[1.18, 2.06, 1.43, 0.72, 0.77, 0.51, 0.58, 0.02], [0.61, 0.86, 1.2, 1.11, 1.69, 1.11, 0.03, 0.0], [0.0, 0.0, 0.65, 0.82, 1.53, 1.17, 1.02, 0.62]], [[0.84, 1.63, 1.67, 1.09, 0.78, 0.0, 0.53, 0.0], [1.11, 1.58, 1.33, 1.85, 1.67, 0.42, 0.0, 0.07], [0.06, 0.28, 0.47, 1.29, 1.23, 1.13, 1.42, 1.02]], [[0.85, 1.79, 1.18, 0.86, 0.78, 0.1, 0.4, 0.26], [0.89, 0.93, 1.19, 1.48, 1.58, 1.15, 0.45, 0.36], [0.29, 0.42, 0.11, 0.99, 1.7, 1.34, 1.29, 1.21]], [[1.18, 1.84, 1.37, 1.22, 1.41, 0.7, 0.0, 0.0], [0.5, 0.93, 0.95, 1.84, 1.97, 1.2, 0.04, 0.19], [0.0, 0.0, 0.9, 0.81, 1.08, 1.61, 1.5, 1.45]], [[1.64, 1.47, 0.89, 1.24, 0.94, 0.87, 0.0, 0.0], [1.18, 1.37, 1.66, 1.68, 1.84, 0.63, 0.0, 0.24], [0.05, 0.27, 0.73, 0.52, 1.44, 1.63, 1.06, 0.96]], [[1.23, 1.62, 1.2, 0.88, 0.42, 0.47, 0.14, 0.0], [0.92, 0.88, 0.98, 1.98, 1.75, 0.89, 0.0, 0.54], [0.0, 0.0, 0.39, 1.46, 1.24, 1.65, 1.76, 1.07]], [[1.13, 1.5, 1.58, 0.9, 0.8, 0.52, 0.13, 0.33], [0.9, 0.84, 1.25, 1.7, 1.45, 0.71, 0.0, 0.28], [0.2, 0.21, 0.21, 1.13, 1.52, 1.26, 1.53, 0.98]], [[1.12, 1.56, 1.38, 0.46, 0.77, 0.08, 0.2, 0.32], [0.69, 0.81, 1.34, 1.8, 1.27, 0.6, 0.36, 0.66], [0.01, 0.27, 0.23, 0.98, 1.37, 1.16, 1.39, 0.97]], [[0.55, 1.47, 1.5, 1.1, 0.79, 0.08, 0.03, 0.08], [0.52, 0.79, 1.61, 1.43, 1.39, 1.23, 0.18, 0.0], [0.07, 0.08, 0.46, 0.55, 1.43, 1.59, 1.93, 1.2]], [[1.11, 1.59, 1.61, 1.01, 0.71, 0.74, 0.36, 0.29], [0.52, 1.05, 0.83, 2.01, 1.39, 0.95, 0.61, 0.0], [0.33, 0.13, 0.75, 0.91, 1.21, 1.86, 1.53, 1.07]], [[0.95, 1.87, 1.37, 1.01, 0.56, 0.41, 0.41, 0.15], [0.76, 0.81, 1.71, 2.12, 1.44, 0.57, 0.32, 0.0], [0.1, 0.14, 0.49, 1.41, 1.85, 1.64, 1.33, 1.31]], [[1.53, 1.22, 1.27, 1.0, 0.31, 0.11, 0.67, 0.0], [0.99, 0.74, 1.58, 1.78, 1.74, 0.44, 0.32, 0.13], [0.23, 0.25, 0.5, 0.97, 1.38, 1.58, 1.29, 0.94]], [[1.07, 1.26, 1.72, 0.73, 1.07, 0.58, 0.0, 0.0], [0.78, 0.67, 1.36, 1.94, 1.6, 0.73, 0.2, 0.65], [0.0, 0.51, 0.97, 0.91, 1.46, 1.96, 1.25, 1.16]], [[1.51, 1.27, 1.55, 1.11, 0.61, 0.8, 0.22, 0.76], [0.97, 0.78, 1.4, 1.51, 1.73, 0.97, 0.0, 0.18], [0.17, 0.09, 0.21, 1.29, 1.74, 1.15, 1.81, 0.54]], [[1.21, 1.36, 1.32, 1.12, 0.44, 0.38, 0.68, 0.29], [1.16, 1.17, 0.92, 2.15, 1.74, 0.96, 0.16, 0.14], [0.0, 0.03, 0.49, 0.97, 1.35, 1.03, 1.23, 0.85]]], [[[1.4, 1.09, 0.71, 0.42, 0.2, 0.6, 1.31, 1.11], [0.59, 1.27, 1.34, 1.25, 0.69, 1.19, 0.86, 0.67], [0.34, 0.33, 0.44, 1.02, 1.05, 1.35, 1.79, 1.39]], [[1.6, 1.24, 1.01, 0.27, 0.57, 0.84, 0.82, 1.06], [0.85, 0.79, 0.86, 1.21, 1.16, 1.29, 0.53, 0.55], [0.0, 0.66, 0.0, 0.59, 1.47, 1.73, 1.41, 1.98]], [[1.43, 0.94, 0.88, 0.56, 0.47, 0.14, 1.49, 0.74], [0.76, 1.47, 1.23, 1.07, 0.87, 1.09, 1.19, 0.5], [0.42, 0.12, 0.2, 0.12, 1.05, 1.6, 1.58, 1.68]], [[1.36, 1.51, 0.86, 0.31, 0.2, 0.7, 1.11, 0.95], [0.79, 0.79, 0.8, 1.26, 1.13, 1.18, 0.89, 0.71], [0.78, 0.01, 0.39, 1.05, 1.5, 1.52, 1.6, 1.16]], [[1.29, 1.24, 0.83, 0.53, 0.46, 0.56, 0.81, 1.08], [0.93, 1.53, 0.73, 1.36, 0.96, 1.22, 1.32, 0.77], [0.03, 0.11, 0.4, 0.56, 0.97, 1.18, 1.57, 1.26]], [[1.53, 1.28, 1.0, 0.0, 0.2, 0.49, 0.92, 0.93], [0.64, 1.51, 1.06, 0.77, 0.95, 1.51, 1.02, 0.41], [0.25, 0.2, 0.32, 0.18, 0.75, 1.32, 1.19, 1.36]], [[1.33, 1.39, 1.08, 0.35, 0.37, 0.84, 1.27, 1.16], [0.63, 1.26, 1.34, 1.12, 1.17, 1.34, 0.72, 0.46], [0.04, 0.3, 0.54, 0.52, 1.43, 1.22, 1.69, 1.38]], [[1.66, 1.04, 1.22, 0.35, 0.0, 0.53, 0.99, 1.56], [0.7, 1.11, 1.65, 1.12, 0.87, 0.76, 0.46, 0.72], [0.61, 0.12, 0.04, 0.71, 0.98, 1.33, 1.73, 1.41]], [[1.22, 1.44, 0.35, 0.1, 0.24, 0.32, 1.39, 0.59], [0.98, 1.24, 1.2, 1.18, 0.87, 0.75, 1.18, 0.59], [0.0, 0.0, 0.0, 0.7, 1.25, 1.27, 1.64, 1.27]], [[1.53, 1.4, 1.03, 0.83, 0.0, 0.86, 0.63, 1.32], [1.02, 1.29, 1.33, 1.05, 0.87, 1.14, 0.69, 0.82], [0.1, 0.3, 0.38, 0.44, 0.91, 1.6, 1.63, 1.55]], [[1.19, 1.23, 0.46, 0.21, 0.63, 0.81, 1.03, 1.18], [0.49, 1.22, 0.83, 0.91, 1.2, 0.77, 0.72, 0.62], [0.34, 0.54, 0.0, 0.54, 1.13, 1.24, 1.52, 1.21]], [[1.24, 1.35, 1.12, 0.47, 0.65, 0.69, 0.61, 1.32], [0.32, 1.09, 1.12, 0.8, 0.97, 0.81, 0.87, 0.55], [0.46, 0.11, 0.45, 0.64, 1.04, 1.39, 1.5, 1.68]], [[1.45, 0.63, 0.51, 0.8, 0.24, 1.35, 1.12, 1.25], [0.7, 1.05, 1.16, 1.3, 1.04, 0.93, 0.59, 0.51], [0.2, 0.17, 0.12, 0.36, 0.89, 0.75, 1.23, 1.19]], [[1.39, 1.0, 0.52, 0.53, 0.25, 0.97, 0.94, 0.94], [0.69, 1.51, 1.47, 1.08, 1.24, 0.57, 1.11, 0.68], [0.25, 0.18, 0.33, 0.49, 0.85, 1.02, 1.95, 1.14]], [[1.23, 1.39, 1.06, 0.68, 0.11, 0.5, 0.94, 0.63], [0.96, 0.64, 1.03, 1.23, 1.15, 0.76, 0.99, 0.82], [0.0, 0.07, 0.39, 0.67, 0.85, 1.26, 2.11, 1.24]], [[1.5, 0.83, 0.87, 0.57, 0.14, 0.45, 1.41, 1.03], [1.01, 0.7, 1.49, 0.54, 0.75, 0.75, 0.78, 0.64], [0.66, 0.68, 0.73, 0.81, 1.0, 0.83, 1.57, 1.24]], [[1.44, 0.92, 0.58, 0.18, 0.45, 0.69, 0.75, 0.69], [0.65, 0.93, 0.97, 1.08, 1.18, 1.11, 0.65, 0.42], [0.66, 0.13, 0.46, 0.67, 1.06, 1.74, 1.54, 1.66]], [[1.43, 1.15, 0.69, 0.25, 0.58, 0.9, 0.8, 1.23], [0.36, 1.12, 1.62, 0.78, 1.09, 0.78, 0.85, 0.37], [0.35, 0.0, 0.23, 0.55, 0.95, 1.85, 1.32, 1.23]], [[0.97, 1.31, 0.8, 0.09, 0.53, 0.72, 1.36, 1.31], [0.82, 0.9, 0.58, 0.92, 1.28, 0.87, 0.61, 0.67], [0.47, 0.88, 0.04, 0.53, 0.68, 1.16, 1.82, 1.36]], [[0.93, 1.5, 1.23, 0.56, 0.04, 0.38, 1.31, 0.86], [0.65, 0.72, 1.57, 0.89, 0.95, 0.73, 0.64, 0.31], [0.55, 0.01, 0.64, 0.29, 1.07, 1.57, 1.29, 1.43]]], [[[0.32, 0.47, 0.65, 0.31, 0.77, 0.67, 1.22, 1.13], [1.61, 1.39, 1.61, 2.0, 1.3, 0.54, 0.0, 0.0], [0.55, 0.15, 0.48, 1.3, 2.15, 1.61, 0.65, 0.46]], [[0.47, 1.07, 0.56, 0.64, 0.2, 0.89, 1.21, 0.91], [0.89, 1.77, 1.43, 1.14, 1.1, 0.0, 0.0, 0.0], [0.0, 0.07, 0.46, 1.04, 1.39, 0.65, 0.92, 1.25]], [[0.54, 1.03, 0.75, 0.78, 0.96, 1.22, 1.22, 0.54], [1.27, 1.19, 1.92, 1.5, 0.91, 0.06, 0.11, 0.25], [0.13, 0.32, 0.4, 1.52, 1.55, 0.61, 1.05, 0.5]], [[0.44, 0.59, 0.54, 1.06, 0.72, 1.11, 1.26, 0.68], [0.97, 1.61, 1.65, 1.3, 1.04, 0.74, 0.27, 0.42], [0.38, 0.12, 0.63, 1.03, 1.88, 1.17, 1.16, 1.21]], [[0.53, 0.4, 0.52, 0.73, 1.23, 1.0, 1.06, 0.51], [1.39, 1.63, 1.89, 1.29, 1.17, 0.05, 0.0, 0.0], [0.0, 0.16, 0.02, 1.28, 1.47, 0.96, 0.92, 0.88]], [[0.37, 0.64, 0.95, 0.61, 1.15, 1.18, 1.2, 0.94], [1.62, 1.42, 1.97, 1.31, 1.11, 0.57, 0.06, 0.0], [0.0, 0.0, 0.61, 1.35, 1.72, 0.92, 1.09, 1.04]], [[0.54, 0.78, 1.0, 1.22, 1.27, 1.48, 0.77, 1.17], [1.23, 1.83, 1.54, 1.64, 0.88, 0.35, 0.53, 0.0], [0.29, 0.09, 0.35, 1.66, 1.6, 1.18, 1.1, 0.58]], [[0.94, 0.41, 0.67, 0.31, 0.96, 1.31, 1.35, 1.2], [1.31, 1.5, 1.94, 1.4, 1.12, 0.31, 0.0, 0.03], [0.34, 0.32, 0.68, 0.66, 1.6, 1.44, 1.17, 0.62]], [[0.78, 0.89, 0.32, 1.03, 1.33, 1.18, 0.92, 1.29], [1.59, 1.16, 1.98, 1.67, 1.12, 0.0, 0.0, 0.09], [0.55, 0.13, 0.67, 1.17, 1.5, 1.6, 0.82, 1.28]], [[0.63, 0.87, 0.76, 0.63, 0.82, 0.71, 1.11, 0.3], [1.86, 1.58, 1.28, 1.59, 1.03, 0.26, 0.07, 0.0], [0.0, 0.0, 0.73, 1.14, 1.63, 0.56, 1.26, 0.8]], [[0.62, 0.7, 1.0, 0.79, 0.92, 1.09, 0.94, 0.54], [1.42, 1.76, 1.66, 1.85, 1.04, 0.54, 0.3, 0.2], [0.0, 0.0, 0.42, 1.03, 1.78, 0.39, 1.52, 0.54]], [[0.77, 0.85, 0.92, 0.47, 1.15, 1.06, 1.25, 0.55], [1.29, 1.42, 1.76, 1.72, 0.96, 0.53, 0.16, 0.01], [0.0, 0.0, 0.9, 1.35, 1.51, 1.37, 0.87, 0.7]], [[0.62, 0.39, 0.71, 0.88, 0.48, 0.81, 1.42, 1.36], [1.38, 1.78, 1.47, 1.89, 1.01, 0.45, 0.14, 0.0], [0.0, 0.07, 0.36, 1.17, 0.92, 1.06, 1.13, 1.07]], [[0.66, 0.57, 0.81, 0.57, 0.61, 1.34, 1.0, 0.71], [1.35, 1.85, 1.72, 1.48, 1.11, 0.4, 0.0, 0.0], [0.0, 0.05, 0.38, 1.8, 2.19, 1.77, 0.8, 0.93]], [[0.63, 0.9, 0.41, 1.08, 1.35, 1.33, 1.67, 0.75], [1.51, 1.97, 1.48, 1.54, 0.86, 0.68, 0.0, 0.14], [0.0, 0.34, 0.54, 1.31, 1.68, 1.16, 0.93, 0.75]], [[0.41, 0.88, 0.63, 0.87, 0.84, 0.95, 0.84, 0.33], [1.14, 1.76, 1.61, 1.93, 0.77, 0.32, 0.0, 0.31], [0.0, 0.18, 0.7, 1.97, 1.92, 1.51, 1.04, 1.26]], [[0.4, 0.46, 1.01, 0.8, 0.71, 1.18, 1.23, 0.4], [1.55, 2.12, 1.59, 1.16, 1.09, 0.39, 0.23, 0.26], [0.01, 0.46, 0.14, 1.13, 1.63, 1.42, 0.99, 0.9]], [[0.17, 0.19, 1.01, 1.17, 0.89, 0.8, 0.92, 0.96], [1.37, 1.96, 2.12, 1.87, 0.97, 0.7, 0.17, 0.09], [0.09, 0.06, 0.38, 1.41, 1.39, 1.31, 1.22, 0.98]], [[0.03, 0.61, 0.51, 0.89, 0.7, 1.33, 0.98, 0.91], [1.05, 1.41, 1.61, 1.65, 0.48, 0.43, 0.0, 0.06], [0.0, 0.0, 0.93, 1.67, 1.31, 1.74, 0.89, 0.77]], [[0.61, 0.79, 0.86, 0.85, 1.09, 1.13, 0.96, 0.51], [1.01, 1.56, 1.85, 1.6, 0.92, 0.51, 0.0, 0.03], [0.13, 0.0, 0.95, 1.57, 1.48, 1.45, 1.03, 0.84]]]], "mean": [[[1.412, 1.572, 1.399, 0.861, 0.58, 0.449, 0.465, 0.393], [0.441, 0.665, 1.05, 1.606, 1.612, 1.038, 0.665, 0.379], [0.334, 0.318, 0.501, 0.562, 0.838, 1.338, 1.571, 1.282]], [[1.138, 1.329, 0.962, 0.729, 0.52, 0.579, 0.647, 0.72], [0.483, 0.901, 1.231, 1.569, 1.503, 1.046, 0.508, 0.451], [0.146, 0.164, 0.283, 0.66, 0.913, 1.393, 1.607, 1.334]], [[1.151, 1.557, 1.48, 0.991, 0.749, 0.386, 0.309, 0.153], [0.848, 0.922, 1.332, 1.746, 1.617, 0.861, 0.214, 0.252], [0.106, 0.19, 0.429, 0.969, 1.409, 1.484, 1.375, 1.059]], [[1.356, 1.196, 0.839, 0.403, 0.316, 0.667, 1.051, 1.046], [0.727, 1.107, 1.17, 1.046, 1.019, 0.978, 0.833, 0.59], [0.326, 0.247, 0.305, 0.572, 1.044, 1.346, 1.584, 1.392]], [[0.523, 0.675, 0.729, 0.785, 0.907, 1.089, 1.126, 0.784], [1.341, 1.634, 1.703, 1.576, 0.999, 0.392, 0.101, 0.095], [0.124, 0.125, 0.537, 1.329, 1.615, 1.195, 1.029, 0.867]]], "fit": [{"axis": [0.0, 0.0, 1.0], "angle": 0.0, "size": 1.0, "c": [0.8913, 0.9321, 0.8431]}, {"axis": [-0.13826, -0.92762, -0.34699], "angle": 0.40154, "size": 1.05035, "c": [0.8279, 0.9616, 0.8125]}, {"axis": [-0.93098, -0.17163, 0.3222], "angle": 0.68907, "size": 0.87421, "c": [0.8469, 0.9739, 0.8777]}, {"axis": [0.31261, -0.40902, -0.85731], "angle": 1.13396, "size": 1.2079, "c": [0.8592, 0.9336, 0.852]}, {"axis": [-0.67726, -0.72048, -0.14908], "angle": 1.5243, "size": 0.92856, "c": [0.8273, 0.98, 0.8525]}]}</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById("data").textContent);
+  var N = D.N, S = D.S, T = D.T, DAYS = D.days;
+  var W = 1600, H = 900, canvas = document.getElementById("c"), ctx = canvas.getContext("2d"), k = 1;
+  function fit() {
+    k = Math.min(window.innerWidth / W, window.innerHeight / H);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.style.width = W * k + "px"; canvas.style.height = H * k + "px";
+    canvas.width = Math.round(W * k * dpr); canvas.height = Math.round(H * k * dpr);
+    ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+  }
+  window.addEventListener("resize", fit); fit();
+
+  var INK = "#e6e9ef", MUTED = "#8b93a1", FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
+  var DAYLINE = ["#ffffff", "#bfe3ff", "#8ccaff", "#59aef7", "#2f8fe6"];
+  var STEPS = [
+    { t: "The experiment", s: "A mouse hears 8 tones, from low to high. Each tone is played 20 times a day, for 5 days.", dur: 900 },
+    { t: "One trial", s: "We record 3 neurons. One pass through the 8 tones gives a small table: neurons by tones.", dur: 3200 },
+    { t: "One day: 20 trials", s: "Stack the 20 trials. One day is a block of numbers: neurons × tones × trials  (N × S × T = 3 × 8 × 20).", dur: 2600 },
+    { t: "Five days, five blocks", s: "The same neurons, the same tones, on every day.", dur: 2200 },
+    { t: "Average over trials", s: "Averaging the 20 trials removes most of the trial noise. Each day is now one table: neurons × tones.", dur: 2400 },
+    { t: "Each tone becomes a point", s: "A column of the table is what the 3 neurons do for one tone: one point in neuron space. The 8 tones draw a shape.", dur: 4200 },
+    { t: "Every day gives a shape", s: "Do the same for each day. The shapes do not sit on top of each other: this is drift.", dur: 2600 },
+    { t: "Rotate", s: "Turn each later day onto day 1, as one rigid shape.", dur: 3600 },
+    { t: "Rotate → scale", s: "Then resize it. If the shapes now match, the geometry was kept: the drift was a rotation and a rescaling.", dur: 2600 }
+  ];
+  var step = 0, prev = 0, started = 0, forward = false, spin = 0.785, tip = 0.5;
+  function go(n) {
+    if (n < 0 || n >= STEPS.length) return;
+    forward = n === step + 1; prev = step; step = n; started = performance.now();
+  }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+  function clamp(x) { return Math.max(0, Math.min(1, x)); }
+  function lerp(a, b, f) { return a + (b - a) * f; }
+  function hex(c, i) { return parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16); }
+  function shade(a, b, f) { return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(lerp(hex(a, i), hex(b, i), f)); }).join(",") + ")"; }
+  function toneColour(j) { return shade("#fff0b8", "#e8590c", j / (S - 1)); }
+  function heat(v) {                           // how active: dark, then blue, then bright
+    var f = clamp(v / 1.7);
+    return f < 0.5 ? shade("#161c27", "#2f6fb5", f / 0.5) : shade("#2f6fb5", "#f4f7fb", (f - 0.5) / 0.5);
+  }
+
+  // ---- where the blocks of each day sit at each step (q: how far the step's own motion has got) ----
+  function layout(s, q) {
+    var L = { days: [], fill: 1, plot: 0, exp: 0, fly: 0, others: 0, rot: 0, sc: 0, dims: 0, chips: 0 };
+    for (var d = 0; d < DAYS; d++) L.days.push({ cx: 800, cy: 500, cell: 70, off: 9, n: 1, a: 0, avg: 0 });
+    var row = function (o, d) { o.cx = 196 + d * 290; o.cy = 520; o.cell = 26; o.off = 4; o.n = T; o.a = 1; };
+    var column = function (o, d) { o.cx = 210; o.cy = 250 + d * 122; o.cell = 23; o.off = 0; o.n = 1; o.a = 1; o.avg = 1; };
+    if (s === 0) { L.exp = 1; L.fill = 0; L.chips = 1; }
+    if (s === 1) { L.days[0].a = 1; L.fill = q; L.chips = 1; }
+    if (s === 2) { L.days[0].a = 1; L.days[0].n = 1 + (T - 1) * q; L.dims = q; L.chips = 1; }
+    if (s === 3) L.days.forEach(row);
+    if (s === 4) L.days.forEach(function (o, d) { row(o, d); o.off = 4 * (1 - q); o.avg = q; });
+    if (s === 5) { var o = L.days[0]; o.a = 1; o.cx = 400; o.cy = 500; o.cell = 54; o.off = 0; o.avg = 1; L.plot = 1; L.fly = q; L.chips = 1; }
+    if (s >= 6) { L.days.forEach(column); L.plot = 1; L.fly = 1; L.others = s === 6 ? q : 1; }
+    if (s === 7) L.rot = q;
+    if (s === 8) { L.rot = 1; L.sc = q; }
+    return L;
+  }
+  function blend(A, B, f) {
+    var L = {};
+    ["fill", "plot", "exp", "fly", "others", "rot", "sc", "dims", "chips"].forEach(function (key) { L[key] = lerp(A[key], B[key], f); });
+    L.days = A.days.map(function (a, d) {
+      var b = B.days[d], o = {};
+      // a block that was not on screen appears where it will sit
+      var from = a.a < 0.01 ? { cx: b.cx, cy: b.cy, cell: b.cell, off: b.off, n: b.n, a: 0, avg: b.avg } : a;
+      ["cx", "cy", "cell", "off", "n", "a", "avg"].forEach(function (key) { o[key] = lerp(from[key], b[key], f); });
+      return o;
+    });
+    return L;
+  }
+
+  // ---- drawing ----
+  function grid(x, y, cw, at, fill, a) {       // one table: neurons (rows) by tones (columns)
+    var gap = cw > 40 ? 3 : cw > 20 ? 1.5 : 1;
+    for (var n = 0; n < N; n++) for (var j = 0; j < S; j++) {
+      var shown = clamp(fill * S - j);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#161c27"; ctx.fillRect(x + j * cw, y + n * cw, cw - gap, cw - gap);
+      if (shown > 0) { ctx.globalAlpha = a * shown; ctx.fillStyle = heat(at(n, j)); ctx.fillRect(x + j * cw, y + n * cw, cw - gap, cw - gap); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function block(d, o, L) {
+    if (o.a < 0.01) return;
+    var cw = o.cell, w = cw * S, h = cw * N, x0 = o.cx - w / 2, y0 = o.cy - h / 2, count = Math.max(1, Math.round(o.n));
+    for (var t = count - 1; t >= 0; t--) {
+      if (t > 0 && o.off < 0.25) continue;
+      (function (t) {
+        var x = x0 + t * o.off, y = y0 - t * o.off;
+        if (t > 0) { ctx.globalAlpha = o.a; ctx.fillStyle = "#0d1014"; ctx.fillRect(x - 1, y - 1, w + 1, h + 1); }
+        grid(x, y, cw, function (n, j) {
+          return t === 0 ? lerp(D.trials[d][0][n][j], D.mean[d][n][j], o.avg) : D.trials[d][t][n][j];
+        }, d === 0 ? L.fill : 1, o.a);
+      })(t);
+    }
+    ctx.globalAlpha = o.a; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    if (cw < 40) {                             // a small block: just its day
+      ctx.fillStyle = L.plot > 0.5 ? DAYLINE[d] : INK; ctx.font = "600 20px " + FONT;
+      if (L.plot > 0.5) { ctx.textAlign = "right"; ctx.fillText("day " + (d + 1), x0 - 16, o.cy); }
+      else ctx.fillText("day " + (d + 1), o.cx + (count - 1) * o.off / 2, y0 + h + 30);
+    } else {                                   // a large one: name its rows and its columns
+      ctx.fillStyle = MUTED; ctx.font = "22px " + FONT; ctx.textAlign = "right";
+      for (var n = 0; n < N; n++) ctx.fillText("neuron " + (n + 1), x0 - 18, y0 + (n + 0.5) * cw);
+      ctx.textAlign = "center";
+      for (var j = 0; j < S; j++) {
+        ctx.beginPath(); ctx.arc(x0 + (j + 0.5) * cw - 1, y0 + h + 26, cw > 60 ? 11 : 9, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
+      }
+      ctx.fillStyle = MUTED; ctx.font = "20px " + FONT;
+      ctx.fillText("low Hz", x0 + 0.5 * cw, y0 + h + 58); ctx.fillText("high Hz", x0 + (S - 0.5) * cw, y0 + h + 58);
+      if (L.dims > 0.02) {                     // the three sides of the block
+        ctx.globalAlpha = o.a * L.dims; ctx.fillStyle = INK; ctx.font = "600 24px " + FONT;
+        ctx.fillText("S = 8 tones", o.cx, y0 + h + 100);
+        ctx.save(); ctx.translate(x0 - 150, o.cy); ctx.rotate(-Math.PI / 2); ctx.fillText("N = 3 neurons", 0, 0); ctx.restore();
+        var far = (count - 1) * o.off;
+        ctx.textAlign = "left"; ctx.fillText("T = 20 trials", x0 + w + far / 2 + 26, y0 + h - far / 2 - 10);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function mouse(x, y, s) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.strokeStyle = "#c9ced6"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-88, 14); ctx.bezierCurveTo(-140, 20, -150, -30, -190, -18); ctx.stroke();     // tail
+    ctx.fillStyle = "#c9ced6";
+    ctx.beginPath(); ctx.ellipse(-20, 0, 78, 46, 0, 0, 7); ctx.fill();                                       // body
+    ctx.beginPath(); ctx.ellipse(62, 6, 44, 32, 0.12, 0, 7); ctx.fill();                                     // head
+    ctx.beginPath(); ctx.moveTo(84, -12); ctx.lineTo(122, 16); ctx.lineTo(86, 32); ctx.fill();                // nose
+    ctx.beginPath(); ctx.ellipse(46, -30, 19, 22, -0.2, 0, 7); ctx.fill();                                    // ear
+    ctx.fillStyle = "#e9a6ad"; ctx.beginPath(); ctx.ellipse(47, -29, 10, 13, -0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0d1014"; ctx.beginPath(); ctx.arc(84, 0, 4.5, 0, 7); ctx.fill();                        // eye
+    ctx.restore();
+  }
+  function experiment(a, now) {
+    if (a < 0.01) return;
+    ctx.globalAlpha = a;
+    var tone = Math.floor(now / 520) % S, beat = (now % 520) / 520;
+    mouse(560, 470, 1.25);
+    ctx.fillStyle = "#2a3342"; ctx.beginPath(); ctx.roundRect(1010, 400, 70, 140, 10); ctx.fill();            // speaker
+    ctx.fillStyle = "#3b475a"; ctx.beginPath(); ctx.arc(1045, 500, 22, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(1045, 436, 12, 0, 7); ctx.fill();
+    ctx.strokeStyle = toneColour(tone); ctx.lineWidth = 5; ctx.lineCap = "round";
+    for (var r = 0; r < 3; r++) {
+      var rr = 60 + (r + beat) * 46; ctx.globalAlpha = a * (1 - (r + beat) / 3);
+      ctx.beginPath(); ctx.arc(1010, 470, rr, Math.PI * 0.8, Math.PI * 1.2); ctx.stroke();
+    }
+    ctx.globalAlpha = a;
+    for (var j = 0; j < S; j++) {
+      ctx.beginPath(); ctx.arc(555 + j * 70, 690, j === tone ? 20 : 13, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
+    }
+    ctx.fillStyle = MUTED; ctx.font = "22px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("low Hz", 555, 738); ctx.fillText("high Hz", 555 + 7 * 70, 738);
+    ctx.fillStyle = INK; ctx.font = "600 26px " + FONT;
+    ctx.fillText("8 tones   ×   20 trials a day   ×   5 days", 800, 800);
+    ctx.globalAlpha = 1;
+  }
+  // ---- the 3D picture: one axis per neuron ----
+  var MID = [0.7, 0.7, 0.62], ZOOM = 225, PX = 1080, PY = 640, AX = 1.95;
+  function see(p) {
+    var cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tip), st = Math.sin(tip);
+    var a = p[0] - MID[0], b = p[1] - MID[1], c = p[2] - MID[2];
+    var x = a * cs - b * sn, y = a * sn + b * cs;
+    return { x: PX + x * ZOOM, y: PY - (c * ct - y * st) * ZOOM, far: y * ct + c * st };
+  }
+  function shapeOf(d, rot, sc) {               // day d's 8 points, turned (rot) and resized (sc) towards day 1
+    var f = D.fit[d], c1 = D.fit[0].c, th = f.angle * rot, c = Math.cos(th), s = Math.sin(th), n = f.axis;
+    var size = 1 + (f.size - 1) * sc, pts = [];
+    for (var j = 0; j < S; j++) {
+      var p = [0, 1, 2].map(function (i) { return D.mean[d][i][j] - f.c[i]; });
+      var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
+      var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
+      pts.push([0, 1, 2].map(function (i) { return lerp(f.c[i], c1[i], rot) + size * (p[i] * c + cr[i] * s + n[i] * dot * (1 - c)); }));
+    }
+    return pts;
+  }
+  function plot(L) {
+    if (L.plot < 0.01) return;
+    ctx.globalAlpha = L.plot; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var O = see([0, 0, 0]);
+    ["neuron 1", "neuron 2", "neuron 3"].forEach(function (name, i) {
+      var e = [0, 0, 0]; e[i] = AX; var Z = see(e), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      ctx.strokeStyle = "#5c6675"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+      ctx.fillStyle = MUTED; ctx.font = "22px " + FONT; ctx.fillText(name, Z.x + dx / len * 58, Z.y + dy / len * 26);
+    });
+    var o = L.days[0], cw = o.cell, x0 = o.cx - cw * S / 2;
+    for (var d = DAYS - 1; d >= 0; d--) {
+      var a = d === 0 ? 1 : L.others; if (a < 0.01) continue;
+      var pts = shapeOf(d, d === 0 ? 0 : L.rot, d === 0 ? 0 : L.sc).map(see);
+      if (d === 0 && L.fly < 1) pts = pts.map(function (q, j) {     // day 1's points leave their columns of the table
+        var f = ease(clamp(L.fly * 1.75 - j * 0.09));
+        return { x: lerp(x0 + (j + 0.5) * cw, q.x, f), y: lerp(o.cy, q.y, f), f: f };
+      });
+      var joined = d === 0 ? clamp((L.fly - 0.82) / 0.18) : 1;
+      ctx.globalAlpha = L.plot * a * joined; ctx.strokeStyle = DAYLINE[d]; ctx.lineWidth = d === 0 ? 4 : 3; ctx.lineJoin = "round";
+      ctx.beginPath(); pts.forEach(function (q, j) { if (j) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke();
+      pts.forEach(function (q, j) {
+        if (q.f !== undefined && q.f <= 0) return;
+        ctx.globalAlpha = L.plot * a;
+        ctx.beginPath(); ctx.arc(q.x, q.y, d === 0 ? 11 : 8.5, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
+        ctx.strokeStyle = DAYLINE[d]; ctx.lineWidth = 2.2; ctx.stroke();
+      });
+    }
+    if (L.fly < 1 && L.fly > 0) {              // the column that is leaving the table
+      var j = Math.min(S - 1, Math.floor(L.fly * 1.75 / 0.09 * 0.55)), y0 = o.cy - cw * N / 2;
+      if (L.fly < 0.6) { ctx.globalAlpha = 1; ctx.strokeStyle = toneColour(j); ctx.lineWidth = 3; ctx.strokeRect(x0 + j * cw - 2, y0 - 2, cw + 1, cw * N + 1); }
+    }
+    ctx.globalAlpha = L.plot * L.others; ctx.textAlign = "left"; ctx.font = "20px " + FONT;
+    for (var d2 = 0; d2 < DAYS; d2++) {         // which line is which day
+      var y = 250 + d2 * 34;
+      ctx.strokeStyle = DAYLINE[d2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1440, y); ctx.lineTo(1476, y); ctx.stroke();
+      ctx.fillStyle = INK; ctx.fillText("day " + (d2 + 1), 1488, y + 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(now) {
+    var raw = forward ? clamp((now - started) / STEPS[step].dur) : 1;
+    var L = forward ? blend(layout(prev, 1), layout(step, ease(clamp((raw - 0.22) / 0.78))), ease(clamp(raw / 0.34))) : layout(step, 1);
+    ctx.clearRect(0, 0, W, H);
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = INK; ctx.font = "700 46px " + FONT; ctx.fillText(STEPS[step].t, 70, 96);
+    ctx.fillStyle = MUTED; ctx.font = "25px " + FONT; ctx.fillText(STEPS[step].s, 70, 146);
+    experiment(L.exp, now);
+    for (var d = DAYS - 1; d >= 0; d--) block(d, L.days[d], L);
+    plot(L);
+    for (var i = 0; i < STEPS.length; i++) {    // where we are
+      ctx.beginPath(); ctx.arc(800 + (i - (STEPS.length - 1) / 2) * 26, 866, i === step ? 7 : 4.5, 0, 7);
+      ctx.fillStyle = i === step ? INK : "#3b4452"; ctx.fill();
+    }
+    ctx.fillStyle = "#566070"; ctx.font = "17px " + FONT; ctx.textAlign = "right";
+    ctx.fillText("click or → : next    ← : back    drag the 3D picture to turn it", 1540, 872);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  var down = null, turned = false;
+  canvas.addEventListener("pointerdown", function (ev) { down = { x: ev.clientX, y: ev.clientY, spin: spin, tip: tip }; turned = false; canvas.setPointerCapture(ev.pointerId); });
+  canvas.addEventListener("pointermove", function (ev) {
+    if (!down || step < 5) return;
+    var dx = ev.clientX - down.x, dy = ev.clientY - down.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) turned = true;
+    if (turned) { spin = down.spin + dx * 0.007; tip = Math.max(-1.4, Math.min(1.4, down.tip + dy * 0.007)); }
+  });
+  canvas.addEventListener("pointerup", function (ev) {
+    if (down && !turned) { var r = canvas.getBoundingClientRect(); go(step + (ev.clientX - r.left < r.width * 0.12 ? -1 : 1)); }
+    down = null;
+  });
+  window.addEventListener("keydown", function (ev) {
+    if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") go(step + 1);
+    if (ev.key === "ArrowLeft" || ev.key === "PageUp") go(step - 1);
+    if (ev.key === "Home") go(0);
+  });
+  window.protoGo = function (n) { forward = false; prev = n; step = n; };
+  window.protoPlay = function (n) { step = n - 1; go(n); };
+})();
+</script>
+</body>
+</html>
