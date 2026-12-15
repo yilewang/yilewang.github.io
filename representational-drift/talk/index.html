@@ -854,7 +854,9 @@
     var days = c.at ? c.at.slice() : [], W = 100 * (c.days - 1) / (SPAN - 1), dots = "";
     if (!c.at) for (var k = 0; k < c.ses; k++) days.push(1 + (c.days - 1) * (c.ses > 1 ? k / (c.ses - 1) : 0));
     days.forEach(function (d) { dots += '<span class="dot" style="left:' + (100 * (d - 1) / (SPAN - 1)) + '%;background:' + col + '"></span>'; });
-    cardBody.innerHTML = '<div class="anim"><svg viewBox="0 0 260 150">' + PICTURES[c.pic] + "</svg><span>" + c.task + "</span></div>" +
+    // the same picture is also in a task square: give the card's copy its own clip name, or the screen comes out empty
+    var picture = PICTURES[c.pic].replace(/id="scr/g, 'id="cardscr').replace(/url\(#scr/g, "url(#cardscr");
+    cardBody.innerHTML = '<div class="anim"><svg viewBox="0 0 260 150">' + picture + "</svg><span>" + c.task + "</span></div>" +
       '<div class="name"><span>' + c.t + (c.sub ? " <small>" + c.sub + "</small>" : "") + "</span>" + (c.off ? '<small class="warn">' + c.off + "</small>" : "") + "</div>" +
       '<div class="badges">' + c.b.map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" +
       '<div class="stats">' + stat(c.mice, "mice") + stat(c.dr || c.days, c.dmax ? "days at most" : "days") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>" +
