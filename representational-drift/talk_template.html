@@ -87,6 +87,9 @@
   #videoBox #halves video[data-side="right"] { left: 50%; }
   #stage { cursor: pointer; }
   body.editing #stage { cursor: default; }
+  .text .frac { display: inline-flex; flex-direction: column; align-items: center; font-style: italic; white-space: nowrap; }
+  .text .frac .bar { align-self: stretch; height: 2px; background: currentColor; margin: 7px 0 5px; }
+  .text .frac sup { font-size: .62em; font-style: normal; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
@@ -278,6 +281,13 @@
         var kv = sl.video;                    // the video used to sit in a smaller box
         if (kv && kv.x === 160 && kv.y === 150 && kv.w === 1600) sl.video = copy(b.video);
         if (b.atlas && !sl.atlas) sl.atlas = copy(b.atlas);
+        b.texts.forEach(function (t) {         // a built-in box added since these edits were saved: add it once
+          if (!t.late) return;
+          lay.seen = lay.seen || [];
+          if (lay.seen.indexOf(t.id) >= 0) return;
+          lay.seen.push(t.id);
+          if (!sl.texts.some(function (o) { return o.id === t.id; })) sl.texts.push(copy(t));
+        });
         if (deck.slides[i] && deck.slides[i].ring) {   // its built-in texts name the mouse that is shown now
           var mine = b.texts.map(function (t) { return t.id; });       // (earlier ones named one mouse)
           sl.texts = sl.texts.filter(function (t) { return t.id.indexOf("ring-") !== 0 || mine.indexOf(t.id) >= 0; });
@@ -1340,10 +1350,24 @@
     var el = document.createElement("div");
     el.className = "item text"; el.dataset.id = t.id;
     el.textContent = t.text;
+    if (t.frac) {                              // an equation: one line over another, with a bar between
+      el.dataset.fixed = "1"; el.textContent = "";
+      var fr = document.createElement("span"); fr.className = "frac";
+      t.frac.forEach(function (line, k) {
+        var row = document.createElement("span");
+        line.split("^2").forEach(function (piece, n) {
+          if (n) { var up = document.createElement("sup"); up.textContent = "2"; row.appendChild(up); }
+          row.appendChild(document.createTextNode(piece));
+        });
+        if (k) { var bar = document.createElement("span"); bar.className = "bar"; fr.appendChild(bar); }
+        fr.appendChild(row);
+      });
+      el.appendChild(fr);
+    }
     el.style.fontSize = t.size + "px"; el.style.color = t.color || "#e6e9ef";
     el.style.fontWeight = t.bold ? "700" : "400"; el.style.textAlign = t.align || "left";
     place(el, t);
-    el.contentEditable = editing ? "true" : "false";
+    el.contentEditable = editing && !t.frac ? "true" : "false";
     addHandles(el);
     el.addEventListener("pointerdown", function () { if (editing) select(el); });
     el.addEventListener("input", function () { t.text = textOf(el); save("typing " + t.id); });
@@ -1396,7 +1420,7 @@
     document.getElementById("edit").classList.toggle("active", on);
     document.getElementById("edit").textContent = on ? "Done editing" : "Edit";
     Array.prototype.forEach.call(stage.querySelectorAll(".text"), function (n) {
-      n.contentEditable = on ? "true" : "false";
+      n.contentEditable = on && !n.dataset.fixed ? "true" : "false";
     });
     if (!on) { select(null); document.getElementById("panel").style.display = "none"; }
     if (on) flash("Click a box to select it. Drag ✥ to move, ⤡ to resize. Click text to type.");
