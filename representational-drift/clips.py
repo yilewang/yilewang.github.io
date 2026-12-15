@@ -349,6 +349,10 @@ def video2(self, pause=lambda: None, lead=0.4):
         mouse, run_chart = make_steady_chart(2.0)                  # behavior: steady performance
         mouse.move_to([4.6, net_y, 0])
         run_chart(0.0)
+        # the behavior line itself is held back: it is only shown by the last click of this video,
+        # after the fixed decoder (first what one would expect, then the surprise)
+        trace = VGroup(mouse[2], mouse[3])
+        mouse.remove(*trace)
         entry = mouse.get_left() + LEFT * 0.12                     # where the lines meet the chart
         # the drifting neurons connect straight to the behavior
         wires_1 = VGroup(*[Line(c.get_right(), entry, stroke_width=1.6, color=INK).set_stroke(opacity=0.3)
@@ -424,7 +428,7 @@ def video2(self, pause=lambda: None, lead=0.4):
             return (1 - w)[:, None] * old_map + w[:, None] * new_map
 
         source[0] = second_drift
-        def tick(_m=None):                        # circles change; the behavior line wobbles on, level
+        def tick(_m=None):                        # circles change (the behavior line runs on, not shown yet)
             light_up()
             run_chart(16 * again.get_value())
 
@@ -434,9 +438,9 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.play(again.animate(rate_func=linear).set_value(1.0), run_time=8)
         pause()
 
-        # 7b. one more click, after the drift: a thin grey line is drawn into the behavior chart. It
-        #     is what a decoder that was fixed before the drift would have read out: it starts at
-        #     the level of the behavior and falls away. It stays quiet, the behavior is the main line.
+        # 7b. one more click, after the drift: a thin grey line is drawn into the (still empty)
+        #     behavior chart. It is what a decoder that was fixed before the drift would have read
+        #     out: it starts at the dashed level and falls away. This is what one would expect.
         chart_axes = mouse[0]
         corner, wide, tall = chart_axes[1].get_start(), chart_axes[1].get_length(), chart_axes[0].get_length()
 
@@ -457,8 +461,15 @@ def video2(self, pause=lambda: None, lead=0.4):
         self.wait(0.3)
         pause()
 
-        # 8. two pieces that can play round and round, the same but for the dashed line: one with
-        #    it (after the fixed-decoder click) and one without (after the drift, before that click).
+        # 7c. the next click is the surprise: the behavior line appears, and it has stayed at its level
+        run_chart(16.0)
+        self.add(trace)
+        self.wait(0.3)
+        pause()
+
+        # 8. three pieces that can play round and round, the same but for the lines in the chart:
+        #    with both lines (after the last click), with the fixed decoder only (after its click),
+        #    and with an empty chart (after the drift, before those clicks).
         #    a piece that can play round and round until the next click: the turnover goes on,
         #    through three more random states and back to where this piece started, so that its
         #    last frame is its first frame. The behavior line wobbles on at the same level.
@@ -488,12 +499,17 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         lighter.clear_updaters()
         lighter.add_updater(tick_loop)
-        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # with the fixed decoder
+        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # behavior and fixed decoder
+        pause()
+        self.remove(trace)
+        around.set_value(0.0)
+        tick_loop()
+        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # the fixed decoder only
         pause()
         self.remove(fixed, fixed_label)
         around.set_value(0.0)
         tick_loop()
-        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # without it
+        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # an empty chart
         lighter.clear_updaters()
 
 

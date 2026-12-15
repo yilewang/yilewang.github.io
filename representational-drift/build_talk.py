@@ -18,7 +18,7 @@ HERE = Path(__file__).parent
 SLIDES = [
     {"title": "Cover", "clips": 0},
     {"title": "Video 1", "clips": 1},
-    {"title": "Video 2", "clips": 8, "loop": True, "loopBefore": True, "instant": True,
+    {"title": "Video 2", "clips": 9, "loop": True, "loopBefore": True, "loopFirst": True, "instant": 2,
      # after the last step, one more click: a white band with this question flies in
      "banner": "What is the structure of\nrepresentational drift?"},
     {"title": "Brain regions", "clips": 0, "atlas": True},
@@ -181,10 +181,10 @@ def encode(source, target, crop="", more=()):
 
 def main():
     decks = [json.loads((HERE / "slides" / f"{deck}.json").read_text())["slides"] for deck in DECKS]
-    # the last two pieces of the Talk deck play round and round: the very last one after the step
-    # before the last (no fixed decoder yet), the one before it after the last step
-    loop_before = decks[0].pop()
-    loop = decks[0].pop()
+    # the last three pieces of the Talk deck play round and round, each after one of the last three steps
+    loop_first = decks[0].pop()                 # an empty chart (after the drift)
+    loop_before = decks[0].pop()                # the fixed decoder only
+    loop = decks[0].pop()                       # behavior and fixed decoder
     pieces = [p for deck in decks for p in deck]
     halves = pieces.pop()                       # the last piece of the Geometry deck
     assert len(pieces) == sum(s["clips"] for s in SLIDES), "pieces do not match SLIDES"
@@ -210,6 +210,8 @@ def main():
     videos.append('      <video id="loopClip" muted playsinline loop preload="auto" src="clips/loop.mp4"></video>')
     encode(loop_before["file"], out / "clips" / "loop_before.mp4", FRAME)
     videos.append('      <video id="loopClipBefore" muted playsinline loop preload="auto" src="clips/loop_before.mp4"></video>')
+    encode(loop_first["file"], out / "clips" / "loop_first.mp4", FRAME)
+    videos.append('      <video id="loopClipFirst" muted playsinline loop preload="auto" src="clips/loop_first.mp4"></video>')
     videos.append('      <div id="halves">')
     for side, crop in (("left", "crop=iw/2:ih:0:0,"), ("right", "crop=iw/2:ih:iw/2:0,")):
         encode(halves["file"], out / "clips" / f"half_{side}.mp4", FRAME + crop)
