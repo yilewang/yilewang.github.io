@@ -51,6 +51,17 @@
   .stats.col { flex-direction: column; gap: 12px; }
   .stats.col .stat { display: flex; align-items: baseline; gap: 12px; }
   .stats.col .stat b { font-size: 38px; min-width: 130px; }
+  .adv { margin-top: 16px; padding-top: 10px; border-top: 1px solid #232c39; }
+  .advBtn { font: 600 14px Inter, Arial; color: #8b93a1; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+  .advBtn:hover { color: #e6e9ef; }
+  .advBtn .tri { display: inline-block; transition: transform .15s; }
+  .adv.open .tri { transform: rotate(90deg); }
+  .advIn { display: none; }
+  .adv.open .advIn { display: block; }
+  .adv .note { border-top: 0; margin-top: 6px; padding-top: 0; font-size: 15px; }
+  .adv .rows { margin-top: 6px; }
+  .adv .row { font-size: 14.5px; padding: 4px 0; }
+  .adv .row span:first-child { flex: 0 0 120px; }
   .sentence { font: 500 24px/1.5 Inter, Arial; color: #dfe3ea; margin-top: 18px; }
   .sentence b { color: #fff; font-weight: 700; }
   #opts { position: absolute; right: 40px; top: 30px; display: flex; gap: 8px; align-items: center; font: 500 14px Inter, Arial; color: #667080; }
@@ -305,15 +316,22 @@ function timeline(c, col) {
   return '<div class="tl"><div class="run" style="width:' + W + '%;background:' + col + '"></div>' + out + '</div>' +
          '<div class="tlx"><span>day 1</span><span>' + c.sl + '</span><span>day ' + SPAN + '</span></div>';
 }
+function advanced(c) {      // closed by default: the warning and the finer details, for when they are needed
+  return '<div class="adv"><button class="advBtn" type="button"><span class="tri">▸</span> Advanced</button><div class="advIn">' +
+    (c.note ? '<div class="note">' + c.note + "</div>" : "") +
+    '<div class="rows">' + c.rows.map(function (x) { return row(x[0], x[1]); }).join("") + "</div></div></div>";
+}
 function note(c) { return c.note ? '<div class="note">' + c.note + "</div>" : ""; }
 function draw() {
   var r = REGIONS[current], c = r.sets[shown], col = c.off ? "#566070" : r.col, html;
   var photon = BADGE[c.b[0]][0], cells = BADGE[c.b[1]][0];
   var anim = '<div class="anim"><svg viewBox="0 0 260 150">' + PICTURES[c.pic] + "</svg><span>" + c.task + "</span></div>";
   if (option === "A") html = '<div class="top"><div>' + head(c, true) + "</div>" + anim + "</div>" + stats(c) + timeline(c, col) + note(c);
-  if (option === "B") html = '<div class="banner">' + anim + "</div>" + head(c, true) + stats(c) + timeline(c, col) + note(c);
+  if (option === "B") html = '<div class="banner">' + anim + "</div>" + head(c, true) + stats(c) + timeline(c, col) + advanced(c);
   if (option === "C") html = head(c, true) + '<div class="side"><div>' + stats(c).replace('class="stats"', 'class="stats col"') + "</div>" + anim + "</div>" + timeline(c, col) + note(c);
-  card.innerHTML = html; card.style.opacity = c.off ? .6 : 1;
+  card.innerHTML = html;
+  var ab = card.querySelector(".advBtn");
+  if (ab) ab.addEventListener("click", function (e) { e.stopPropagation(); card.querySelector(".adv").classList.toggle("open"); }); card.style.opacity = c.off ? .6 : 1;
   card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
   [].forEach.call(tabs.children, function (t, i) { t.classList.toggle("on", i === shown); });
 }
