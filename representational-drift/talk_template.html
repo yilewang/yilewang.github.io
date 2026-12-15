@@ -54,7 +54,7 @@
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
-  .ringBox { display: none; top: 150px; width: 900px; height: 850px; cursor: grab; touch-action: none; }
+  .ringBox { display: none; top: 150px; width: 880px; height: 800px; cursor: grab; touch-action: none; background: #fff; border-radius: 10px; }
   .ringBox canvas { width: 100%; height: 100%; display: block; }
   #ringReset { display: none; z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
                font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
@@ -168,8 +168,8 @@
     </div>
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
     <div id="figureBox" class="item"><img alt=""></div>
-    <div class="ringBox item" style="left: 50px"><canvas></canvas></div>
-    <div class="ringBox item" style="left: 970px"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 60px"><canvas></canvas></div>
+    <div class="ringBox item" style="left: 980px"><canvas></canvas></div>
     <button id="ringReset">&#10226; Reset view</button>
     <div id="banner" class="item"><div id="bannerWords"></div></div>
     <div id="atlasUI">
@@ -803,65 +803,47 @@
     // half the length of the axes: it fits both days as they are now, so the view closes in as the last day shrinks
     var L = 1.05 * Math.max(ringReach(still), ringReach(moved));
     var cs = Math.cos(r.spin), sn = Math.sin(r.spin), ct = Math.cos(r.tip), st = Math.sin(r.tip);
-    var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.58;
+    var zoom = h * 0.36 / L, cx = w / 2, cy = h * 0.55;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
       var x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs, z = p[2];
       return { x: cx + x * zoom, y: cy - (z * ct - y * st) * zoom, far: y * ct + z * st };
     };
-    // three axes that cross at the origin, each named at its positive end
-    ctx.font = "600 22px Inter, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    // Drawn the way a Python (matplotlib) figure looks: white card, black text, black axes through the origin.
+    var MPL = "DejaVu Sans, Verdana, Arial, sans-serif";
+    ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "27px " + MPL;
+    ctx.fillText(d.who.replace("mouse ", "").split(",")[0] + ", day " + d.day_first + " vs " + d.day_last, cx, 40);
+    ctx.fillText((r.u < 0.5 ? "No transform" : r.u < 1.5 ? "Rotate" : "Rotate → scale") + " (" + d.who.split(", ")[1] + ")", cx, 76);
     var O = see([0, 0, 0]);
     [["PC 1", 0], ["PC 2", 1], ["PC 3", 2]].forEach(function (ax) {
-      var a = [0, 0, 0], b = [0, 0, 0]; a[ax[1]] = -0.7 * L; b[ax[1]] = L;
-      var A = see(a), Z = see(b), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.sqrt(dx * dx + dy * dy);
-      ctx.strokeStyle = "#8f9bb0"; ctx.lineWidth = 3; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
-      ctx.fillStyle = "#c9d2e0";
-      if (len > 12) {                          // a small arrow head (not when the axis points straight at the viewer)
-        var ux = dx / len, uy = dy / len;
-        ctx.beginPath(); ctx.moveTo(Z.x + ux * 16, Z.y + uy * 16);
-        ctx.lineTo(Z.x - uy * 7, Z.y + ux * 7); ctx.lineTo(Z.x + uy * 7, Z.y - ux * 7); ctx.closePath(); ctx.fill();
-        ctx.fillText(ax[0], Z.x + ux * 46, Z.y + uy * 34);
-      } else ctx.fillText(ax[0], Z.x + 40, Z.y - 24);
+      var a = [0, 0, 0], b = [0, 0, 0]; a[ax[1]] = -L; b[ax[1]] = L;
+      var A = see(a), Z = see(b), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      ctx.strokeStyle = "#000"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+      ctx.fillStyle = "#000"; ctx.font = "29px " + MPL;
+      ctx.fillText(ax[0], Z.x + dx / len * 46, Z.y + dy / len * 28);
     });
-    ctx.lineCap = "butt";
     // the two days: points joined in order (into a ring where the conditions go round)
     var path = function (pts) {
-      ctx.strokeStyle = "rgba(200,205,215,0.55)"; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.strokeStyle = "#8c8c8c"; ctx.lineWidth = 2.2; ctx.beginPath();
       pts.forEach(function (p, i) { var q = see(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
       if (d.closed) ctx.closePath();
       ctx.stroke();
     };
     path(day1); path(dayN);
-    day1.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
-    dayN.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
+    day1.forEach(function (p, i) { var q = see(p); q.c = shade("#a9cdf0", "#0b3c78", i / (n - 1)); dots.push(q); });
+    dayN.forEach(function (p, i) { var q = see(p); q.c = shade("#f5b7aa", "#7b1410", i / (n - 1)); dots.push(q); });
     dots.sort(function (a, b) { return b.far - a.far; });
-    var rad = n > 30 ? 7 : 10;
+    var rad = n > 30 ? 8 : 11;
     dots.forEach(function (q) {
       ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, 7); ctx.fillStyle = q.c; ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
     });
-    // what the picture is, what the colours mean, and how far apart the two days are right now
-    var gap = 0; still.forEach(function (p, i) {
-      var q = moved[i]; gap += Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2));
+    // a small legend in the bottom left corner
+    ctx.textAlign = "left"; ctx.font = "22px " + MPL;
+    [["#4a7db3", "day " + d.day_first], ["#b9554c", "day " + d.day_last]].forEach(function (it, k) {
+      var y = h - 68 + 34 * k;
+      ctx.beginPath(); ctx.arc(34, y, 9, 0, 7); ctx.fillStyle = it[0]; ctx.fill();
+      ctx.fillStyle = "#000"; ctx.fillText(it[1], 54, y + 1);
     });
-    gap /= n;
-    ctx.textAlign = "left"; ctx.font = "600 26px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
-    ctx.fillText(d.title, 14, 22);
-    ctx.font = "500 21px Inter, Arial, sans-serif";
-    var row = function (y, from, to, words) {
-      for (var j = 0; j < 5; j++) {
-        ctx.beginPath(); ctx.arc(22 + j * 18, y, 8, 0, 7); ctx.fillStyle = shade(from, to, j / 4); ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
-      }
-      ctx.fillStyle = "#e6e9ef"; ctx.fillText(words, 116, y + 1);
-    };
-    row(64, "#c6dbef", "#08306b", "Day " + d.day_first);
-    row(98, "#fcbba1", "#7a0010", "Day " + d.day_last);
-    ctx.textAlign = "right"; ctx.font = "600 25px Inter, Arial, sans-serif"; ctx.fillStyle = "#ffd166";
-    ctx.fillText(r.u < 0.5 ? "No transform" : r.u < 1.5 ? "Rotate" : "Rotate → scale", w - 14, 66);
-    ctx.font = "400 20px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
-    ctx.fillText("mean distance: " + gap.toFixed(2), w - 14, 98);
   }
   rings.forEach(function (r) {
     r.box.addEventListener("pointerdown", function (ev) {
