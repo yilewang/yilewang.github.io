@@ -54,12 +54,14 @@
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* a white band across the slide that flies in from the bottom (text and height editable) */
-  #banner { display: none; left: 0; width: 1920px; box-sizing: border-box; padding: 64px 90px; z-index: 4;
+  #banner { display: none; left: 0; width: 1920px; box-sizing: border-box; padding: 10px 60px; z-index: 4;
+            align-items: center; justify-content: center; overflow: visible;
             background: #fff; color: #0b0f14; font-weight: 800; line-height: 1.15; text-align: center;
             transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
   #bannerWords { outline: none; white-space: pre-wrap; min-height: 1em; }
   body.editing #bannerWords { cursor: text; }
   #banner .grip { left: 8px; top: 8px; }
+  #banner .size { right: 8px; bottom: 8px; left: auto; top: auto; }
   /* ---- edit mode ---- */
   body.editing .item { outline: 2px dashed rgba(255, 209, 102, .55); }
   body.editing .item.selected { outline: 2px solid var(--accent); }
@@ -722,15 +724,23 @@
     var stop = stops[pos], m = meta(stop.slide), sl = layout.slides[stop.slide];
     if (!m.banner) return null;
     if (!sl.banner) sl.banner = { y: 405, size: 92, text: m.banner };
-    return sl.banner;
+    var b = sl.banner;                       // (banners kept before they could be resized)
+    if (b.x === undefined) b.x = 0;
+    if (b.w === undefined) b.w = W;
+    if (b.h === undefined) b.h = 340;
+    return b;
+  }
+  function placeBanner(box) {
+    banner.style.left = box.x + "px"; banner.style.top = box.y + "px";
+    banner.style.width = box.w + "px"; banner.style.height = box.h + "px";
   }
   function drawBanner(fly) {                 // shown on its own step, and all through its slide while editing
     var box = bannerBox(), on = box && (stops[pos].banner || editing);
     if (!on) { banner.style.display = "none"; return; }
     if (bannerWords.textContent !== box.text) bannerWords.textContent = box.text;
     bannerWords.contentEditable = editing ? "true" : "false";
-    banner.style.top = box.y + "px"; banner.style.fontSize = box.size + "px";
-    banner.style.display = "block";
+    placeBanner(box); banner.style.fontSize = box.size + "px";
+    banner.style.display = "flex";
     if (fly) {                               // start below the slide, then glide up to its place
       banner.style.transition = "none"; banner.style.transform = "translateY(" + (H - box.y + 20) + "px)";
       void banner.offsetHeight;
@@ -741,19 +751,31 @@
     var box = bannerBox(); if (box) { box.text = bannerWords.innerText.replace(/\n$/, ""); save("typing banner"); }
   });
   banner.addEventListener("pointerdown", function () { if (editing) select(banner); });
-  (function () {                             // its handle moves it up and down
-    var g = document.createElement("div"); g.className = "grip"; g.textContent = "\u2725"; g.title = "Drag to move up or down";
-    g.contentEditable = "false"; banner.appendChild(g);
-    g.addEventListener("pointerdown", function (ev) {
-      ev.preventDefault(); ev.stopPropagation(); select(banner);
-      var box = bannerBox(), y0 = ev.clientY, start = box.y;
-      g.setPointerCapture(ev.pointerId);
-      var move = function (e) {
-        box.y = Math.max(0, Math.min(H - 80, Math.round(start + (e.clientY - y0) / scale)));
-        banner.style.top = box.y + "px";
-      };
-      var up = function () { g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up); save(); };
-      g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
+  (function () {                             // one handle moves it, the other changes its width and height
+    function handle(cls, mark, tip, change) {
+      var g = document.createElement("div"); g.className = cls; g.textContent = mark; g.title = tip;
+      g.contentEditable = "false"; banner.appendChild(g);
+      g.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault(); ev.stopPropagation(); select(banner);
+        var box = bannerBox(), x0 = ev.clientX, y0 = ev.clientY, start = copy(box);
+        g.setPointerCapture(ev.pointerId);
+        var move = function (e) {
+          change(box, start, Math.round((e.clientX - x0) / scale), Math.round((e.clientY - y0) / scale));
+          placeBanner(box);
+        };
+        var up = function () { g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up); save(); };
+        g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
+      });
+    }
+    handle("grip", "\u2725", "Drag to move", function (box, start, dx, dy) {
+      box.x = Math.max(-box.w + 80, Math.min(W - 80, start.x + dx));
+      if (Math.abs(box.x) < 14) box.x = 0;                                   // snaps to the left edge
+      box.y = Math.max(0, Math.min(H - 60, start.y + dy));
+    });
+    handle("size", "\u2921", "Drag to resize", function (box, start, dx, dy) {
+      box.w = Math.max(200, start.w + dx);
+      if (Math.abs(box.x + box.w - W) < 14) box.w = W - box.x;               // snaps to the right edge
+      box.h = Math.max(60, start.h + dy);
     });
   })();
   function next(skipHalves) {
