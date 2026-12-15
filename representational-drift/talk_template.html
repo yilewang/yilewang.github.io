@@ -801,7 +801,9 @@
     var moved = ringMoved(d, r.u), n = d.first.length, dots = [];      // one day moves, the other stays
     var day1 = d.move === "first" ? moved : d.first, dayN = d.move === "first" ? d.last : moved, still = d.move === "first" ? d.last : d.first;
     // half the length of the axes: it fits both days as they are now, so the view closes in as the last day shrinks
-    var L = 1.05 * Math.max(ringReach(still), ringReach(moved));
+    // One fixed scale for all steps, so the day that stays really stays: only the other one moves.
+    if (!d.reach) d.reach = 1.05 * Math.max(ringReach(still), ringReach(ringMoved(d, 0)), ringReach(ringMoved(d, 1)), ringReach(ringMoved(d, 2)));
+    var L = d.reach;
     var cs = Math.cos(r.spin), sn = Math.sin(r.spin), ct = Math.cos(r.tip), st = Math.sin(r.tip);
     var zoom = h * 0.36 / L, cx = w / 2, cy = h * 0.55;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
