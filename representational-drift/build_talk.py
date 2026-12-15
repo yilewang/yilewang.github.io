@@ -28,6 +28,9 @@ SLIDES = [
     {"title": "Real data", "clips": 0, "ring": True},
     # a figure (a file in figures/, copied to talk/figures/), on a white card
     {"title": "Summary", "clips": 0, "figure": "figures/summary.webp"},
+    # a backup slide (hidden: Next and Back pass over it; a press on its small picture in the strip
+    # opens it). Its figure is made by make_trajectories.py.
+    {"title": "Trajectories", "clips": 0, "figure": "figures/trajectories.webp"},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
 # not a clip of its own: it is cut into a left and a right half, each played by a click on it.
@@ -140,11 +143,13 @@ def default_layout():
         text("geometry-title", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
     real = {"video": dict(DEFAULT_VIDEO), "texts": [
         text("ring-title-three", 48, 54, "Real data: first day and last day", bold=True),
-        text("ring-credit-three", 1010, 30, "Skromne Carrasco et al., 2026;  Vaidya et al., 2025", color="#8b93a1"),
+        text("ring-credit-four", 1010, 30, "Skromne Carrasco et al., 2026;  Vaidya et al., 2025;  Gonzalez et al., 2019", color="#8b93a1"),
     ]}
     summary = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 380, "y": 150, "w": 1160}, "texts": [
         text("summary-title", 48, 54, "Summary across brain regions", bold=True)]}
-    return {"slides": [cover] + videos + [brain, geometry, real, summary]}
+    backup = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 110, "y": 170, "w": 1700}, "hidden": True, "texts": [
+        text("trajectories-title", 48, 54, "Neural representation trajectories", bold=True)]}
+    return {"slides": [cover] + videos + [brain, geometry, real, summary, backup]}
 
 
 TAGS = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-colorspace", "bt709",
