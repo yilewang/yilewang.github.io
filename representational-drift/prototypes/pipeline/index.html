@@ -50,8 +50,8 @@
   // ---- where things sit ----
   var AX0 = 170, CW = 30, TW = CW * S, TH = CW * N;            // left column: tables of 3 rows by 8 columns
   var BAR_Y = 172, TRIAL_Y = 262, STACK_Y = 476, OFF = 4, MEAN_Y = 694;
-  var BX0 = 720, BCW = 27, BW = BCW * S, BH = BCW * N;          // middle column: one averaged table per day
-  var DAY_Y = [300, 0, 0, 560];                                // day 1, (dots), day N
+  var BX0 = 730, BCW = 21, BW = BCW * S, BH = BCW * N;          // middle column: one averaged table per day
+  var DAY_Y = [190, 0, 0, 372];                                // day 1, (dots), day N
   var MID = [0.7, 0.7, 0.62], ZOOM = 172, PX = 1205, PY = 590, AXL = 1.8;
 
   function table(x, y, cw, at, a, fill) {
@@ -179,7 +179,7 @@
         ctx.fillText(it[2], BX0 + BW + 16, it[1] + BH / 2); ctx.globalAlpha = 1;
       });
       ctx.globalAlpha = clamp(a4 * 2.2 - 0.7); ctx.fillStyle = MUTED;
-      for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(BX0 + BW / 2, 444 + i * 26, 4.5, 0, 7); ctx.fill(); }
+      for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(BX0 + BW / 2, 288 + i * 22, 3.5, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
     // 5 and 6. one axis per neuron; day 1's tones become points, then day N's
