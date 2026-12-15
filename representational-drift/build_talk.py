@@ -26,6 +26,8 @@ SLIDES = [
     # real data in 3D (the points come from ring_data.json, made by ring_data.py): as recorded,
     # then two clicks: the first day is turned, then resized, onto the last day
     {"title": "Real data", "clips": 0, "ring": True},
+    # a figure (a file in figures/, copied to talk/figures/), on a white card
+    {"title": "Summary", "clips": 0, "figure": "figures/summary.webp"},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
 # not a clip of its own: it is cut into a left and a right half, each played by a click on it.
@@ -141,7 +143,9 @@ def default_layout():
         text("ring-credit-all", 1010, 22, "Postsubiculum head-direction cells.  Data: Skromne Carrasco et al. (2026).  "
              "Drag to turn the picture.", color="#8b93a1"),
     ]}
-    return {"slides": [cover] + videos + [brain, geometry, real]}
+    summary = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 380, "y": 150, "w": 1160}, "texts": [
+        text("summary-title", 48, 54, "Summary across brain regions", bold=True)]}
+    return {"slides": [cover] + videos + [brain, geometry, real, summary]}
 
 
 TAGS = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-colorspace", "bt709",
@@ -199,6 +203,8 @@ def main():
                       "hidden": ["Orbitofrontal cortex"]},
             "ring": json.loads((HERE / "ring_data.json").read_text())}
 
+    shutil.rmtree(out / "figures", ignore_errors=True)
+    shutil.copytree(HERE / "figures", out / "figures")
     page = (HERE / "talk_template.html").read_text()
     page = page.replace("/*VIDEOS*/", "\n".join(videos))
     page = page.replace("/*DECK*/", json.dumps(deck))

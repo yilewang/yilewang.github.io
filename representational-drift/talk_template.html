@@ -64,6 +64,9 @@
   #ringMice button { font: 500 16px Inter, Arial, sans-serif; color: #aeb8c8; background: #141b26; cursor: pointer;
                      border: 1px solid #2b3648; border-radius: 7px; padding: 5px 9px; }
   #ringMice button.on { color: #111; background: var(--accent); border-color: var(--accent); }
+  /* a slide that shows a figure (a picture file): it sits on a white card and can be moved and resized */
+  #figureBox { display: none; background: #fff; border-radius: 10px; padding: 14px; box-sizing: border-box; }
+  #figureBox img { display: block; width: 100%; height: auto; pointer-events: none; }
   /* a white band across the slide that flies in from the bottom (text and height editable) */
   #banner { display: none; left: 0; width: 1920px; box-sizing: border-box; padding: 10px 60px; z-index: 4;
             align-items: center; justify-content: center; overflow: visible;
@@ -169,6 +172,7 @@
 /*VIDEOS*/
     </div>
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
+    <div id="figureBox" class="item"><img alt=""></div>
     <div id="ringBox" class="item"><canvas></canvas></div>
     <button id="ringReset">&#10226; Reset view</button>
     <div id="ringMice"></div>
@@ -712,6 +716,7 @@
     atlasUI.style.display = atlasBox.style.display;
     if (meta(stop.slide).atlas) setSplit(stop.split ? 1 : 0, animate && !!stop.split);
     ringShow(stop.ring === undefined ? -1 : stop.ring, animate);
+    figureBox.style.display = meta(stop.slide).figure ? "block" : "none";
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
@@ -1020,6 +1025,7 @@
     if (el === videoBox) return sl.video;
     if (el === atlasBox) return sl.atlas;
     if (el === banner) return sl.banner;
+    if (el === figureBox) return sl.figure;
     return sl.texts.filter(function (t) { return t.id === el.dataset.id; })[0];
   }
   function drag(handle, el, mode) {
@@ -1075,6 +1081,11 @@
     var sl = slideLayout();
     place(videoBox, sl.video); videoBox.style.height = sl.video.w * H / W + "px";
     if (sl.atlas) { place(atlasBox, sl.atlas); atlasBox.style.height = sl.atlas.w * ATLAS_RATIO + "px"; }
+    if (meta(i).figure) {
+      if (!sl.figure) sl.figure = { x: 380, y: 150, w: 1160 };
+      place(figureBox, sl.figure);
+      if (figureBox.firstChild.getAttribute("src") !== meta(i).figure) figureBox.firstChild.src = meta(i).figure;
+    }
     sl.texts.forEach(makeText);
   }
   // the floating bar shows while the pointer is near the bottom edge (or on the bar itself)
@@ -1118,6 +1129,9 @@
   }
   if (!videoBox.querySelector(".grip")) addHandles(videoBox);
   videoBox.addEventListener("pointerdown", function () { if (editing) select(videoBox); });
+  var figureBox = document.getElementById("figureBox");
+  addHandles(figureBox);
+  figureBox.addEventListener("pointerdown", function () { if (editing) select(figureBox); });
   addHandles(atlasBox);
   atlasBox.addEventListener("pointerdown", function () { if (editing) select(atlasBox); });
 
@@ -1127,14 +1141,14 @@
     slideLayout().texts.push(t); select(makeText(t)); save();
   };
   function resizeText(f) {
-    if (!selected || selected === videoBox || selected === atlasBox) { flash("Select a text box first"); return; }
+    if (!selected || selected === videoBox || selected === atlasBox || selected === figureBox) { flash("Select a text box first"); return; }
     var t = boxOf(selected); t.size = Math.max(12, Math.round(t.size * f));
     selected.style.fontSize = t.size + "px"; save();
   }
   document.getElementById("smaller").onclick = function () { resizeText(1 / 1.12); };
   document.getElementById("bigger").onclick = function () { resizeText(1.12); };
   document.getElementById("remove").onclick = function () {
-    if (!selected || selected === videoBox || selected === atlasBox || selected === banner) { flash("Select a text box first"); return; }
+    if (!selected || selected === videoBox || selected === atlasBox || selected === banner || selected === figureBox) { flash("Select a text box first"); return; }
     var sl = slideLayout(), id = selected.dataset.id;
     sl.texts = sl.texts.filter(function (t) { return t.id !== id; });
     selected.remove(); select(null); save();
