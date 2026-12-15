@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notebook-style real data prototype</title>
+<meta name="claude:search" content="A prototype of a slide that looks like a Python notebook: three code cells with run buttons on the left and a white plot output on the right. Running the cells shows two days of real neural data as 3D points, then rotates and rescales one day onto the other. The plots can be dragged to turn them, and the notebook can be switched between a dark and a light look.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --page: #0b0e13; --nb: #1e1f22; --cell: #2b2d30; --edge: #3c3f44; --ink: #dfe1e5; --dim: #8b93a1; --run: #4caf6d;
+          --kw: #cf8e6d; --fn: #56a8f5; --str: #6aab73; --com: #7a7e85; --num: #2aacb8; }
+  body.light { --nb: #ffffff; --cell: #f5f5f5; --edge: #d9d9d9; --ink: #1f2328; --dim: #6a737d; --kw: #a626a4; --fn: #005cc5;
+               --str: #22863a; --com: #8a8f98; --num: #b5740b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: #e6e9ef; font: 16px/1.5 Inter, system-ui, Arial, sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 22px 18px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p.lead { color: #8b93a1; margin: 0 0 16px; max-width: 900px; }
+  .top { display: flex; gap: 10px; margin: 0 0 14px; }
+  .top button { font: 500 14px Inter, system-ui, sans-serif; color: #e6e9ef; background: #1a212c; border: 1px solid #2c3644; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  /* the slide: 16 by 9 */
+  #slide { background: var(--nb); border: 1px solid var(--edge); border-radius: 12px; aspect-ratio: 16 / 9; display: grid;
+           grid-template-columns: 35% 65%; grid-template-rows: auto 1fr; overflow: hidden; color: var(--ink); }
+  #tabbar { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-bottom: 1px solid var(--edge);
+            font: 500 14px ui-monospace, Menlo, Consolas, monospace; color: var(--dim); }
+  #tabbar b { color: var(--ink); font-weight: 600; }
+  #tabbar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--run); display: inline-block; margin-right: 6px; }
+  #cells { padding: 16px 6px 16px 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .cell { display: grid; grid-template-columns: 52px 1fr; gap: 0 8px; align-items: start; opacity: 0.55; transition: opacity .3s; }
+  .cell.ready, .cell.done { opacity: 1; }
+  .cell .n { font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--dim); text-align: right; padding-top: 10px; }
+  .cell .box { background: var(--cell); border: 1px solid var(--edge); border-radius: 8px; position: relative; cursor: pointer; }
+  .cell.ready .box { border-color: var(--run); box-shadow: 0 0 0 1px var(--run); }
+  .cell pre { margin: 0; padding: 10px 44px 10px 12px; font: clamp(9px, 0.98vw, 15px)/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
+  .cell .go { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--run); color: #fff;
+              font-size: 12px; cursor: pointer; display: none; }
+  .cell.ready .go { display: block; }
+  .cell .out { grid-column: 2; font: 12.5px ui-monospace, Menlo, Consolas, monospace; color: var(--dim); padding: 5px 4px 0; min-height: 20px; }
+  .k { color: var(--kw); } .f { color: var(--fn); } .s { color: var(--str); } .c { color: var(--com); } .d { color: var(--num); }
+  #output { padding: 16px 16px 16px 8px; display: flex; flex-direction: column; min-width: 0; }
+  #output .lab { font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--dim); margin: 0 0 6px; }
+  #fig { background: #fff; border-radius: 6px; flex: 1; min-height: 0; position: relative; cursor: grab; touch-action: none; }
+  #fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .note { color: #8b93a1; margin: 14px 0 0; max-width: 900px; font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prototype: the real-data slide as a Python notebook</h1>
+  <p class="lead">The frame below is the slide. Click the highlighted cell (or its green button) to run it: the plot on the right updates, as if the code had just run. Drag a plot to turn it.</p>
+  <div class="top"><button id="again">Restart</button><button id="theme">Light notebook</button></div>
+  <div id="slide">
+    <div id="tabbar"><span><span class="dot"></span><b>drift_geometry.ipynb</b></span><span>Python 3</span></div>
+    <div id="cells">
+      <div class="cell" data-step="0"><div class="n">[ ]</div><div class="box"><button class="go">&#9654;</button><pre><span class="c"># first day and last day</span>
+hd  = <span class="f">load</span>(<span class="s">"postsubiculum"</span>, mouse=<span class="s">"A0671"</span>)
+ca1 = <span class="f">load</span>(<span class="s">"CA1"</span>, mouse=<span class="s">"CM28"</span>)
+<span class="f">plot_days</span>(hd, ca1, pcs=<span class="d">3</span>)</pre></div><div class="out"></div></div>
+      <div class="cell" data-step="1"><div class="n">[ ]</div><div class="box"><button class="go">&#9654;</button><pre><span class="c"># Procrustes: the best rotation</span>
+<span class="k">for</span> x <span class="k">in</span> (hd, ca1):
+    x.R = <span class="f">procrustes_rotation</span>(x.moving, x.fixed)
+<span class="f">plot_days</span>(hd, ca1, rotate=<span class="k">True</span>)</pre></div><div class="out"></div></div>
+      <div class="cell" data-step="2"><div class="n">[ ]</div><div class="box"><button class="go">&#9654;</button><pre><span class="c"># then one resize factor</span>
+<span class="k">for</span> x <span class="k">in</span> (hd, ca1):
+    x.s = <span class="f">best_scale</span>(x.moving @ x.R, x.fixed)
+<span class="f">plot_days</span>(hd, ca1, rotate=<span class="k">True</span>, scale=<span class="k">True</span>)</pre></div><div class="out"></div></div>
+    </div>
+    <div id="output"><div class="lab" id="outlab">Out [ ]:</div><div id="fig"><canvas></canvas></div></div>
+  </div>
+  <p class="note">This is a look-and-feel sketch. The code in the cells is for show (it is not run in the browser); the points and the alignment are the same real data as in the talk now. In the talk, each click on the slide would run the next cell.</p>
+</main>
+<script id="data" type="application/json">{"panels": [{"first": [[-0.3707, 0.2889, -0.6179], [-0.5005, 0.1302, -0.6484], [-0.5732, 0.0883, -0.6048], [-0.5259, -0.0986, -0.4637], [-0.4985, -0.1911, -0.3795], [-0.3859, -0.3727, -0.2807], [-0.2864, -0.5603, -0.0712], [-0.1588, -0.5791, -0.005], [-0.051, -0.6235, -0.0695], [0.0957, -0.5893, 0.0276], [0.5193, -0.5208, 0.536], [0.5235, -0.3145, 0.5118], [0.5569, -0.2715, 0.6251], [0.5636, -0.0929, 0.56], [0.5681, -0.0005, 0.5141], [0.3955, 0.1624, 0.4358], [0.3327, 0.2747, 0.4402], [0.1857, 0.3256, 0.2286], [0.1195, 0.4022, 0.1571], [0.0873, 0.5083, 0.0023], [-0.0177, 0.5655, -0.0501], [-0.1373, 0.5842, -0.1902], [-0.1582, 0.513, -0.2709], [-0.284, 0.3716, -0.3869]], "last": [[-0.9502, 0.0365, 0.314], [-1.0675, 0.0722, 0.456], [-1.0772, 0.0755, 0.5178], [-0.8457, -0.061, 0.4487], [-0.6693, -0.2758, 0.3081], [-0.4864, -0.5008, 0.1646], [-0.3174, -0.9627, -0.129], [-0.1455, -0.8892, -0.1863], [0.1383, -0.8593, -0.3747], [0.3206, -0.7869, -0.2873], [0.5556, -0.7394, -0.3405], [0.8026, -0.4944, -0.2073], [0.9035, -0.2105, -0.0594], [0.9606, -0.0358, -0.1389], [1.0317, 0.0853, -0.212], [0.9398, 0.431, -0.1724], [0.5582, 0.6358, -0.2674], [0.4638, 0.7463, -0.1071], [0.2784, 0.8156, -0.0943], [0.1728, 0.7987, -0.0877], [-0.0164, 0.7736, -0.0308], [-0.2659, 0.6232, 0.1197], [-0.4361, 0.5456, 0.1432], [-0.8483, 0.1766, 0.223]], "axis": [-0.12197, -0.98421, -0.12831], "angle": 1.12938, "size": 0.70234, "title": "Head direction (postsubiculum)", "closed": true, "who": "mouse A0671, 198 neurons", "what": "light to dark: head direction 0\u00b0 to 345\u00b0", "day_first": 1, "day_last": 29}, {"first": [[0.0695, -0.0634, 0.0444], [0.1648, 0.0132, -0.1095], [0.2556, 0.0084, -0.1546], [0.3328, -0.0551, -0.1926], [0.3561, -0.1302, -0.1855], [0.3115, -0.2193, -0.1362], [0.2428, -0.2555, -0.1164], [0.1732, -0.2729, -0.0906], [0.121, -0.2977, -0.0502], [0.0773, -0.345, -0.0317], [0.0144, -0.3549, 0.0137], [-0.0411, -0.3118, 0.013], [-0.0824, -0.2915, 0.018], [-0.1608, -0.244, -0.0292], [-0.2158, -0.21, -0.0526], [-0.2892, -0.1651, -0.056], [-0.3334, -0.1154, -0.0707], [-0.3606, -0.0512, -0.0484], [-0.3896, -0.0107, -0.0166], [-0.3891, 0.0376, 0.0232], [-0.3926, 0.0854, 0.0596], [-0.3623, 0.1129, 0.0954], [-0.3121, 0.1206, 0.1094], [-0.2464, 0.1203, 0.0984], [-0.1846, 0.1389, 0.0991], [-0.1288, 0.1562, 0.0945], [-0.065, 0.1147, 0.1149], [-0.0148, 0.0837, 0.1114], [0.0181, 0.0582, 0.1504], [0.009, 0.0106, 0.1507], [-0.002, -0.0556, 0.1807], [-0.0068, -0.0701, 0.201], [-0.0159, -0.0379, 0.1334], [0.025, -0.024, 0.0092], [0.0665, -0.0094, -0.1637], [0.061, 0.055, -0.2723], [0.0612, 0.0834, -0.3175], [0.1198, 0.1381, -0.2721], [0.1544, 0.2282, -0.1936], [0.1694, 0.2932, -0.1682], [0.1884, 0.3495, -0.1577], [0.1743, 0.3743, -0.1351], [0.1882, 0.3696, -0.0981], [0.1623, 0.3177, -0.0314], [0.149, 0.2378, 0.0858], [0.1249, 0.1554, 0.2082], [0.1141, 0.095, 0.3031], [0.0523, 0.0129, 0.3451], [0.0144, -0.0768, 0.3076], [0.0219, -0.1033, 0.1806]], "last": [[0.4236, -1.1897, 0.3471], [0.4359, -1.3711, 0.3023], [0.3756, -1.4872, 0.2916], [0.2885, -1.5536, 0.2294], [0.1707, -1.5916, 0.1231], [0.0122, -1.5972, 0.0016], [-0.138, -1.5664, -0.1444], [-0.3366, -1.5168, -0.3344], [-0.5486, -1.426, -0.5107], [-0.7681, -1.2686, -0.7185], [-0.9709, -1.0331, -0.8881], [-1.1044, -0.7885, -0.918], [-1.2221, -0.5351, -0.8878], [-1.3491, -0.2997, -0.8566], [-1.463, -0.0323, -0.7454], [-1.6367, 0.2372, -0.6493], [-1.7737, 0.5252, -0.5102], [-1.9204, 0.8342, -0.3546], [-1.9179, 1.0228, -0.1631], [-1.7959, 1.0896, 0.0655], [-1.6335, 1.1538, 0.2762], [-1.3972, 1.1716, 0.4722], [-1.1248, 1.1826, 0.6456], [-0.7331, 1.2055, 0.7522], [-0.344, 1.2046, 0.8362], [0.031, 1.1747, 0.8863], [0.3154, 1.1331, 0.9088], [0.3791, 0.896, 0.9205], [0.2908, 0.5291, 0.9219], [0.2824, 0.3313, 0.9161], [0.3543, 0.3021, 0.8834], [0.3925, 0.2639, 0.7195], [0.4398, 0.2971, 0.27], [0.5648, 0.3405, -0.376], [0.8676, 0.5191, -0.8521], [1.1923, 0.7797, -1.0869], [1.4539, 0.9471, -1.1974], [1.626, 1.0327, -1.243], [1.718, 1.0713, -1.2622], [1.7057, 1.0033, -1.1056], [1.6185, 0.7571, -0.6892], [1.4898, 0.4905, -0.217], [1.3567, 0.2912, 0.2159], [1.1755, 0.117, 0.5579], [0.8843, -0.2546, 0.757], [0.6205, -0.6069, 0.7951], [0.5161, -0.7968, 0.8541], [0.4334, -0.9049, 0.7991], [0.3766, -1.0045, 0.5525], [0.386, -1.0791, 0.4094]], "move": "first", "axis": [0.31387, -0.20148, -0.92784], "angle": 0.76601, "size": 4.87282, "extra": [[0.0458, 0.0128, -0.0231], [-0.0785, 0.0326, 0.1044], [-0.1478, -0.0068, 0.1439], [-0.1729, -0.0176, 0.162], [-0.1746, -0.0325, 0.1565], [-0.1372, -0.0645, 0.1058], [-0.1191, -0.0672, 0.0859], [-0.1084, -0.0625, 0.0776], [-0.0792, -0.065, 0.0515], [-0.0184, -0.0274, 0.0219], [0.0486, -0.0182, -0.037], [0.0646, 0.0007, -0.0487], [0.0769, 0.01, -0.0544], [0.0559, 0.0381, -0.0164], [0.05, 0.0418, -0.0103], [0.0281, 0.0352, 0.0022], [-0.0086, 0.0163, 0.0215], [-0.0383, -0.0089, 0.0293], [-0.056, -0.0323, 0.0301], [-0.0767, -0.0529, 0.0324], [-0.0906, -0.0656, 0.0313], [-0.0856, -0.074, 0.0187], [-0.0823, -0.0613, 0.0216], [-0.0698, -0.0335, 0.0224], [-0.0611, -0.0138, 0.0202], [-0.0477, 0.011, 0.0225], [-0.0226, 0.0283, 0.0153], [-0.0066, 0.0701, 0.0334], [0.0068, 0.0977, 0.0452], [0.036, 0.1012, 0.0264], [0.0952, 0.1013, -0.0174], [0.1267, 0.0589, -0.0691], [0.1332, 0.0518, -0.0808], [0.1451, 0.097, -0.0531], [0.1706, 0.1412, -0.041], [0.18, 0.1231, -0.0612], [0.1909, 0.1031, -0.084], [0.1285, 0.0677, -0.054], [0.052, 0.0138, -0.0267], [-0.0113, -0.0242, -0.0057], [-0.0677, -0.0515, 0.0109], [-0.1006, -0.0535, 0.0278], [-0.1267, -0.0607, 0.0408], [-0.0959, -0.0824, -0.0028], [-0.0325, -0.1007, -0.071], [0.0164, -0.0744, -0.089], [0.0536, -0.0281, -0.0861], [0.114, -0.0238, -0.13], [0.1635, -0.023, -0.1651], [0.134, -0.027, -0.1345]], "title": "Position on a track (CA1)", "closed": false, "who": "mouse CM28, 268 neurons", "what": "", "day_first": 1, "day_last": 7}]}</script>
+<script>
+(function () {
+  var panels = JSON.parse(document.getElementById("data").textContent).panels;
+  var fig = document.getElementById("fig"), canvas = fig.querySelector("canvas");
+  var views = panels.map(function () { return { spin: -0.78, tip: 0.42, u: 0 }; });
+  var ran = -1, timer = 0;
+  function moved(d, u) {
+    var a = Math.min(1, u), b = Math.max(0, u - 1), th = d.angle * a, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * b;
+    return (d.move === "first" ? d.first : d.last).map(function (p, i) {
+      var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2], x = d.extra ? d.extra[i] : [0, 0, 0];
+      var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
+      return [0, 1, 2].map(function (j) { return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c) + a * x[j]); });
+    });
+  }
+  function reach(pts) { var m = 0; pts.forEach(function (p) { m = Math.max(m, Math.hypot(p[0], p[1], p[2])); }); return m; }
+  function shade(from, to, f) {
+    var h = function (c, k) { return parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16); };
+    return "rgb(" + [0, 1, 2].map(function (k) { return Math.round(h(from, k) + (h(to, k) - h(from, k)) * f); }).join(",") + ")";
+  }
+  function draw() {
+    var w = fig.clientWidth, h = fig.clientHeight, dpr = Math.min(3, (window.devicePixelRatio || 1) * 1.5);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    var ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    if (ran < 0) {
+      ctx.fillStyle = "#9aa0a6"; ctx.font = "15px ui-monospace, Menlo, monospace"; ctx.textAlign = "center"; ctx.fillText("(no output yet: run the first cell)", w / 2, h / 2); return;
+    }
+    var unit = Math.min(w / 2, h) / 520;        // sizes follow the figure
+    var MPL = "DejaVu Sans, Verdana, Arial, sans-serif";
+    panels.forEach(function (d, k) {
+      var v = views[k], cx = w * (0.25 + 0.5 * k), cy = h * 0.57, mv = moved(d, v.u);
+      var day1 = d.move === "first" ? mv : d.first, dayN = d.move === "first" ? d.last : mv, still = d.move === "first" ? d.last : d.first;
+      var L = 1.05 * Math.max(reach(still), reach(mv)), zoom = Math.min(w / 2, h) * 0.40 / L;
+      var cs = Math.cos(v.spin), sn = Math.sin(v.spin), ct = Math.cos(v.tip), st = Math.sin(v.tip);
+      var see = function (p) { var x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs, z = p[2]; return { x: cx + x * zoom, y: cy - (z * ct - y * st) * zoom, far: y * ct + z * st }; };
+      // matplotlib-like title
+      ctx.fillStyle = "#000"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = (15 * unit) + "px " + MPL;
+      ctx.fillText(d.who.replace("mouse ", "") .split(",")[0] + ", day " + d.day_first + " vs " + d.day_last, cx, 26 * unit);
+      ctx.fillText((v.u < 0.5 ? "No transform" : v.u < 1.5 ? "Rotate" : "Rotate → scale") + " (" + d.who.split(", ")[1] + ")", cx, 47 * unit);
+      // black axes through the origin
+      [["PC 1", 0], ["PC 2", 1], ["PC 3", 2]].forEach(function (ax) {
+        var a = [0, 0, 0], b = [0, 0, 0]; a[ax[1]] = -L; b[ax[1]] = L; var A = see(a), Z = see(b);
+        ctx.strokeStyle = "#000"; ctx.lineWidth = 2.2 * unit; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+        var O = see([0, 0, 0]), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.hypot(dx, dy) || 1;
+        ctx.font = (17 * unit) + "px " + MPL; ctx.fillText(ax[0], Z.x + dx / len * 26 * unit, Z.y + dy / len * 16 * unit);
+      });
+      var path = function (pts) {
+        ctx.strokeStyle = "#8c8c8c"; ctx.lineWidth = 1.3 * unit; ctx.beginPath();
+        pts.forEach(function (p, i) { var q = see(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+        if (d.closed) ctx.closePath(); ctx.stroke();
+      };
+      path(day1); path(dayN);
+      var n = d.first.length, dots = [];
+      day1.forEach(function (p, i) { var q = see(p); q.c = shade("#a9cdf0", "#0b3c78", i / (n - 1)); dots.push(q); });
+      dayN.forEach(function (p, i) { var q = see(p); q.c = shade("#f5b7aa", "#7b1410", i / (n - 1)); dots.push(q); });
+      dots.sort(function (a, b) { return b.far - a.far; });
+      dots.forEach(function (q) { ctx.beginPath(); ctx.arc(q.x, q.y, (n > 30 ? 5 : 6.5) * unit, 0, 7); ctx.fillStyle = q.c; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = unit; ctx.stroke(); });
+      // a small legend, as plt.legend would draw it
+      var lx = cx - Math.min(w / 2, h) * 0.44, ly = h - 44 * unit;
+      [["#4a7db3", "day " + d.day_first], ["#b9554c", "day " + d.day_last]].forEach(function (it, j) {
+        ctx.beginPath(); ctx.arc(lx, ly + j * 20 * unit, 5 * unit, 0, 7); ctx.fillStyle = it[0]; ctx.fill();
+        ctx.fillStyle = "#000"; ctx.textAlign = "left"; ctx.font = (13 * unit) + "px " + MPL; ctx.fillText(it[1], lx + 12 * unit, ly + j * 20 * unit + 1); ctx.textAlign = "center";
+      });
+    });
+  }
+  var cells = Array.prototype.slice.call(document.querySelectorAll(".cell")), outlab = document.getElementById("outlab");
+  function mark() {
+    cells.forEach(function (c, i) {
+      c.classList.toggle("done", i <= ran); c.classList.toggle("ready", i === ran + 1);
+      c.querySelector(".n").textContent = i <= ran ? "[" + (i + 1) + "]" : "[ ]";
+    });
+    outlab.textContent = ran < 0 ? "Out [ ]:" : "Out [" + (ran + 1) + "]:";
+  }
+  function gap(d, u) { var mv = moved(d, u), st = d.move === "first" ? d.last : d.first, g = 0; st.forEach(function (p, i) { g += Math.hypot(p[0] - mv[i][0], p[1] - mv[i][1], p[2] - mv[i][2]); }); return (g / st.length).toFixed(2); }
+  function run(i) {
+    if (i !== ran + 1) return;
+    var cell = cells[i]; cell.querySelector(".n").textContent = "[*]"; cell.classList.remove("ready");
+    var from = Math.max(0, i - 1), to = i, t0 = performance.now(), long = i === 0 ? 300 : i === 1 ? 3400 : 2400;
+    if (i === 0) { ran = 0; views.forEach(function (v) { v.u = 0; }); }
+    cancelAnimationFrame(timer);
+    var tick = function (now) {
+      var k = Math.min(1, (now - t0) / long), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (i > 0) views.forEach(function (v) { v.u = from + (to - from) * e; });
+      draw();
+      if (k < 1) { timer = requestAnimationFrame(tick); return; }
+      ran = i; mark();
+      cell.querySelector(".out").textContent = i === 0 ? "2 regions, 3 PCs each" :
+        "mean distance:  " + panels.map(function (d) { return d.title.split(" (")[1].replace(")", "") + " " + gap(d, i); }).join("   ");
+    };
+    timer = requestAnimationFrame(tick);
+  }
+  cells.forEach(function (c, i) { c.querySelector(".box").addEventListener("click", function () { run(i); }); });
+  document.getElementById("again").addEventListener("click", function () {
+    cancelAnimationFrame(timer); ran = -1; views.forEach(function (v) { v.u = 0; v.spin = -0.78; v.tip = 0.42; });
+    cells.forEach(function (c) { c.querySelector(".out").textContent = ""; }); mark(); draw();
+  });
+  document.getElementById("theme").addEventListener("click", function (ev) {
+    var light = document.body.classList.toggle("light"); ev.target.textContent = light ? "Dark notebook" : "Light notebook";
+  });
+  fig.addEventListener("pointerdown", function (ev) {
+    var box = fig.getBoundingClientRect(), v = views[ev.clientX - box.left < box.width / 2 ? 0 : 1], x0 = ev.clientX, y0 = ev.clientY, s0 = v.spin, t0 = v.tip;
+    fig.setPointerCapture(ev.pointerId);
+    var move = function (e) { v.spin = s0 + (e.clientX - x0) * 0.007; v.tip = Math.max(-1.57, Math.min(1.57, t0 + (e.clientY - y0) * 0.007)); draw(); };
+    var up = function () { fig.removeEventListener("pointermove", move); fig.removeEventListener("pointerup", up); fig.removeEventListener("pointercancel", up); };
+    fig.addEventListener("pointermove", move); fig.addEventListener("pointerup", up); fig.addEventListener("pointercancel", up);
+  });
+  window.addEventListener("resize", draw);
+  mark(); draw();
+})();
+</script>
+</body>
+</html>
