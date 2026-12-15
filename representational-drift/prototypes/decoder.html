@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Decoder concept sketches</title>
-<meta name="claude:search" content="Four animated sketches of how to add a decoder to a diagram of drifting neurons and stable behavior. Press play or drag the slider to move from day 1 to the last day and compare the options side by side. Dark page with a heat map, a column of neuron circles and a small behavior chart in each sketch.">
+<meta name="claude:search" content="Five animated sketches of how to add a decoder to a diagram of drifting neurons and stable behavior. Press play or drag the slider to move from day 1 to the last day and compare the options side by side. Dark page with a heat map, a column of neuron circles and a small behavior chart in each sketch.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root { --bg: #0b0e13; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --dec: #6cb6ff; --line: #232b38; }
@@ -27,26 +27,30 @@
 </head>
 <body>
 <main>
-  <h1>Where could the decoder go?</h1>
-  <p class="lead">Four sketches of the last step of Video 2. In all of them the neurons turn over and the behavior line stays level. They differ only in how the day-1 decoder is shown. Press play, or drag the slider.</p>
+  <h1>Variants of A: the decoder as a quiet extra</h1>
+  <p class="lead">In every sketch the yellow behavior line is the main thing. They differ in how quietly the day-1 decoder is shown. Press play, or drag the slider. The first one is the original A, for comparison.</p>
 
-  <section><h2><span>A</span>A second line in the behavior chart</h2>
-    <p>Smallest change. The chart gets one more line: what a decoder trained on day 1 reads out. It starts on top of the behavior line and falls away.</p>
+  <section><h2><span>A</span>Original: a blue line as strong as behavior</h2>
+    <p>For comparison. The decoder line competes with the behavior line.</p>
     <canvas data-kind="A" width="2000" height="860"></canvas></section>
 
-  <section><h2><span>B</span>A decoder badge on top of the behavior chart</h2>
-    <p>The behavior chart is untouched. Above it sits a small "day-1 decoder" badge with an accuracy bar that drains as the neurons drift, and ends on "fails".</p>
-    <canvas data-kind="B" width="2000" height="860"></canvas></section>
+  <section><h2><span>A1</span>Thin grey dashed line</h2>
+    <p>Same idea, toned down: a thin, grey, dashed line with a small grey label. No colour of its own.</p>
+    <canvas data-kind="A1" width="2000" height="860"></canvas></section>
 
-  <section><h2><span>C</span>The decoder is the lines themselves</h2>
-    <p>The blue lines are the day-1 decoder: thick where a neuron mattered on day 1, and they never change. As neurons drift, thick lines end on silent neurons, and the decoder's own small chart falls. Behavior stays level below it.</p>
-    <canvas data-kind="C" width="2000" height="860"></canvas></section>
+  <section><h2><span>A2</span>Fading ghost</h2>
+    <p>The decoder line is a faint trail that is almost invisible at the start and only shows where it leaves the behavior line.</p>
+    <canvas data-kind="A2" width="2000" height="860"></canvas></section>
 
-  <section><h2><span>D</span>Day-1 decoder against a decoder trained again each day</h2>
-    <p>Like A, with a third dotted line: a decoder that is trained again on each day keeps working. This says the information is still there; only the old key stops fitting.</p>
-    <canvas data-kind="D" width="2000" height="860"></canvas></section>
+  <section><h2><span>A3</span>A small marker on the side, no line</h2>
+    <p>Nothing is added inside the chart. A small pointer on its right edge shows where the day-1 decoder is now, and slides down as the neurons drift.</p>
+    <canvas data-kind="A3" width="2000" height="860"></canvas></section>
+
+  <section><h2><span>A4</span>Shown only at the end, on a click</h2>
+    <p>The drift plays with behavior alone, as in the talk now. Only afterwards (one more click in the talk) a thin grey line is drawn in: what a day-1 decoder would have read out.</p>
+    <canvas data-kind="A4" width="2000" height="860"></canvas></section>
 </main>
-<div id="bar"><button id="play">Pause</button><input id="t" type="range" min="0" max="1000" value="0"><span id="day">day 1</span></div>
+<div id="bar"><button id="play">Pause</button><input id="t" type="range" min="0" max="1400" value="0"><span id="day">day 1</span></div>
 <script>
 (function () {
   var INK = "#e6e9ef", MUTED = "#8b93a1", ACC = "#ffd166", DEC = "#6cb6ff", BG = "#0e131b";
@@ -103,7 +107,8 @@
     }
   }
   function draw(canvas, t) {
-    var kind = canvas.dataset.kind, ctx = canvas.getContext("2d"), W = 2000, H = 860;
+    var kind = canvas.dataset.kind, ctx = canvas.getContext("2d"), W = 2000, H = 860, raw = t;
+    t = Math.min(1, t);
     ctx.clearRect(0, 0, W, H);
     // the heat map: one row per neuron
     var hm = { x: 110, y: 90, w: 720, h: 680 }, rh = hm.h / N;
@@ -152,6 +157,33 @@
       var r = trace(ctx, chart, refit, t, "#b7e3a1", 4, [4, 10]);
       if (t > 0.25) text(ctx, "trained again each day", r[0] + 18, r[1] + 30, 24, "#b7e3a1");
     }
+    var QUIET = "#8793a6", yNow = chart.y + chart.h - chart.h * frozen(t);
+    if (kind === "A1") {
+      var q = trace(ctx, chart, frozen, t, QUIET, 3, [10, 8]);
+      if (t > 0.3) text(ctx, "day-1 decoder", q[0] + 16, q[1] + 2, 22, QUIET);
+    }
+    if (kind === "A2") {                       // a trail that is faint at its old end
+      for (var k = 1; k <= 120; k++) {
+        var u0 = t * (k - 1) / 120, u1 = t * k / 120;
+        ctx.strokeStyle = "rgba(160,175,200," + (0.6 * Math.pow(k / 120, 2.2)) + ")"; ctx.lineWidth = 4; ctx.beginPath();
+        ctx.moveTo(chart.x + 16 + (chart.w - 40) * u0, chart.y + chart.h - chart.h * frozen(u0));
+        ctx.lineTo(chart.x + 16 + (chart.w - 40) * u1, chart.y + chart.h - chart.h * frozen(u1)); ctx.stroke();
+      }
+      if (t > 0.45) text(ctx, "day-1 decoder", chart.x + 16 + (chart.w - 40) * t + 16, yNow + 2, 22, QUIET);
+    }
+    if (kind === "A3") {                       // a pointer on the right edge
+      var rx = chart.x + chart.w + 14;
+      ctx.strokeStyle = "#2b3442"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(rx, chart.y); ctx.lineTo(rx, chart.y + chart.h); ctx.stroke();
+      ctx.fillStyle = QUIET; ctx.beginPath(); ctx.moveTo(rx - 4, yNow); ctx.lineTo(rx + 20, yNow - 12); ctx.lineTo(rx + 20, yNow + 12); ctx.closePath(); ctx.fill();
+      text(ctx, "day-1 decoder", rx + 30, yNow + 1, 22, QUIET);
+    }
+    if (kind === "A4") {                       // drawn in afterwards
+      var shown = Math.max(0, Math.min(1, (raw - 1.03) / 0.22));
+      if (shown > 0) {
+        var z = trace(ctx, chart, frozen, shown, QUIET, 3, [10, 8]);
+        if (shown > 0.5) text(ctx, "day-1 decoder", z[0] + 16, z[1] + 2, 22, QUIET);
+      }
+    }
     var bl = trace(ctx, chart, behavior, t, ACC, 6);
     if ((kind === "A" || kind === "D") && t > 0.25) text(ctx, "behavior", bl[0] + 18, bl[1] - 22, 26, ACC, "left", 600);
     if (kind === "B") {                        // the badge with its draining bar
@@ -176,18 +208,16 @@
   var canvases = Array.prototype.slice.call(document.querySelectorAll("canvas")), running = true, t = 0, last = 0;
   function paint() {
     canvases.forEach(function (c) { draw(c, t); });
-    slider.value = Math.round(t * 1000); dayLabel.textContent = "day " + (1 + Math.round(t * (DAYS - 1)));
+    slider.value = Math.round(t * 1000); dayLabel.textContent = "day " + (1 + Math.round(Math.min(1, t) * (DAYS - 1)));
   }
   function tick(now) {
     if (running) {
       t += (now - (last || now)) / 14000;      // one pass takes 14 seconds, then a short hold and start again
-      if (t > 1.15) t = 0;
+      if (t > 1.45) t = 0;
       paint();
     }
     last = now; requestAnimationFrame(tick);
   }
-  var shown = function () { return Math.min(1, t); };
-  var realDraw = draw; draw = function (c, tt) { realDraw(c, Math.min(1, tt)); };
   play.addEventListener("click", function () { running = !running; play.textContent = running ? "Pause" : "Play"; });
   slider.addEventListener("input", function () { running = false; play.textContent = "Play"; t = slider.value / 1000; paint(); });
   paint(); requestAnimationFrame(tick);
