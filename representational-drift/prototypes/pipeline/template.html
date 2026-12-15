@@ -15,237 +15,178 @@
 <script id="data" type="application/json">/*DATA*/</script>
 <script>
 (function () {
+  // One slide. Everything stays on screen once it has appeared:
+  //   left, top to bottom: the tones (a colour bar) -> one trial -> all trials stacked -> their average
+  //   middle: the averages of day 1 ... day N, one under the other
+  //   right: one axis per neuron; day 1's tones become points, then day N's.
   var D = JSON.parse(document.getElementById("data").textContent);
-  var N = D.N, S = D.S, T = D.T, DAYS = D.days;
-  var W = 1600, H = 900, canvas = document.getElementById("c"), ctx = canvas.getContext("2d"), k = 1;
+  var N = D.N, S = D.S, T = D.T, LAST = D.days - 1;
+  var W = 1600, H = 900, canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
   function fit() {
-    k = Math.min(window.innerWidth / W, window.innerHeight / H);
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var k = Math.min(window.innerWidth / W, window.innerHeight / H), dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.style.width = W * k + "px"; canvas.style.height = H * k + "px";
     canvas.width = Math.round(W * k * dpr); canvas.height = Math.round(H * k * dpr);
     ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
   }
   window.addEventListener("resize", fit); fit();
 
-  var INK = "#e6e9ef", MUTED = "#8b93a1", FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
-  var DAYLINE = ["#ffffff", "#bfe3ff", "#8ccaff", "#59aef7", "#4aa8ff"];
-  var STEPS = [
-    { t: "The experiment", s: "A mouse hears 8 tones, from low to high. Each tone is played 20 times a day, for 5 days.", dur: 900 },
-    { t: "One trial", s: "We record 3 neurons. One pass through the 8 tones gives a small table: neurons by tones.", dur: 3200 },
-    { t: "One day: 20 trials", s: "Stack the 20 trials. One day is a block of numbers: neurons × tones × trials  (N × S × T = 3 × 8 × 20).", dur: 2600 },
-    { t: "Five days, five blocks", s: "The same neurons, the same tones, on every day.", dur: 2200 },
-    { t: "Average over trials", s: "Averaging the 20 trials removes most of the trial noise. Each day is now one table: neurons × tones.", dur: 2400 },
-    { t: "Each tone becomes a point", s: "A column of the table is what the 3 neurons do for one tone: one point in neuron space. The 8 tones draw a shape.", dur: 4200 },
-    { t: "First day and last day", s: "Do the same for the last day. The two shapes do not sit on top of each other: this is drift.", dur: 2600 },
-    { t: "Rotate", s: "Turn the last day onto the first day, as one rigid shape.", dur: 3600 },
-    { t: "Rotate → scale", s: "Then resize it. If the two shapes now match, the geometry was kept: the drift was a rotation and a rescaling.", dur: 2600 }
-  ];
-  var step = 0, prev = 0, started = 0, forward = false, spin = 0.785, tip = 0.5;
-  function go(n) {
-    if (n < 0 || n >= STEPS.length) return;
-    forward = n === step + 1; prev = step; step = n; started = performance.now();
-  }
+  var INK = "#e6e9ef", MUTED = "#8b93a1", FAINT = "#566070", FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
+  var DAY1 = "#ffffff", DAYN = "#4aa8ff";
+  var DUR = [600, 1500, 1900, 1500, 1500, 3400, 3400];        // how long each step's motion takes
+  var step = 0, started = -1e9, forward = false, spin = 0.785, tip = 0.5;
+  function go(n) { if (n < 0 || n >= DUR.length) return; forward = n === step + 1; step = n; started = performance.now(); }
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
   function clamp(x) { return Math.max(0, Math.min(1, x)); }
   function lerp(a, b, f) { return a + (b - a) * f; }
   function hex(c, i) { return parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16); }
   function shade(a, b, f) { return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(lerp(hex(a, i), hex(b, i), f)); }).join(",") + ")"; }
-  function toneColour(j) { return shade("#fff0b8", "#e8590c", j / (S - 1)); }
-  function heat(v) {                           // how active: dark, then blue, then bright
+  var LOW = "#fff0b8", HIGH = "#e8590c";
+  function toneColour(j) { return shade(LOW, HIGH, j / (S - 1)); }
+  function heat(v) {
     var f = clamp(v / 1.7);
     return f < 0.5 ? shade("#161c27", "#2f6fb5", f / 0.5) : shade("#2f6fb5", "#f4f7fb", (f - 0.5) / 0.5);
   }
 
-  // ---- where the blocks of each day sit at each step (q: how far the step's own motion has got) ----
-  function layout(s, q) {
-    var L = { days: [], fill: 1, plot: 0, exp: 0, fly: 0, others: 0, rot: 0, sc: 0, dims: 0, chips: 0 };
-    for (var d = 0; d < DAYS; d++) L.days.push({ cx: 800, cy: 500, cell: 70, off: 9, n: 1, a: 0, avg: 0 });
-    var row = function (o, d) { o.cx = 196 + d * 290; o.cy = 520; o.cell = 26; o.off = 4; o.n = T; o.a = 1; };
-    // for the shapes we compare two days only: the first and the last
-    var PAIR = [0, DAYS - 1];
-    var column = function (o, d) { o.cx = 250; o.cy = d ? 600 : 400; o.cell = 30; o.off = 0; o.n = 1; o.a = PAIR.indexOf(d) >= 0 ? 1 : 0; o.avg = 1; };
-    if (s === 0) { L.exp = 1; L.fill = 0; L.chips = 1; }
-    if (s === 1) { L.days[0].a = 1; L.fill = q; L.chips = 1; }
-    if (s === 2) { L.days[0].a = 1; L.days[0].n = 1 + (T - 1) * q; L.dims = q; L.chips = 1; }
-    if (s === 3) L.days.forEach(row);
-    if (s === 4) L.days.forEach(function (o, d) { row(o, d); o.off = 4 * (1 - q); o.avg = q; });
-    if (s === 5) { var o = L.days[0]; o.a = 1; o.cx = 400; o.cy = 500; o.cell = 54; o.off = 0; o.avg = 1; L.plot = 1; L.fly = q; L.chips = 1; }
-    if (s >= 6) { L.days.forEach(column); L.plot = 1; L.fly = 1; L.others = s === 6 ? q : 1; }
-    if (s === 7) L.rot = q;
-    if (s === 8) { L.rot = 1; L.sc = q; }
-    return L;
-  }
-  function blend(A, B, f) {
-    var L = {};
-    ["fill", "plot", "exp", "fly", "others", "rot", "sc", "dims", "chips"].forEach(function (key) { L[key] = lerp(A[key], B[key], f); });
-    L.days = A.days.map(function (a, d) {
-      var b = B.days[d], o = {};
-      // a block that was not on screen appears where it will sit
-      var from = a.a < 0.01 ? { cx: b.cx, cy: b.cy, cell: b.cell, off: b.off, n: b.n, a: 0, avg: b.avg } : a;
-      ["cx", "cy", "cell", "off", "n", "a", "avg"].forEach(function (key) { o[key] = lerp(from[key], b[key], f); });
-      return o;
-    });
-    return L;
-  }
+  // ---- where things sit ----
+  var AX0 = 170, CW = 30, TW = CW * S, TH = CW * N;            // left column: tables of 3 rows by 8 columns
+  var BAR_Y = 150, TRIAL_Y = 250, STACK_Y = 468, OFF = 4, MEAN_Y = 690;
+  var BX0 = 720, BCW = 27, BW = BCW * S, BH = BCW * N;          // middle column: one averaged table per day
+  var DAY_Y = [250, 366, 0, 598];                              // day 1, day 2, (dots), day N
+  var MID = [0.7, 0.7, 0.62], ZOOM = 172, PX = 1275, PY = 590, AXL = 1.8;
 
-  // ---- drawing ----
-  function grid(x, y, cw, at, fill, a) {       // one table: neurons (rows) by tones (columns)
-    var gap = cw > 40 ? 3 : cw > 20 ? 1.5 : 1;
+  function table(x, y, cw, at, a, fill) {
+    var gap = cw > 28 ? 2 : 1.5;
     for (var n = 0; n < N; n++) for (var j = 0; j < S; j++) {
-      var shown = clamp(fill * S - j);
-      ctx.globalAlpha = a;
-      ctx.fillStyle = "#161c27"; ctx.fillRect(x + j * cw, y + n * cw, cw - gap, cw - gap);
+      var shown = fill === undefined ? 1 : clamp(fill * S - j);
+      ctx.globalAlpha = a; ctx.fillStyle = "#161c27"; ctx.fillRect(x + j * cw, y + n * cw, cw - gap, cw - gap);
       if (shown > 0) { ctx.globalAlpha = a * shown; ctx.fillStyle = heat(at(n, j)); ctx.fillRect(x + j * cw, y + n * cw, cw - gap, cw - gap); }
     }
     ctx.globalAlpha = 1;
   }
-  function block(d, o, L) {
-    if (o.a < 0.01) return;
-    var cw = o.cell, w = cw * S, h = cw * N, x0 = o.cx - w / 2, y0 = o.cy - h / 2, count = Math.max(1, Math.round(o.n));
-    for (var t = count - 1; t >= 0; t--) {
-      if (t > 0 && o.off < 0.25) continue;
-      (function (t) {
-        var x = x0 + t * o.off, y = y0 - t * o.off;
-        if (t > 0) { ctx.globalAlpha = o.a; ctx.fillStyle = "#0d1014"; ctx.fillRect(x - 1, y - 1, w + 1, h + 1); }
-        grid(x, y, cw, function (n, j) {
-          return t === 0 ? lerp(D.trials[d][0][n][j], D.mean[d][n][j], o.avg) : D.trials[d][t][n][j];
-        }, d === 0 ? L.fill : 1, o.a);
-      })(t);
-    }
-    ctx.globalAlpha = o.a; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    if (cw < 40) {                             // a small block: just its day
-      ctx.fillStyle = L.plot > 0.5 ? DAYLINE[d] : INK; ctx.font = "600 20px " + FONT;
-      if (L.plot > 0.5) { ctx.textAlign = "right"; ctx.fillText("day " + (d + 1), x0 - 16, o.cy); }
-      else ctx.fillText("day " + (d + 1), o.cx + (count - 1) * o.off / 2, y0 + h + 30);
-    } else {                                   // a large one: name its rows and its columns
-      ctx.fillStyle = MUTED; ctx.font = "22px " + FONT; ctx.textAlign = "right";
-      for (var n = 0; n < N; n++) ctx.fillText("neuron " + (n + 1), x0 - 18, y0 + (n + 0.5) * cw);
-      ctx.textAlign = "center";
-      for (var j = 0; j < S; j++) {
-        ctx.beginPath(); ctx.arc(x0 + (j + 0.5) * cw - 1, y0 + h + 26, cw > 60 ? 11 : 9, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
-      }
-      ctx.fillStyle = MUTED; ctx.font = "20px " + FONT;
-      ctx.fillText("low Hz", x0 + 0.5 * cw, y0 + h + 58); ctx.fillText("high Hz", x0 + (S - 0.5) * cw, y0 + h + 58);
-      if (L.dims > 0.02) {                     // the three sides of the block
-        ctx.globalAlpha = o.a * L.dims; ctx.fillStyle = INK; ctx.font = "600 24px " + FONT;
-        ctx.fillText("S = 8 tones", o.cx, y0 + h + 100);
-        ctx.save(); ctx.translate(x0 - 150, o.cy); ctx.rotate(-Math.PI / 2); ctx.fillText("N = 3 neurons", 0, 0); ctx.restore();
-        var far = (count - 1) * o.off;
-        ctx.textAlign = "left"; ctx.fillText("T = 20 trials", x0 + w + far / 2 + 26, y0 + h - far / 2 - 10);
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-  function mouse(x, y, s) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    ctx.strokeStyle = "#c9ced6"; ctx.lineWidth = 5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-88, 14); ctx.bezierCurveTo(-140, 20, -150, -30, -190, -18); ctx.stroke();     // tail
-    ctx.fillStyle = "#c9ced6";
-    ctx.beginPath(); ctx.ellipse(-20, 0, 78, 46, 0, 0, 7); ctx.fill();                                       // body
-    ctx.beginPath(); ctx.ellipse(62, 6, 44, 32, 0.12, 0, 7); ctx.fill();                                     // head
-    ctx.beginPath(); ctx.moveTo(84, -12); ctx.lineTo(122, 16); ctx.lineTo(86, 32); ctx.fill();                // nose
-    ctx.beginPath(); ctx.ellipse(46, -30, 19, 22, -0.2, 0, 7); ctx.fill();                                    // ear
-    ctx.fillStyle = "#e9a6ad"; ctx.beginPath(); ctx.ellipse(47, -29, 10, 13, -0.2, 0, 7); ctx.fill();
-    ctx.fillStyle = "#0d1014"; ctx.beginPath(); ctx.arc(84, 0, 4.5, 0, 7); ctx.fill();                        // eye
-    ctx.restore();
-  }
-  function experiment(a, now) {
+  function arrow(x1, y1, x2, y2, a) {          // a short arrow between two steps
     if (a < 0.01) return;
-    ctx.globalAlpha = a;
-    var tone = Math.floor(now / 520) % S, beat = (now % 520) / 520;
-    mouse(560, 470, 1.25);
-    ctx.fillStyle = "#2a3342"; ctx.beginPath(); ctx.roundRect(1010, 400, 70, 140, 10); ctx.fill();            // speaker
-    ctx.fillStyle = "#3b475a"; ctx.beginPath(); ctx.arc(1045, 500, 22, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(1045, 436, 12, 0, 7); ctx.fill();
-    ctx.strokeStyle = toneColour(tone); ctx.lineWidth = 5; ctx.lineCap = "round";
-    for (var r = 0; r < 3; r++) {
-      var rr = 60 + (r + beat) * 46; ctx.globalAlpha = a * (1 - (r + beat) / 3);
-      ctx.beginPath(); ctx.arc(1010, 470, rr, Math.PI * 0.8, Math.PI * 1.2); ctx.stroke();
-    }
-    ctx.globalAlpha = a;
-    for (var j = 0; j < S; j++) {
-      ctx.beginPath(); ctx.arc(555 + j * 70, 690, j === tone ? 20 : 13, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
-    }
-    ctx.fillStyle = MUTED; ctx.font = "22px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("low Hz", 555, 738); ctx.fillText("high Hz", 555 + 7 * 70, 738);
-    ctx.fillStyle = INK; ctx.font = "600 26px " + FONT;
-    ctx.fillText("8 tones   ×   20 trials a day   ×   5 days", 800, 800);
+    ctx.globalAlpha = a; ctx.strokeStyle = FAINT; ctx.fillStyle = FAINT; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    var ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 11 * Math.cos(ang - 0.45), y2 - 11 * Math.sin(ang - 0.45));
+    ctx.lineTo(x2 - 11 * Math.cos(ang + 0.45), y2 - 11 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // ---- the 3D picture: one axis per neuron ----
-  var MID = [0.7, 0.7, 0.62], ZOOM = 225, PX = 1080, PY = 640, AX = 1.95;
+  function note(words, x, y, a, strong) {
+    ctx.globalAlpha = a; ctx.fillStyle = strong ? INK : MUTED; ctx.font = (strong ? "600 21px " : "19px ") + FONT;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(words, x, y); ctx.globalAlpha = 1;
+  }
   function see(p) {
     var cs = Math.cos(spin), sn = Math.sin(spin), ct = Math.cos(tip), st = Math.sin(tip);
-    var a = p[0] - MID[0], b = p[1] - MID[1], c = p[2] - MID[2];
-    var x = a * cs - b * sn, y = a * sn + b * cs;
-    return { x: PX + x * ZOOM, y: PY - (c * ct - y * st) * ZOOM, far: y * ct + c * st };
+    var a = p[0] - MID[0], b = p[1] - MID[1], c = p[2] - MID[2], x = a * cs - b * sn, y = a * sn + b * cs;
+    return { x: PX + x * ZOOM, y: PY - (c * ct - y * st) * ZOOM };
   }
-  function shapeOf(d, rot, sc) {               // day d's 8 points, turned (rot) and resized (sc) towards day 1
-    var f = D.fit[d], c1 = D.fit[0].c, th = f.angle * rot, c = Math.cos(th), s = Math.sin(th), n = f.axis;
-    var size = 1 + (f.size - 1) * sc, pts = [];
+  function shape(d, fly, colour, tableY) {     // a day's 8 tones leave the columns of its table and become points
+    if (fly <= 0) return;
+    var pts = [];
     for (var j = 0; j < S; j++) {
-      var p = [0, 1, 2].map(function (i) { return D.mean[d][i][j] - f.c[i]; });
-      var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
-      var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
-      pts.push([0, 1, 2].map(function (i) { return lerp(f.c[i], c1[i], rot) + size * (p[i] * c + cr[i] * s + n[i] * dot * (1 - c)); }));
+      var q = see([D.mean[d][0][j], D.mean[d][1][j], D.mean[d][2][j]]), f = ease(clamp(fly * 1.75 - j * 0.09));
+      pts.push({ x: lerp(BX0 + (j + 0.5) * BCW, q.x, f), y: lerp(tableY + BH / 2, q.y, f), f: f });
     }
-    return pts;
-  }
-  function plot(L) {
-    if (L.plot < 0.01) return;
-    ctx.globalAlpha = L.plot; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var O = see([0, 0, 0]);
-    ["neuron 1", "neuron 2", "neuron 3"].forEach(function (name, i) {
-      var e = [0, 0, 0]; e[i] = AX; var Z = see(e), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
-      ctx.strokeStyle = "#5c6675"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
-      ctx.fillStyle = MUTED; ctx.font = "22px " + FONT; ctx.fillText(name, Z.x + dx / len * 58, Z.y + dy / len * 26);
-    });
-    var o = L.days[0], cw = o.cell, x0 = o.cx - cw * S / 2;
-    for (var d = DAYS - 1; d >= 0; d--) {
-      if (d > 0 && d < DAYS - 1) continue;     // only the first and the last day are compared
-      var a = d === 0 ? 1 : L.others; if (a < 0.01) continue;
-      var pts = shapeOf(d, d === 0 ? 0 : L.rot, d === 0 ? 0 : L.sc).map(see);
-      if (d === 0 && L.fly < 1) pts = pts.map(function (q, j) {     // day 1's points leave their columns of the table
-        var f = ease(clamp(L.fly * 1.75 - j * 0.09));
-        return { x: lerp(x0 + (j + 0.5) * cw, q.x, f), y: lerp(o.cy, q.y, f), f: f };
-      });
-      var joined = d === 0 ? clamp((L.fly - 0.82) / 0.18) : 1;
-      ctx.globalAlpha = L.plot * a * joined; ctx.strokeStyle = DAYLINE[d]; ctx.lineWidth = d === 0 ? 4 : 3; ctx.lineJoin = "round";
-      ctx.beginPath(); pts.forEach(function (q, j) { if (j) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke();
-      pts.forEach(function (q, j) {
-        if (q.f !== undefined && q.f <= 0) return;
-        ctx.globalAlpha = L.plot * a;
-        ctx.beginPath(); ctx.arc(q.x, q.y, d === 0 ? 11 : 8.5, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
-        ctx.strokeStyle = DAYLINE[d]; ctx.lineWidth = 2.2; ctx.stroke();
-      });
-    }
-    if (L.fly < 1 && L.fly > 0) {              // the column that is leaving the table
-      var j = Math.min(S - 1, Math.floor(L.fly * 1.75 / 0.09 * 0.55)), y0 = o.cy - cw * N / 2;
-      if (L.fly < 0.6) { ctx.globalAlpha = 1; ctx.strokeStyle = toneColour(j); ctx.lineWidth = 3; ctx.strokeRect(x0 + j * cw - 2, y0 - 2, cw + 1, cw * N + 1); }
-    }
-    ctx.globalAlpha = L.plot * L.others; ctx.textAlign = "left"; ctx.font = "20px " + FONT;
-    for (var d2 = 0; d2 < DAYS; d2 += DAYS - 1) {         // which line is which day
-      var y = d2 ? 284 : 250;
-      ctx.strokeStyle = DAYLINE[d2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1440, y); ctx.lineTo(1476, y); ctx.stroke();
-      ctx.fillStyle = INK; ctx.fillText("day " + (d2 + 1), 1488, y + 1);
-    }
+    var joined = clamp((fly - 0.82) / 0.18);
+    ctx.globalAlpha = joined; ctx.strokeStyle = colour; ctx.lineWidth = 3.5; ctx.lineJoin = "round";
+    ctx.beginPath(); pts.forEach(function (q, j) { if (j) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke();
     ctx.globalAlpha = 1;
+    pts.forEach(function (q, j) {
+      if (q.f <= 0) return;
+      ctx.beginPath(); ctx.arc(q.x, q.y, 10, 0, 7); ctx.fillStyle = toneColour(j); ctx.fill();
+      ctx.strokeStyle = colour; ctx.lineWidth = 2.4; ctx.stroke();
+    });
+    if (fly < 0.55) {                          // the column that is leaving
+      var j = Math.min(S - 1, Math.floor(fly * 1.75 / 0.09 * 0.55));
+      ctx.strokeStyle = toneColour(j); ctx.lineWidth = 3; ctx.strokeRect(BX0 + j * BCW - 2, tableY - 2, BCW + 1, BH + 1);
+    }
   }
   function frame(now) {
-    var raw = forward ? clamp((now - started) / STEPS[step].dur) : 1;
-    var L = forward ? blend(layout(prev, 1), layout(step, ease(clamp((raw - 0.22) / 0.78))), ease(clamp(raw / 0.34))) : layout(step, 1);
+    var q = forward ? ease(clamp((now - started) / DUR[step])) : 1;
+    var on = function (s) { return step > s ? 1 : step === s ? q : 0; };     // how far the thing of step s has appeared
     ctx.clearRect(0, 0, W, H);
-    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = INK; ctx.font = "700 46px " + FONT; ctx.fillText(STEPS[step].t, 70, 96);
-    ctx.fillStyle = MUTED; ctx.font = "25px " + FONT; ctx.fillText(STEPS[step].s, 70, 146);
-    experiment(L.exp, now);
-    for (var d = DAYS - 1; d >= 0; d--) block(d, L.days[d], L);
-    plot(L);
-    for (var i = 0; i < STEPS.length; i++) {    // where we are
-      ctx.beginPath(); ctx.arc(800 + (i - (STEPS.length - 1) / 2) * 26, 866, i === step ? 7 : 4.5, 0, 7);
-      ctx.fillStyle = i === step ? INK : "#3b4452"; ctx.fill();
+    ctx.textBaseline = "middle";
+
+    // 0. the tones: a colour bar, low to high
+    var g = ctx.createLinearGradient(AX0, 0, AX0 + TW, 0); g.addColorStop(0, LOW); g.addColorStop(1, HIGH);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(AX0, BAR_Y, TW - 2, 20, 6); ctx.fill();
+    ctx.fillStyle = MUTED; ctx.font = "19px " + FONT; ctx.textAlign = "right"; ctx.fillText("low", AX0 - 14, BAR_Y + 11);
+    ctx.textAlign = "left"; ctx.fillText("high", AX0 + TW + 12, BAR_Y + 11);
+    ctx.textAlign = "center"; ctx.fillStyle = INK; ctx.font = "600 21px " + FONT; ctx.fillText("sound frequency", AX0 + TW / 2, BAR_Y - 22);
+
+    // 1. one trial: neurons by tones
+    var a1 = on(1);
+    if (a1 > 0) {
+      arrow(AX0 + TW / 2, BAR_Y + 32, AX0 + TW / 2, TRIAL_Y - 14, clamp(a1 * 3));
+      table(AX0, TRIAL_Y, CW, function (n, j) { return D.trials[0][0][n][j]; }, 1, step === 1 ? q * 1.15 : 1.2);
+      ctx.globalAlpha = clamp(a1 * 3); ctx.fillStyle = MUTED; ctx.font = "17px " + FONT; ctx.textAlign = "right";
+      for (var n = 0; n < N; n++) ctx.fillText("neuron " + (n + 1), AX0 - 14, TRIAL_Y + (n + 0.5) * CW);
+      ctx.globalAlpha = 1;
+      note("one trial", AX0 + TW + 22, TRIAL_Y + TH / 2, clamp(a1 * 3), true);
     }
-    ctx.fillStyle = "#566070"; ctx.font = "17px " + FONT; ctx.textAlign = "right";
-    ctx.fillText("click or → : next    ← : back    drag the 3D picture to turn it", 1540, 872);
+    // 2. all trials of the day, stacked
+    var a2 = on(2);
+    if (a2 > 0) {
+      arrow(AX0 + TW / 2, TRIAL_Y + TH + 10, AX0 + TW / 2, STACK_Y - (T - 1) * OFF * 0.55 - 34, clamp(a2 * 3));
+      var count = Math.max(1, Math.round(1 + (T - 1) * a2));
+      for (var t = count - 1; t >= 0; t--) {
+        var x = AX0 + t * OFF, y = STACK_Y - t * OFF;
+        ctx.fillStyle = "#0d1014"; ctx.fillRect(x - 1, y - 1, TW + 1, TH + 1);
+        (function (t) { table(x, y, CW, function (n, j) { return D.trials[0][t][n][j]; }, 1); })(t);
+      }
+      note(T + " trials", AX0 + TW + (T - 1) * OFF + 22, STACK_Y + TH / 2 - 34, clamp(a2 * 2), true);
+      note("N × S × T", AX0 + TW + (T - 1) * OFF + 22, STACK_Y + TH / 2 - 6, clamp(a2 * 2));
+    }
+    // 3. the average over trials: one table for the day
+    var a3 = on(3);
+    if (a3 > 0) {
+      arrow(AX0 + TW / 2, STACK_Y + TH + 10, AX0 + TW / 2, MEAN_Y - 14, clamp(a3 * 3));
+      table(AX0, lerp(MEAN_Y - 26, MEAN_Y, a3), CW, function (n, j) { return D.mean[0][n][j]; }, a3);
+      note("average over trials", AX0 + TW + 22, MEAN_Y + TH / 2, clamp(a3 * 2), true);
+    }
+    // 4. the same for every day: day 1 ... day N, one under the other
+    var a4 = on(4);
+    if (a4 > 0) {
+      ctx.globalAlpha = clamp(a4 * 2); ctx.strokeStyle = FAINT; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(AX0 + TW / 2, MEAN_Y + TH + 12); ctx.lineTo(AX0 + TW / 2, MEAN_Y + TH + 40);
+      ctx.lineTo(BX0 - 62, MEAN_Y + TH + 40); ctx.lineTo(BX0 - 62, DAY_Y[0] + BH / 2); ctx.stroke(); ctx.globalAlpha = 1;
+      arrow(BX0 - 62, DAY_Y[0] + BH / 2, BX0 - 12, DAY_Y[0] + BH / 2, clamp(a4 * 2));
+      [[0, DAY_Y[0], "day 1", DAY1], [1, DAY_Y[1], "day 2", MUTED], [LAST, DAY_Y[3], "day N", DAYN]].forEach(function (it, k) {
+        var a = clamp(a4 * 2.2 - k * 0.45);
+        table(BX0, it[1], BCW, function (n, j) { return D.mean[it[0]][n][j]; }, a);
+        ctx.globalAlpha = a; ctx.fillStyle = it[3]; ctx.font = "600 21px " + FONT; ctx.textAlign = "left";
+        ctx.fillText(it[2], BX0 + BW + 16, it[1] + BH / 2); ctx.globalAlpha = 1;
+      });
+      ctx.globalAlpha = clamp(a4 * 2.2 - 0.7); ctx.fillStyle = MUTED;
+      for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(BX0 + BW / 2, 492 + i * 26, 4.5, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    // 5 and 6. one axis per neuron; day 1's tones become points, then day N's
+    var a5 = on(5), a6 = on(6);
+    if (a5 > 0) {
+      var show = clamp(a5 * 4); ctx.globalAlpha = show; ctx.textAlign = "center";
+      var O = see([0, 0, 0]);
+      ["neuron 1", "neuron 2", "neuron 3"].forEach(function (name, i) {
+        var e = [0, 0, 0]; e[i] = AXL; var Z = see(e), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+        ctx.strokeStyle = "#5c6675"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+        ctx.fillStyle = MUTED; ctx.font = "21px " + FONT; ctx.fillText(name, Z.x + dx / len * 50, Z.y + dy / len * 22);
+      });
+      ctx.globalAlpha = 1;
+      shape(LAST, a6, DAYN, DAY_Y[3]);
+      shape(0, clamp((a5 - 0.12) / 0.88), DAY1, DAY_Y[0]);
+      [[DAY1, "day 1", clamp(a5 * 4 - 3)], [DAYN, "day N", clamp(a6 * 4 - 3)]].forEach(function (it, k) {
+        ctx.globalAlpha = it[2]; ctx.strokeStyle = it[0]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1450, 190 + k * 34); ctx.lineTo(1486, 190 + k * 34); ctx.stroke();
+        ctx.fillStyle = INK; ctx.font = "20px " + FONT; ctx.textAlign = "left"; ctx.fillText(it[1], 1498, 191 + k * 34);
+      });
+      ctx.globalAlpha = 1;
+    }
+    for (var s = 0; s < DUR.length; s++) {
+      ctx.beginPath(); ctx.arc(800 + (s - (DUR.length - 1) / 2) * 26, 868, s === step ? 7 : 4.5, 0, 7);
+      ctx.fillStyle = s === step ? INK : "#3b4452"; ctx.fill();
+    }
+    ctx.fillStyle = FAINT; ctx.font = "17px " + FONT; ctx.textAlign = "right";
+    ctx.fillText("click or → : next    ← : back    drag the right picture to turn it", 1540, 872);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -259,7 +200,7 @@
     if (turned) { spin = down.spin + dx * 0.007; tip = Math.max(-1.4, Math.min(1.4, down.tip + dy * 0.007)); }
   });
   canvas.addEventListener("pointerup", function (ev) {
-    if (down && !turned) { var r = canvas.getBoundingClientRect(); go(step + (ev.clientX - r.left < r.width * 0.12 ? -1 : 1)); }
+    if (down && !turned) { var r = canvas.getBoundingClientRect(); go(step + (ev.clientX - r.left < r.width * 0.1 ? -1 : 1)); }
     down = null;
   });
   window.addEventListener("keydown", function (ev) {
@@ -267,7 +208,7 @@
     if (ev.key === "ArrowLeft" || ev.key === "PageUp") go(step - 1);
     if (ev.key === "Home") go(0);
   });
-  window.protoGo = function (n) { forward = false; prev = n; step = n; };
+  window.protoGo = function (n) { forward = false; step = n; };
   window.protoPlay = function (n) { step = n - 1; go(n); };
 })();
 </script>
