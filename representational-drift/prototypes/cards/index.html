@@ -94,7 +94,7 @@ var REGIONS = {
       rows: [["Recording", "2-photon, about 30 Hz, head-fixed"], ["Cells", "Pyramidal cells (Thy1 mouse line)"],
              ["Sessions", "7 consecutive days"], ["Same neurons", "Cell outlines drawn by hand once, on all 7 days combined. About 251 per pair"],
              ["Repeats", "About 120 laps per session"]] },
-    { t: "Climer et al., 2025", pic: "vrtrack", task: "Head-fixed; a 3 m virtual track, with odours", b: ["p2", "amber"], mice: 23, days: 5, n: "182", ses: 5, sl: "5 daily sessions",
+    { t: "Climer et al., 2025", pic: "vrtrack", task: "3 m virtual linear track; the odour gets stronger up to the reward", b: ["p2", "amber"], mice: 23, days: 5, n: "182", ses: 5, sl: "5 daily sessions",
       note: "In 6 mice the odour changes every day.",
       rows: [["Recording", "2-photon, 31 Hz, head-fixed in virtual reality"], ["Cells", "Virus labels all neuron types. Authors checked each cell's shape and call them pyramidal"],
              ["Sessions", "5 consecutive days"], ["Same neurons", "Same field found again each day; matched with CellReg and curated. About 182 per pair"],
@@ -262,14 +262,22 @@ PICTURES.belt = (function () {
     '<g transform="translate(126 125)">' + MOUSE.replace('<g ', '<g transform="scale(.62)" ') + "</g>" +
     '<path d="M139 108 V142 M131 108 H147 M131 142 H147" fill="none" stroke="#8b93a1" stroke-width="3"/>';
 })();
-// Climer: head-fixed mouse in front of a screen that shows a virtual corridor; odours are part of the task
-PICTURES.vrtrack = '<defs><clipPath id="scr3"><rect x="150" y="30" width="86" height="90" rx="4"/></clipPath></defs>' +
-  '<rect x="150" y="30" width="86" height="90" rx="4" fill="#0c1119" stroke="#e6e9ef" stroke-width="2.5"/>' +
-  '<g clip-path="url(#scr3)"><path d="M150 30 L193 75 L236 30 M150 120 L193 75 L236 120" stroke="#8b93a1" stroke-width="1.5" fill="none"/>' +
-  '<g transform="translate(193 75)">' + [0, 1, 2, 3].map(function (i) { return '<rect x="-43" y="-45" width="86" height="90" fill="none" stroke="#e6e9ef" stroke-width="2.5" vector-effect="non-scaling-stroke" transform="scale(.05)">' +
-    '<animateTransform attributeName="transform" type="scale" values=".05;.2;1.3" keyTimes="0;.55;1" dur="2.4s" begin="' + (-0.6 * i) + 's" repeatCount="indefinite"/></rect>'; }).join("") + "</g></g>" +
-  '<circle cx="96" cy="75" r="7" fill="#b9e28c" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="2.4s" repeatCount="indefinite"/><animate attributeName="r" values="4;11" dur="2.4s" repeatCount="indefinite"/></circle>' +
-  '<g transform="translate(62 75)">' + MOUSE + '</g><line x1="40" y1="50" x2="70" y2="50" stroke="#8b93a1" stroke-width="4"/><line x1="55" y1="50" x2="55" y2="64" stroke="#8b93a1" stroke-width="4"/>';
+PICTURES.vrtrack = (function () {
+  // Climer: a 3 m virtual linear track, run one way, lap after lap. The walls change along the track,
+  // the odour gets stronger up to the reward place and weaker after it.
+  var boxes = [0, 1, 2].map(function (i) { var x = 20 + 22 * i;
+    return '<rect x="' + x + '" y="92" width="22" height="30" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M' + x + ' 92 L' + (x + 22) + ' 122 M' + (x + 22) + ' 92 L' + x + ' 122" stroke="#c9ced8" stroke-width="1.2"/>'; }).join("");
+  var dots = [0, 1, 2, 3, 4].map(function (i) { var x = 112 + 22 * i;
+    return '<circle cx="' + x + '" cy="98" r="2.2" fill="#c9ced8"/><circle cx="' + (x + 7) + '" cy="98" r="2.2" fill="#c9ced8"/><circle cx="' + x + '" cy="116" r="2.2" fill="#c9ced8"/><circle cx="' + (x + 7) + '" cy="116" r="2.2" fill="#c9ced8"/>'; }).join("");
+  var txt = function (x, y, t, a) { return '<text x="' + x + '" y="' + y + '" text-anchor="' + (a || "middle") + '" fill="#8b93a1" font-size="10" font-family="Inter, Arial, sans-serif">' + t + "</text>"; };
+  return '<rect x="20" y="92" width="220" height="30" fill="#1a2029" stroke="#e6e9ef" stroke-width="2"/>' + boxes +
+    '<rect x="86" y="92" width="13" height="30" fill="#4ec3d9"/>' + dots + '<rect x="222" y="93" width="17" height="28" fill="#3f8f4a"/>' +
+    '<path d="M20 66 L186 26 L240 38" fill="none" stroke="#4caf50" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M186 6 C191 13 190 18 186 18 C182 18 181 13 186 6 Z" fill="#61aaff"/>' +
+    txt(20, 80, "30%", "start") + txt(186, 40, "100%") + txt(240, 52, "75%", "end") + txt(22, 62, "odour", "start").replace('y="62"', 'y="20"') +
+    txt(20, 136, "0", "start") + txt(240, 136, "3 m", "end") +
+    '<g><animateMotion dur="4.5s" repeatCount="indefinite" rotate="auto" path="M26 107 L234 107"/>' + MOUSE.replace('<g ', '<g transform="scale(.62)" ') + "</g>";
+})();
 var stage = document.getElementById("stage"), brain = document.getElementById("brain"), panel = document.getElementById("panel"),
     tabs = document.getElementById("tabs"), card = document.getElementById("card"), hint = document.getElementById("hint"),
     current = null, shown = 0, option = "A";
