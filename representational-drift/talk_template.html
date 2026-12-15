@@ -742,7 +742,7 @@
   }
   // ------------------------------------------------ the real-data ring ---
   // One mouse's head-direction ring on its first and last day, as points in the space of the first
-  // three PCs. Drag to look from any side. One click turns the first day onto the last day (a pure
+  // three PCs. Drag to look from any side. One click turns the last day onto the first day (a pure
   // rotation, the best one in these three PCs), the next click resizes it. The small buttons under
   // the picture choose the mouse.
   var ringBox = document.getElementById("ringBox"), ringCanvas = ringBox.querySelector("canvas");
@@ -784,10 +784,10 @@
     };
     ring.timer = requestAnimationFrame(tick);
   }
-  function ringFirst(u) {                    // the first day's points: u = 0 as recorded, 1 turned, 2 turned and resized
+  function ringMoved(u) {                    // the last day's points: u = 0 as recorded, 1 turned, 2 turned and resized
     var d = ringData, a = Math.min(1, u), b = Math.max(0, u - 1);
     var th = d.angle * a, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * b;
-    return d.first.map(function (p) {        // a pure turn about one axis, then a pure resize
+    return d.last.map(function (p) {         // a pure turn about one axis, then a pure resize
       var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
       var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
       return [0, 1, 2].map(function (j) { return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c)); });
@@ -807,7 +807,7 @@
     var ctx = ringCanvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     // half the side of the box: it fits both rings at every step
-    var L = 1.1 * Math.max(ringReach(d.first.concat(d.last)), ringReach(ringFirst(1)), ringReach(ringFirst(2)));
+    var L = 1.1 * Math.max(ringReach(d.first.concat(d.last)), ringReach(ringMoved(1)), ringReach(ringMoved(2)));
     var cs = Math.cos(ring.spin), sn = Math.sin(ring.spin), ct = Math.cos(ring.tip), st = Math.sin(ring.tip);
     var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.52;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
@@ -843,23 +843,23 @@
       ctx.fillText(ax[0], mx + ox / len * 46, my + oy / len * 34);
     });
     // the two rings
-    var first = ringFirst(ring.u), n = d.first.length, dots = [];
+    var moved = ringMoved(ring.u), n = d.first.length, dots = [];      // the last day moves, the first day stays
     var loop = function (pts, colour, dash, width) {
       ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath();
       pts.forEach(function (p, i) { var q = see(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
       ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
     };
-    loop(d.last, "rgba(200,205,215,0.55)", [], 2); loop(first, "rgba(200,205,215,0.55)", [], 2);
-    first.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
-    d.last.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
+    loop(d.first, "rgba(200,205,215,0.55)", [], 2); loop(moved, "rgba(200,205,215,0.55)", [], 2);
+    d.first.forEach(function (p, i) { var q = see(p); q.c = shade("#c6dbef", "#08306b", i / (n - 1)); dots.push(q); });
+    moved.forEach(function (p, i) { var q = see(p); q.c = shade("#fcbba1", "#7a0010", i / (n - 1)); dots.push(q); });
     dots.sort(function (a, b) { return b.far - a.far; });
     dots.forEach(function (q) {
       ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, 7); ctx.fillStyle = q.c; ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
     });
     // what the colours mean, and how far apart the two days are right now
-    var gap = 0; first.forEach(function (p, i) {
-      var q = d.last[i]; gap += Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2));
+    var gap = 0; d.first.forEach(function (p, i) {
+      var q = moved[i]; gap += Math.sqrt(Math.pow(p[0] - q[0], 2) + Math.pow(p[1] - q[1], 2) + Math.pow(p[2] - q[2], 2));
     });
     gap /= n;
     ctx.textAlign = "left"; ctx.font = "500 24px Inter, Arial, sans-serif";
@@ -870,8 +870,8 @@
       }
       ctx.fillStyle = "#e6e9ef"; ctx.fillText(words, 128, y + 1);
     };
-    row(26, "#c6dbef", "#08306b", "Day " + d.day_first + (ring.u > 1.5 ? "  (turned and resized)" : ring.u > 0.5 ? "  (turned)" : ""));
-    row(64, "#fcbba1", "#7a0010", "Day " + d.day_last);
+    row(26, "#c6dbef", "#08306b", "Day " + d.day_first);
+    row(64, "#fcbba1", "#7a0010", "Day " + d.day_last + (ring.u > 1.5 ? "  (turned and resized)" : ring.u > 0.5 ? "  (turned)" : ""));
     ctx.font = "300 19px Inter, Arial, sans-serif"; ctx.fillStyle = "#aeb8c8";
     ctx.fillText("light to dark: head direction 0\u00b0 to 345\u00b0", 14, 102);
     ctx.fillText("mouse " + d.mouse + ", " + d.neurons + " neurons", 14, 128);

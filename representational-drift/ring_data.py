@@ -1,7 +1,8 @@
 """
 Make ring_data.json for the "real data" slide of the talk: for every mouse, its head-direction
 ring on the first and on the last day as 3D points (the "No transform" panel of the csv), and the
-turn and the resize that bring the first day onto the last day.
+turn and the resize that bring the LAST day onto the FIRST day (the first day stays put; in the
+csv's own aligned panel it is the other way round).
 
     python3 ring_data.py <first_vs_last_3d_coordinates.csv>
 
@@ -39,10 +40,10 @@ def main(source):
         first, info1 = ring("No transform", "first day")
         last, info2 = ring("No transform", "last day")
         csv_aligned, _ = ring("Rotate -> scale", "first day")
-        u, sv, vt = np.linalg.svd(first.T @ last)
+        u, sv, vt = np.linalg.svd(last.T @ first)
         keep = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])      # a rotation, never a mirror image
         turn = (u @ keep @ vt).T
-        size = float((sv * np.diag(keep)).sum() / (first ** 2).sum())
+        size = float((sv * np.diag(keep)).sum() / (last ** 2).sum())
         angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
         axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
         axis = axis / np.linalg.norm(axis)
@@ -57,7 +58,7 @@ def main(source):
         m = mice[-1]
         print(f"{m['mouse']}: day {m['day_first']} and {m['day_last']}, {m['neurons']} neurons, "
               f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
-              f"{gap(first @ turn.T, last):.2f} -> {gap(size * first @ turn.T, last):.2f} (csv's own alignment: {m['gap_csv']:.2f})")
+              f"{gap(last @ turn.T, first):.2f} -> {gap(size * last @ turn.T, first):.2f}")
     (HERE / "ring_data.json").write_text(json.dumps({"mice": mice, "start": "A0668"}))
 
 
