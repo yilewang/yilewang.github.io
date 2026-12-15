@@ -20,6 +20,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+# The mice that go into the talk. With more than one, the slide shows a button per mouse.
+SHOW = ["A0671"]
 
 
 def gap(a, b):
@@ -59,7 +61,8 @@ def main(source):
         print(f"{m['mouse']}: day {m['day_first']} and {m['day_last']}, {m['neurons']} neurons, "
               f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
               f"{gap(last @ turn.T, first):.2f} -> {gap(size * last @ turn.T, first):.2f}")
-    (HERE / "ring_data.json").write_text(json.dumps({"mice": mice, "start": "A0668"}))
+    mice = [m for m in mice if m["mouse"] in SHOW]
+    (HERE / "ring_data.json").write_text(json.dumps({"mice": mice, "start": SHOW[0]}))
 
 
 if __name__ == "__main__":
