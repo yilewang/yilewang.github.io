@@ -11,8 +11,8 @@ From tuning curves to a shape in neuron space, as click-through pieces (Manim Sl
 3. Each neuron's tuning curve is drawn along its own axis of the picture (neuron 1 under the
    x-axis, neuron 2 beside the y-axis): just the curve, no extra axes. One stimulus after
    another is marked on both curves and on the shape.
-4. The picture, with its two tuning curves, splits in two: "Geometry preserved" and
-   "Geometry deformed".
+4. The picture, with its two tuning curves, splits in two: "Linear drift" and
+   "Non-linear drift".
 5. Last piece (the web page cuts it into a left and a right half that play on their own):
    left, the shape turns and moves but keeps its form, and the two tuning curves change
    together; right, each tuning curve changes on its own and the shape is bent out of form.
@@ -189,8 +189,8 @@ class Geometry(Slide):
         right = VGroup(space_axes, x_name, y_name, shape, *side_curves)
         left = right.copy()
         self.add(left)
-        titles = [T("Geometry preserved", 32, weight=BOLD).move_to([-3.55, 3.5, 0]),
-                  T("Geometry deformed", 32, weight=BOLD).move_to([3.55, 3.5, 0])]
+        titles = [T("Linear drift", 32, weight=BOLD).move_to([-3.55, 3.5, 0]),
+                  T("Non-linear drift", 32, weight=BOLD).move_to([3.55, 3.5, 0])]
         self.play(left.animate.scale(0.9).move_to([-3.55, 0.3, 0]),
                   right.animate.scale(0.9).move_to([3.55, 0.3, 0]),
                   FadeIn(titles[0], shift=LEFT * 0.4), FadeIn(titles[1], shift=RIGHT * 0.4),
