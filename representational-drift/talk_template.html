@@ -723,6 +723,7 @@
     if (meta(stop.slide).atlas) setSplit(stop.split ? 1 : 0, animate && !!stop.split);
     ringShow(stop.ring !== undefined);
     figureBox.style.display = meta(stop.slide).figure ? "block" : "none";
+    if (typeof figReset === "function") figReset();
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
@@ -1109,6 +1110,7 @@
   // -------------------------------------------------------- edit mode ---
   function setEditing(on) {
     editing = on;
+    figReset();
     document.body.classList.toggle("editing", on);
     document.getElementById("edit").classList.toggle("active", on);
     document.getElementById("edit").textContent = on ? "Done editing" : "Edit";
@@ -1129,6 +1131,46 @@
   var figureBox = document.getElementById("figureBox");
   addHandles(figureBox);
   figureBox.addEventListener("pointerdown", function () { if (editing) select(figureBox); });
+  // Zoom into the figure: pinch on a trackpad (or ctrl + wheel) zooms about the pointer, a
+  // two-finger scroll or a drag moves the zoomed figure. Pinching back out, or leaving the slide, resets it.
+  var figZoom = { z: 1, x: 0, y: 0 }, figDragged = false;
+  function figApply() {
+    if (figZoom.z <= 1.001) { figZoom = { z: 1, x: 0, y: 0 }; figureBox.style.transform = ""; figureBox.style.zIndex = ""; figureBox.style.cursor = ""; return; }
+    figureBox.style.transformOrigin = "0 0"; figureBox.style.zIndex = 3; figureBox.style.cursor = "grab";
+    figureBox.style.transform = "translate(" + figZoom.x + "px," + figZoom.y + "px) scale(" + figZoom.z + ")";
+  }
+  function figReset() { if (!figZoom) return; figZoom.z = 1; figApply(); }
+  function figOn() { return figureBox.style.display === "block" && !editing; }
+  function figZoomAt(ev, factor) {
+    var r = stage.getBoundingClientRect(), k = r.width / W;
+    var cx = (ev.clientX - r.left) / k - figureBox.offsetLeft, cy = (ev.clientY - r.top) / k - figureBox.offsetTop;
+    var z = Math.min(8, Math.max(1, figZoom.z * factor));
+    figZoom.x = cx - (cx - figZoom.x) * z / figZoom.z; figZoom.y = cy - (cy - figZoom.y) * z / figZoom.z; figZoom.z = z;
+    figApply();
+  }
+  document.addEventListener("wheel", function (ev) {
+    if (!figOn()) return;
+    ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey) figZoomAt(ev, Math.exp(-ev.deltaY * 0.012));
+    else if (figZoom.z > 1) { var k = stage.getBoundingClientRect().width / W; figZoom.x -= ev.deltaX / k; figZoom.y -= ev.deltaY / k; figApply(); }
+  }, { passive: false });
+  var figPinch = 1;                           // Safari tells of a pinch in its own way
+  document.addEventListener("gesturestart", function (ev) { if (figOn()) { ev.preventDefault(); figPinch = 1; } });
+  document.addEventListener("gesturechange", function (ev) { if (figOn()) { ev.preventDefault(); figZoomAt(ev, ev.scale / figPinch); figPinch = ev.scale; } });
+  figureBox.addEventListener("pointerdown", function (ev) {
+    if (!figOn() || figZoom.z <= 1) return;
+    var x0 = ev.clientX, y0 = ev.clientY, start = { x: figZoom.x, y: figZoom.y }, k = stage.getBoundingClientRect().width / W;
+    figDragged = false;
+    var move = function (e) {
+      if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 4) figDragged = true;
+      figZoom.x = start.x + (e.clientX - x0) / k; figZoom.y = start.y + (e.clientY - y0) / k; figApply();
+    };
+    var up = function () { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  });
+  document.addEventListener("click", function (ev) {       // a drag of the zoomed figure is not a click for "next"
+    if (figDragged) { figDragged = false; ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
   addHandles(atlasBox);
   atlasBox.addEventListener("pointerdown", function () { if (editing) select(atlasBox); });
 
