@@ -37,6 +37,20 @@
   .row { display: flex; gap: 14px; padding: 8px 0; font: 500 19px/1.4 Inter, Arial; color: #dfe3ea; }
   .row span:first-child { flex: 0 0 170px; color: #8b93a1; }
   .note { font: 500 17px/1.4 Inter, Arial; color: #ffd166; margin-top: 16px; padding-top: 13px; border-top: 1px solid #232c39; }
+  .anim { flex: 0 0 auto; text-align: center; }
+  .anim svg { display: block; width: 230px; height: auto; background: #0c1119; border: 1px solid #232c39; border-radius: 12px; }
+  .anim span { display: block; font: 500 14px Inter, Arial; color: #8b93a1; margin-top: 7px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+  .top > div:first-child { flex: 1; }
+  .top .name { flex-direction: column; gap: 4px; }
+  .banner .anim svg { width: 100%; height: 190px; }
+  .banner .anim span { text-align: left; margin-bottom: 16px; }
+  .side { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 6px; }
+  .side > div:first-child { flex: 1; }
+  .side .anim svg { width: 300px; }
+  .stats.col { flex-direction: column; gap: 12px; }
+  .stats.col .stat { display: flex; align-items: baseline; gap: 12px; }
+  .stats.col .stat b { font-size: 38px; min-width: 130px; }
   .sentence { font: 500 24px/1.5 Inter, Arial; color: #dfe3ea; margin-top: 18px; }
   .sentence b { color: #fff; font-weight: 700; }
   #opts { position: absolute; right: 40px; top: 30px; display: flex; gap: 8px; align-items: center; font: 500 14px Inter, Arial; color: #667080; }
@@ -51,7 +65,7 @@
   <div id="title">Drift studies among brain regions</div>
   <div id="hint">Click a brain region on the left<br>to see its datasets</div>
   <div id="panel"><div id="tabs"></div><div id="card"></div></div>
-  <div id="opts">Design: <button data-o="A">A</button><button data-o="B">B</button><button data-o="C">C</button><button data-o="D">D</button></div>
+  <div id="opts">Layout: <button data-o="A">1</button><button data-o="B">2</button><button data-o="C">3</button></div>
   <div id="optName"></div>
 </div>
 <script>
@@ -60,83 +74,130 @@ var BADGE = { p1: ["1-photon", "#2b3648"], p2: ["2-photon", "#2b3648"], green: [
 var SPAN = 70;   // every timeline runs from day 1 to day 70
 var REGIONS = {
   mpfc: { box: [136, 232, 254, 80], col: "#a6d854", sets: [
-    { t: "Muysers et al., 2024", b: ["p1", "blue"], mice: 8, days: 24, n: "104", ses: 13, sl: "13 sessions",
+    { t: "Muysers et al., 2024", pic: "maze", task: "Odour-guided M-maze", b: ["p1", "blue"], mice: 8, days: 24, n: "104", ses: 13, sl: "13 sessions",
       rows: [["Recording", "1-photon miniscope, 20 Hz, freely moving"], ["Cells", "Mainly layer 5 pyramidal cells (Thy1 mouse line)"],
              ["Sessions", "13 sessions over 24 days, after the rule was learned"], ["Same neurons", "Matched with CellReg. About 104 neurons shared by two sessions"],
              ["Repeats", "About 18 runs per maze arm, per session"]] }] },
   acc: { box: [136, 370, 262, 80], col: "#f0707a", sets: [
-    { t: "Descamps et al., 2026", sub: "preprint", b: ["p1", "green"], mice: 7, days: 7, n: "583", ses: 7, sl: "7 daily sessions",
+    { t: "Descamps et al., 2026", pic: "arena", task: "Two objects in a round arena", sub: "preprint", b: ["p1", "green"], mice: 7, days: 7, n: "583", ses: 7, sl: "7 daily sessions",
       note: "Few place bins here: the decoder result is the more reliable one.",
       rows: [["Recording", "1-photon miniscope, 20 Hz, freely moving"], ["Cells", "Excitatory only (CaMKII mouse line)"],
              ["Sessions", "7 consecutive days. First 15 minutes of each session"], ["Same neurons", "Cells found and matched in one combined step. About 583 per pair"],
              ["Repeats", "No trials: each session is cut into 8 equal time blocks"]] }] },
   ca1: { box: [136, 500, 262, 100], col: "#f09a78", sets: [
-    { t: "Gonzalez et al., 2019", b: ["p1", "blue"], mice: 8, days: 48, dr: "3–48", n: "1,081", ses: 23, sl: "3–23 sessions",
+    { t: "Gonzalez et al., 2019", pic: "track", task: "1.5 m linear track", b: ["p1", "blue"], mice: 8, days: 48, dr: "3–48", n: "1,081", ses: 23, sl: "3–23 sessions",
       note: "About 1 session in 5, the place map flips to its mirror image.",
       rows: [["Recording", "1-photon miniscope, 25 Hz, freely moving"], ["Cells", "Mainly pyramidal cells (Thy1 mouse line)"],
              ["Sessions", "3 to 23 sessions over 3 to 48 days (median 9 days), after learning"], ["Same neurons", "All days analysed as one movie, so every day has the same cells. About 1,081 per pair"],
              ["Repeats", "About 40 runs per direction, per session"]] },
-    { t: "Vaidya et al., 2025", b: ["p2", "blue"], mice: 10, days: 7, n: "251", ses: 7, sl: "7 daily sessions",
+    { t: "Vaidya et al., 2025", pic: "track", task: "Treadmill belt with touch cues", b: ["p2", "blue"], mice: 10, days: 7, n: "251", ses: 7, sl: "7 daily sessions",
       note: "New belt on day 1: mice are still learning.",
       rows: [["Recording", "2-photon, about 30 Hz, head-fixed"], ["Cells", "Pyramidal cells (Thy1 mouse line)"],
              ["Sessions", "7 consecutive days"], ["Same neurons", "Cell outlines drawn by hand once, on all 7 days combined. About 251 per pair"],
              ["Repeats", "About 120 laps per session"]] },
-    { t: "Climer et al., 2025", b: ["p2", "amber"], mice: 23, days: 5, n: "182", ses: 5, sl: "5 daily sessions",
+    { t: "Climer et al., 2025", pic: "track", task: "3 m virtual track, with odours", b: ["p2", "amber"], mice: 23, days: 5, n: "182", ses: 5, sl: "5 daily sessions",
       note: "In 6 mice the odour changes every day.",
       rows: [["Recording", "2-photon, 31 Hz, head-fixed in virtual reality"], ["Cells", "Virus labels all neuron types. Authors checked each cell's shape and call them pyramidal"],
              ["Sessions", "5 consecutive days"], ["Same neurons", "Same field found again each day; matched with CellReg and curated. About 182 per pair"],
              ["Repeats", "About 80 laps per session"]] },
-    { t: "Keinath et al., 2022", b: ["p1", "amber"], mice: 5, days: 31, dr: "22–31", n: "183", ses: 6, sl: "5–6 visits per arena",
+    { t: "Keinath et al., 2022", pic: "arena", task: "Open arenas of several shapes", b: ["p1", "amber"], mice: 5, days: 31, dr: "22–31", n: "183", ses: 6, sl: "5–6 visits per arena",
       rows: [["Recording", "1-photon miniscope, 30 Hz, freely moving"], ["Cells", "All neuron types mixed"],
              ["Sessions", "Each arena shape visited 5 to 6 times over 22 to 31 days"], ["Same neurons", "Matched by cell shape and position. About 183 per pair"],
              ["Repeats", "No trials: each 20-minute session is cut into 8 equal time blocks"]] }] },
   rsc: { box: [136, 646, 232, 80], col: "#f0c850", sets: [
-    { t: "Franco & Goard, 2024", b: ["p2", "green"], mice: 6, days: 5, n: "218", ses: 5, sl: "5 daily sessions",
+    { t: "Franco & Goard, 2024", pic: "maze", task: "Virtual T-maze", b: ["p2", "green"], mice: 6, days: 5, n: "218", ses: 5, sl: "5 daily sessions",
       rows: [["Recording", "2-photon, 10 Hz, head-fixed. 18 imaging fields"], ["Cells", "Excitatory only (Emx1 mouse line)"],
              ["Sessions", "5 consecutive days"], ["Same neurons", "Each day aligned to day 1; a cell is kept only if its image matches day 1. About 218 per pair"],
              ["Repeats", "About 12 correct trials per trial type, per session"]] }] },
   ppc: { box: [574, 232, 266, 80], col: "#a98cf0", sets: [
-    { t: "Driscoll et al., 2017", b: ["p2", "amber"], mice: 5, days: 66, dr: "20–66", n: "62", ses: 40, sl: "16–40 sessions",
+    { t: "Driscoll et al., 2017", pic: "maze", task: "Virtual T-maze", b: ["p2", "amber"], mice: 5, days: 66, dr: "20–66", n: "62", ses: 40, sl: "16–40 sessions",
       note: "The fewest neurons of any dataset.",
       rows: [["Recording", "2-photon, 4 depths, head-fixed in virtual reality"], ["Cells", "All neuron types mixed"],
              ["Sessions", "16 to 40 sessions per mouse over 20 to 66 days"], ["Same neurons", "Matched by position and image similarity, then checked by eye. About 62 per pair"],
              ["Repeats", "About 76 correct trials per session"]] }] },
   aud: { box: [574, 370, 266, 80], col: "#4f9df5", sets: [
-    { t: "Noda et al., 2025", b: ["p2", "amber"], mice: 9, days: 15, n: "97", ses: 7, sl: "6–7 sessions",
+    { t: "Noda et al., 2025", pic: "listening", task: "Passive listening, 34 sounds", b: ["p2", "amber"], mice: 9, days: 15, n: "97", ses: 7, sl: "6–7 sessions",
       note: "Control mice of an ablation study: about 3 hours of anaesthesia on day 6.",
       rows: [["Recording", "2-photon, 5 Hz, head-fixed, awake. 66 imaging fields"], ["Cells", "All neuron types mixed, about 10% inhibitory"],
              ["Sessions", "6 to 7 sessions over 15 days"], ["Same neurons", "Tracked with a red marker in the cell nucleus. About 97 per pair"],
              ["Repeats", "10 per sound, per session"]] },
-    { t: "Aschauer et al., 2022", b: ["p2", "amber"], mice: 12, days: 7, n: "131", at: [1, 3, 5, 7], sl: "4 sessions, every 2nd day",
+    { t: "Aschauer et al., 2022", pic: "listening", task: "Passive listening, 34 sounds", b: ["p2", "amber"], mice: 12, days: 7, n: "131", at: [1, 3, 5, 7], sl: "4 sessions, every 2nd day",
       rows: [["Recording", "2-photon, 5 Hz, head-fixed, awake. 121 imaging fields"], ["Cells", "Probably all neuron types mixed (not confirmed)"],
              ["Sessions", "4 sessions: days 1, 3, 5 and 7. Baseline mice only"], ["Same neurons", "Tracked with a red marker in the cell nucleus. About 131 per pair, per field"],
              ["Repeats", "About 20 per sound, per session"]] }] },
   vis: { box: [574, 500, 266, 100], col: "#3fd9c4", sets: [
-    { t: "Marks & Goard, 2021", b: ["p2", "green"], mice: 12, days: 43, dmax: 1, n: "217", ses: 7, sl: "5–7 weekly sessions",
+    { t: "Marks & Goard, 2021", pic: "viewing", task: "Gratings and a natural movie", b: ["p2", "green"], mice: 12, days: 43, dmax: 1, n: "217", ses: 7, sl: "5–7 weekly sessions",
       rows: [["Recording", "2-photon, 10 Hz, head-fixed. 13 imaging fields"], ["Cells", "Excitatory only (Emx1 or Slc17a7 mouse lines)"],
              ["Sessions", "5 to 7 weekly sessions, up to 43 days"], ["Same neurons", "Aligned by blood vessels and image registration, checked by hand. About 217 per pair"],
              ["Repeats", "8 per grating direction; about 30 per movie"]] },
-    { t: "Bauer et al., 2024", b: ["p2", "amberq"], mice: 6, days: 30, dr: "21–30", n: "134", ses: 17, sl: "12–17 sessions",
+    { t: "Bauer et al., 2024", pic: "viewing", task: "Drifting gratings", b: ["p2", "amberq"], mice: 6, days: 30, dr: "21–30", n: "134", ses: 17, sl: "12–17 sessions",
       rows: [["Recording", "2-photon, head-fixed, awake"], ["Cells", "All neuron types or excitatory only, depending on the virus mix. The paper does not say which mouse got which"],
              ["Sessions", "12 to 17 sessions over 21 to 30 days"], ["Same neurons", "Cells outlined each day, matched by overlap, checked by hand. About 134 per pair"],
              ["Repeats", "32 per grating direction, per session"]] },
-    { t: "Deitch et al., 2021", off: "not included", b: ["p2", "green"], mice: 170, days: 30, dr: "1–30", ses: 3, sl: "3 sessions per field",
+    { t: "Deitch et al., 2021", pic: "viewing", task: "A natural movie", off: "not included", b: ["p2", "green"], mice: 170, days: 30, dr: "1–30", ses: 3, sl: "3 sessions per field",
       note: "Left out of the summary: the data check is not finished.",
       rows: [["Recording", "2-photon (Allen Brain Observatory), head-fixed. 288 fields in 6 visual areas"], ["Cells", "Excitatory only"],
              ["Sessions", "3 sessions per field, 1 to 30 days apart"], ["Repeats", "10 movie repeats per session"]] }] },
   post: { box: [574, 646, 266, 80], col: "#f0d5b8", sets: [
-    { t: "Skromne Carrasco et al., 2026", b: ["p1", "amber"], mice: 10, days: 29, dr: "23–29", n: "52–90", ses: 19, sl: "5–19 sessions",
+    { t: "Skromne Carrasco et al., 2026", pic: "direction", task: "Free foraging; head direction", b: ["p1", "amber"], mice: 10, days: 29, dr: "23–29", n: "52–90", ses: 19, sl: "5–19 sessions",
       note: "The whole head-direction map can turn between sessions (up to 48°).",
       rows: [["Recording", "1-photon miniscope, about 30 Hz, freely moving"], ["Cells", "All neuron types mixed. Head-direction cells are not selected"],
              ["Sessions", "Two groups of 5 mice: daily for about 4 weeks, or weekly (5 sessions over 29 days)"], ["Same neurons", "Matched with CellReg. About 52 per pair (daily mice) and 90 (weekly mice)"],
              ["Repeats", "No trials: each 20-minute session is cut into 8 equal time blocks"]] }] }
 };
 
+  var MOUSE = '<g fill="#e6e9ef"><circle cx="0" cy="-9" r="5"/><circle cx="0" cy="9" r="5"/><ellipse cx="6" cy="0" rx="13" ry="10"/>' +
+              '<circle cx="19" cy="0" r="2.2" fill="#f2a1b3"/></g>';
+  var PICTURES = {
+    viewing: '<defs><clipPath id="scr"><rect x="150" y="30" width="86" height="90" rx="4"/></clipPath></defs>' +
+      '<rect x="150" y="30" width="86" height="90" rx="4" fill="#0c1119" stroke="#e6e9ef" stroke-width="2.5"/>' +
+      // the screen shows moving stripes, then a movie, in turn
+      '<g clip-path="url(#scr)"><g>' +
+      '<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.42;0.5;0.92;1" dur="6s" repeatCount="indefinite"/>' +
+      '<g stroke="#e6e9ef" stroke-width="9">' +
+      '<animateTransform attributeName="transform" type="translate" from="0 0" to="24 0" dur="1.1s" repeatCount="indefinite"/>' +
+      [0,1,2,3,4,5,6,7].map(function (i) { var x = 110 + 24 * i; return '<line x1="' + x + '" y1="140" x2="' + (x + 40) + '" y2="10"/>'; }).join("") +
+      '</g></g><g opacity="0">' +
+      '<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.42;0.5;0.92;1" dur="6s" repeatCount="indefinite"/>' +
+      '<rect x="150" y="30" width="86" height="90" fill="#27446b"/><circle cx="214" cy="56" r="9" fill="#ffd166"/>' +
+      '<g><animateTransform attributeName="transform" type="translate" from="0 0" to="-86 0" dur="3.5s" repeatCount="indefinite"/>' +
+      '<path d="M150 120 L150 96 L172 70 L190 90 L206 76 L236 100 L258 70 L276 90 L292 76 L322 96 L322 120 Z" fill="#2f9e8f"/>' +
+      '<path d="M150 120 L150 108 L180 96 L214 110 L236 104 L266 96 L300 110 L322 108 L322 120 Z" fill="#1c6b61"/></g>' +
+      [0,1,2,3,4,5].map(function (i) { return '<rect x="' + (155 + 14 * i) + '" y="33" width="7" height="5" fill="#0c1119"/><rect x="' + (155 + 14 * i) + '" y="112" width="7" height="5" fill="#0c1119"/>'; }).join("") +
+      '</g></g><g transform="translate(62 75)">' + MOUSE + '</g>' +
+      '<line x1="40" y1="50" x2="70" y2="50" stroke="#8b93a1" stroke-width="4"/><line x1="55" y1="50" x2="55" y2="64" stroke="#8b93a1" stroke-width="4"/>',
+    listening: '<polygon points="196,60 212,60 232,42 232,108 212,90 196,90" fill="#e6e9ef"/>' +
+      [0,1,2].map(function (i) { var r = 22 + 20 * i;
+        return '<path d="M' + (186 - 12 * i) + ' ' + (75 - r * 0.8) + ' Q' + (170 - 22 * i) + ' 75 ' + (186 - 12 * i) + ' ' + (75 + r * 0.8) +
+          '" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" opacity="0">' +
+          '<animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="' + (0.3 * i) + 's" repeatCount="indefinite"/></path>'; }).join("") +
+      '<g transform="translate(62 75)">' + MOUSE + '</g>' +
+      '<line x1="40" y1="50" x2="70" y2="50" stroke="#8b93a1" stroke-width="4"/><line x1="55" y1="50" x2="55" y2="64" stroke="#8b93a1" stroke-width="4"/>',
+    track: '<rect x="14" y="58" width="232" height="34" rx="4" fill="#0c1119" stroke="#e6e9ef" stroke-width="2.5"/>' +
+      '<circle cx="232" cy="75" r="6" fill="#61aaff"/><circle cx="28" cy="75" r="6" fill="#61aaff"/>' +
+      '<g><animateMotion dur="5s" repeatCount="indefinite" rotate="auto" path="M40 75 L220 75 L40 75"/>' + MOUSE.replace('<g ', '<g transform="scale(.8)" ') + '</g>',
+    maze: '<path d="M114 146 V40 H72 V8 H188 V40 H146 V146 Z" fill="#0c1119" stroke="#e6e9ef" stroke-width="2.5"/>' +
+      '<circle cx="84" cy="24" r="6" fill="#61aaff"/><circle cx="176" cy="24" r="6" fill="#61aaff"/>' +
+      '<g><animateMotion dur="6s" repeatCount="indefinite" rotate="auto" path="M130 134 L130 24 L96 24 M130 134 L130 24 L164 24"/>' +
+      MOUSE.replace('<g ', '<g transform="scale(.75)" ') + '</g>',
+    arena: '<rect x="62" y="8" width="136" height="134" rx="4" fill="#0c1119" stroke="#e6e9ef" stroke-width="2.5"/>' +
+      '<g><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" ' +
+      'path="M90 40 C150 20 180 60 160 90 S90 130 100 100 S170 110 175 60 S110 70 90 40"/>' + MOUSE.replace('<g ', '<g transform="scale(.75)" ') + '</g>',
+    direction: '<rect x="62" y="8" width="136" height="134" rx="4" fill="#0c1119" stroke="#e6e9ef" stroke-width="2.5"/>' +
+      '<g><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" ' +
+      'path="M90 40 C150 20 180 60 160 90 S90 130 100 100 S170 110 175 60 S110 70 90 40"/>' + MOUSE.replace('<g ', '<g transform="scale(.75)" ') +
+      '<path d="M18 0 H44 M36 -7 L44 0 L36 7" fill="none" stroke="#ffd166" stroke-width="3.5" stroke-linecap="round"/></g>',
+    choice: '<g transform="translate(130 96) rotate(-90)">' + MOUSE + '</g>' +
+      ['#61aaff', '#ff9766'].map(function (c, i) { var x = i ? 196 : 64;
+        return '<path d="M' + x + ' 22 C' + (x + 16) + ' 44 ' + (x + 14) + ' 60 ' + x + ' 60 C' + (x - 14) + ' 60 ' + (x - 16) + ' 44 ' + x + ' 22 Z" fill="' + c + '"/>' +
+          '<text x="' + x + '" y="88" text-anchor="middle" fill="#e6e9ef" font-size="20" font-weight="700">' + (i ? 'B' : 'A') + '</text>' +
+          '<circle cx="' + x + '" cy="44" r="30" fill="none" stroke="#ffd166" stroke-width="3.5" opacity="0">' +
+          '<animate attributeName="opacity" values="' + (i ? '0;0;0;1;1;0' : '0;1;1;0;0;0') + '" dur="4s" repeatCount="indefinite"/></circle>'; }).join("")
+  };
 var stage = document.getElementById("stage"), brain = document.getElementById("brain"), panel = document.getElementById("panel"),
     tabs = document.getElementById("tabs"), card = document.getElementById("card"), hint = document.getElementById("hint"),
     current = null, shown = 0, option = "A";
-var OPTIONS = { A: "A: three numbers and a timeline", B: "B: fact sheet, words only",
-                C: "C: three numbers, then three lines", D: "D: one sentence" };
+var OPTIONS = { A: "1: task animation on the right", B: "2: task animation on top", C: "3: task animation beside the numbers" };
 document.getElementById("cover").style.background = "#0c1014";
 
 function fit() { var k = Math.min(innerWidth / 1600, innerHeight / 900);
@@ -164,14 +225,10 @@ function note(c) { return c.note ? '<div class="note">' + c.note + "</div>" : ""
 function draw() {
   var r = REGIONS[current], c = r.sets[shown], col = c.off ? "#566070" : r.col, html;
   var photon = BADGE[c.b[0]][0], cells = BADGE[c.b[1]][0];
-  if (option === "A") html = head(c, true) + stats(c) + timeline(c, col) + note(c);
-  if (option === "B") html = head(c, false) + '<div class="rows line">' + row("Recording", photon + " imaging") + row("Cells", cells) +
-      row("Mice", c.mice) + row("Sessions", c.sl + " over " + (c.dmax ? "at most " : "") + (c.dr || c.days) + " days") +
-      (c.n ? row("Neurons tracked", "about " + c.n + " shared by two sessions") : "") + "</div>" + note(c);
-  if (option === "C") html = head(c, true) + stats(c) + '<div class="rows line">' + row("Sessions", find(c, "Sessions")) +
-      (find(c, "Same neurons") ? row("Same neurons", find(c, "Same neurons")) : "") + row("Repeats", find(c, "Repeats")) + "</div>" + note(c);
-  if (option === "D") html = head(c, true) + '<div class="sentence"><b>' + c.mice + " mice</b>, " + c.sl + " over <b>" + (c.dmax ? "at most " : "") + (c.dr || c.days) + " days</b>" +
-      (c.n ? ", with about <b>" + c.n + " neurons</b> followed from one session to another." : ".") + "</div>" + timeline(c, col) + note(c);
+  var anim = '<div class="anim"><svg viewBox="0 0 260 150">' + PICTURES[c.pic] + "</svg><span>" + c.task + "</span></div>";
+  if (option === "A") html = '<div class="top"><div>' + head(c, true) + "</div>" + anim + "</div>" + stats(c) + timeline(c, col) + note(c);
+  if (option === "B") html = '<div class="banner">' + anim + "</div>" + head(c, true) + stats(c) + timeline(c, col) + note(c);
+  if (option === "C") html = head(c, true) + '<div class="side"><div>' + stats(c).replace('class="stats"', 'class="stats col"') + "</div>" + anim + "</div>" + timeline(c, col) + note(c);
   card.innerHTML = html; card.style.opacity = c.off ? .6 : 1;
   card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
   [].forEach.call(tabs.children, function (t, i) { t.classList.toggle("on", i === shown); });
