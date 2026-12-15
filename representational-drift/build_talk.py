@@ -23,8 +23,8 @@ SLIDES = [
      "banner": "What is the structure of\nrepresentational drift?"},
     {"title": "Brain regions", "clips": 0, "atlas": True},
     {"title": "Geometry", "clips": 3, "halves": True},
-    # real data in 3D (the points come from ring_data.json, made by ring_data.py): as recorded,
-    # then two clicks: the first day is turned, then resized, onto the last day
+    # real data in 3D (the points come from ring_data.json, made by ring_data.py): two pictures side
+    # by side; a click on a picture turns its last day onto its first day, the next click resizes it
     {"title": "Real data", "clips": 0, "ring": True},
     # a figure (a file in figures/, copied to talk/figures/), on a white card
     {"title": "Summary", "clips": 0, "figure": "figures/summary.webp"},
@@ -139,9 +139,8 @@ def default_layout():
     geometry = {"video": dict(DEFAULT_VIDEO), "texts": [
         text("geometry-title", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
     real = {"video": dict(DEFAULT_VIDEO), "texts": [
-        text("ring-title-all", 48, 54, "Real data: the head-direction ring, first day and last day", bold=True),
-        text("ring-credit-all", 1010, 22, "Postsubiculum head-direction cells.  Data: Skromne Carrasco et al. (2026).  "
-             "Drag to turn the picture.", color="#8b93a1"),
+        text("ring-title-three", 48, 54, "Real data: first day and last day", bold=True),
+        text("ring-credit-three", 1010, 30, "Skromne Carrasco et al., 2026;  Vaidya et al., 2025", color="#8b93a1"),
     ]}
     summary = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 380, "y": 150, "w": 1160}, "texts": [
         text("summary-title", 48, 54, "Summary across brain regions", bold=True)]}
