@@ -35,6 +35,8 @@
   #taskGrid { position: absolute; left: 54%; right: 0; top: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 22px;
       align-content: center; justify-content: center; opacity: 0; pointer-events: none; cursor: default; }
   #taskGrid.on { pointer-events: auto; }
+  #taskInfo { flex: 0 0 100%; text-align: center; font: 500 23px/1.3 Inter, Arial, sans-serif; color: var(--muted); margin-bottom: 8px; }
+  #taskInfo b { color: var(--ink); font-weight: 700; }
   #taskGrid button { width: 30.5%; aspect-ratio: 1; background: #111823; border: 2.5px solid #3a4352; border-radius: 16px;
       color: var(--ink); cursor: pointer; padding: 14px 12px 10px; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; transition: border-color .2s, opacity .2s, box-shadow .2s; }
@@ -826,6 +828,19 @@
       txt(20, 80, "30%", "start") + txt(186, 40, "100%") + txt(240, 52, "75%", "end") + txt(22, 62, "odour", "start").replace('y="62"', 'y="20"') +
       txt(20, 136, "0", "start") + txt(240, 136, "3 m", "end") +
       '<g><animateMotion dur="4.5s" repeatCount="indefinite" rotate="auto" path="M26 107 L234 107"/>' + MOUSE.replace('<g ', '<g transform="scale(.62)" ') + "</g>";
+  })();
+  // one line above the task squares: how many datasets, and how long the recordings run (worked out from the cards)
+  (function () {
+    var n = 0, regions = 0, lo = 1e9, hi = 0;
+    Object.keys(CARDS).forEach(function (name) {
+      var used = CARDS[name].sets.filter(function (c) { return !c.off; });
+      if (used.length) regions++;
+      used.forEach(function (c) { n++; var d = c.dr ? c.dr.split("\u2013").map(Number) : [c.days, c.days];
+        lo = Math.min(lo, c.days, d[1]); hi = Math.max(hi, c.days); });
+    });
+    var line = document.createElement("div"); line.id = "taskInfo";
+    line.innerHTML = "<b>" + n + "</b> datasets &nbsp;\u00b7&nbsp; <b>" + regions + "</b> brain regions &nbsp;\u00b7&nbsp; recorded over <b>" + lo + " to " + hi + " days</b>";
+    taskGrid.insertBefore(line, taskGrid.firstChild);
   })();
   var cardPanel = document.getElementById("cardPanel"), cardTabs = document.getElementById("cardTabs"),
       cardBody = document.getElementById("cardBody"), cardFor = null, cardShown = 0;
