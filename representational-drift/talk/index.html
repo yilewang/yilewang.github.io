@@ -902,17 +902,18 @@
     var days = c.at ? c.at.slice() : [], W = 100 * (c.days - 1) / (SPAN - 1), dots = "";
     if (!c.at) for (var k = 0; k < c.ses; k++) days.push(1 + (c.days - 1) * (c.ses > 1 ? k / (c.ses - 1) : 0));
     days.forEach(function (d) { dots += '<span class="dot" style="left:' + (100 * (d - 1) / (SPAN - 1)) + '%;background:' + col + '"></span>'; });
+    // (the neuron type is left off the card for now: only the recording badge and the rows other than "Cells" are shown)
     // the same picture is also in a task square: give the card's copy its own clip name, or the screen comes out empty
     var picture = PICTURES[c.pic].replace(/id="scr/g, 'id="cardscr').replace(/url\(#scr/g, "url(#cardscr");
     cardBody.innerHTML = '<div class="anim"><svg viewBox="0 0 260 150">' + picture + "</svg><span>" + c.task + "</span></div>" +
       '<div class="name"><span>' + c.t + (c.sub ? " <small>" + c.sub + "</small>" : "") + "</span>" + (c.off ? '<small class="warn">' + c.off + "</small>" : "") + "</div>" +
-      '<div class="badges">' + c.b.map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" +
+      '<div class="badges">' + c.b.filter(function (k) { return k === "p1" || k === "p2"; }).map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" +
       '<div class="stats">' + stat(c.mice, "mice") + stat(c.dr || c.days, c.dmax ? "days at most" : "days") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>" +
       '<div class="tl"><div class="run" style="width:' + W + '%;background:' + col + '"></div>' + dots + "</div>" +
       '<div class="tlx"><span>day 1</span><span>' + c.sl + "</span><span>day " + SPAN + "</span></div>" +
       '<div class="adv"><button class="advBtn" type="button"><span class="tri">\u25b8</span> Advanced</button><div class="advIn">' +
       (c.note ? '<div class="note">' + c.note + "</div>" : "") +
-      '<div class="rows">' + c.rows.map(function (x) { return '<div class="row"><span>' + x[0] + "</span><span>" + x[1] + "</span></div>"; }).join("") + "</div></div></div>";
+      '<div class="rows">' + c.rows.filter(function (x) { return x[0] !== "Cells"; }).map(function (x) { return '<div class="row"><span>' + x[0] + "</span><span>" + x[1] + "</span></div>"; }).join("") + "</div></div></div>";
     cardBody.querySelector(".advBtn").addEventListener("click", function (ev) { ev.stopPropagation(); cardBody.querySelector(".adv").classList.toggle("open"); });
     cardBody.style.opacity = c.off ? .6 : 1;
     [].forEach.call(cardTabs.children, function (t, i) { t.classList.toggle("on", i === cardShown); });
