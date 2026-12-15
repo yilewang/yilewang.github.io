@@ -11,43 +11,39 @@
   .zone { position: absolute; cursor: pointer; border-radius: 10px; }
   .zone:hover { background: rgba(255,255,255,.05); }
   #hint { position: absolute; left: 900px; right: 60px; top: 380px; text-align: center; color: #667080; font: 500 22px/1.5 Inter, Arial; }
-  #cards { position: absolute; left: 890px; width: 670px; top: 110px; bottom: 90px; display: flex; flex-wrap: wrap; gap: 16px; align-content: center; justify-content: center; }
-  .card { position: relative; box-sizing: border-box; width: 327px; padding: 17px 18px 15px 18px; border-radius: 16px; overflow: hidden; cursor: pointer;
-          background: #121924; border: 1px solid #2a3443; box-shadow: 0 10px 28px rgba(0,0,0,.45);
-          transition: transform .15s, border-color .15s; animation: in .28s both; }
-  .card:hover { transform: translateY(-3px); border-color: #55627a; }
-  .card.off { opacity: .42; }
-  .card.solo { width: 420px; }
-  @keyframes in { from { opacity: 0; transform: translateY(14px); } }
-  .name { font: 700 21px Inter, Arial; color: #f1f3f7; padding-right: 54px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-  .name small { font: 600 12px Inter, Arial; color: #ffd166; white-space: nowrap; }
-  .badges { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
-  .badge { font: 600 12px Inter, Arial; color: #e6e9ef; border-radius: 20px; padding: 4px 10px; }
-  .stats { display: flex; gap: 8px; margin-top: 13px; }
+  #panel { position: absolute; left: 880px; width: 680px; top: 50%; transform: translateY(-46%); display: none; }
+  #tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab { font: 600 16px Inter, Arial; color: #9aa3b2; background: transparent; border: 1px solid #2a3443; border-radius: 999px; padding: 8px 15px; cursor: pointer; }
+  .tab:hover { color: #e6e9ef; border-color: #55627a; }
+  .tab.on { color: #0c1014; background: #e6e9ef; border-color: #e6e9ef; }
+  .tab.off { opacity: .5; }
+  #card { box-sizing: border-box; background: #121924; border: 1px solid #2a3443; border-radius: 16px; padding: 26px 30px 24px; box-shadow: 0 10px 28px rgba(0,0,0,.45); animation: in .22s both; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .name { font: 700 28px Inter, Arial; color: #f1f3f7; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .name small { font: 600 14px Inter, Arial; color: #8b93a1; white-space: nowrap; }
+  .name small.warn { color: #ffd166; }
+  .badges { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .badge { font: 600 14px Inter, Arial; color: #e6e9ef; border-radius: 20px; padding: 5px 12px; }
+  .stats { display: flex; gap: 10px; margin-top: 20px; }
   .stat { flex: 1; }
-  .stat b { display: block; font: 700 29px Inter, Arial; color: #f1f3f7; letter-spacing: -.5px; white-space: nowrap; }
-  .stat b i { font: 500 13px Inter, Arial; color: #8b93a1; margin-right: 4px; }
-  .stat span { font: 500 11.5px Inter, Arial; color: #8b93a1; text-transform: uppercase; letter-spacing: 1px; }
-  .tl { position: relative; height: 2px; background: #2a313d; margin: 17px 6px 0; }
+  .stat b { display: block; font: 700 44px Inter, Arial; color: #f1f3f7; letter-spacing: -.5px; white-space: nowrap; }
+  .stat b i { font: 500 15px Inter, Arial; color: #8b93a1; margin-right: 5px; }
+  .stat span { font: 500 13px Inter, Arial; color: #8b93a1; text-transform: uppercase; letter-spacing: 1px; }
+  .tl { position: relative; height: 2px; background: #2a313d; margin: 24px 6px 0; }
   .tl .run { position: absolute; left: 0; top: 0; height: 2px; opacity: .55; }
-  .tl .dot { position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; }
-  .tlx { display: flex; justify-content: space-between; font: 500 11px Inter, Arial; color: #667080; margin-top: 8px; }
-  .note { font: 500 13.5px/1.35 Inter, Arial; color: #ffd166; margin-top: 10px; padding-top: 9px; border-top: 1px solid #232c39; }
-  .more { position: absolute; right: 14px; top: 12px; font: 600 11px Inter, Arial; color: #55627a; }
-  #detail { position: absolute; left: 890px; width: 670px; top: 50%; transform: translateY(-50%); display: none; }
-  #detail .card { width: 100%; cursor: default; padding: 26px 30px 24px 30px; }
-  #detail .card:hover { transform: none; border-color: #2a3443; }
-  #detail .name { font-size: 30px; padding-right: 40px; }
-  #detail .badge { font-size: 14px; padding: 5px 12px; }
-  #detail .stat b { font-size: 40px; } #detail .stat span { font-size: 13px; }
-  #detail .tlx { font-size: 13px; }
-  .rows { margin-top: 18px; border-top: 1px solid #232c39; padding-top: 6px; }
-  .row { display: flex; gap: 14px; padding: 7px 0; font: 500 16.5px/1.4 Inter, Arial; color: #c9ced8; }
-  .row span:first-child { flex: 0 0 150px; color: #8b93a1; }
-  #detail .note { font-size: 16.5px; }
-  .close { position: absolute; right: 16px; top: 12px; font: 500 26px Inter, Arial; color: #8b93a1; cursor: pointer; padding: 4px 10px; }
-  .close:hover { color: #fff; }
-  #foot { position: absolute; right: 40px; top: 50px; font: 500 14px Inter, Arial; color: #55627a; }
+  .tl .dot { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
+  .tlx { display: flex; justify-content: space-between; font: 500 13px Inter, Arial; color: #667080; margin-top: 10px; }
+  .rows { margin-top: 16px; }
+  .rows.line { border-top: 1px solid #232c39; padding-top: 8px; margin-top: 18px; }
+  .row { display: flex; gap: 14px; padding: 8px 0; font: 500 19px/1.4 Inter, Arial; color: #dfe3ea; }
+  .row span:first-child { flex: 0 0 170px; color: #8b93a1; }
+  .note { font: 500 17px/1.4 Inter, Arial; color: #ffd166; margin-top: 16px; padding-top: 13px; border-top: 1px solid #232c39; }
+  .sentence { font: 500 24px/1.5 Inter, Arial; color: #dfe3ea; margin-top: 18px; }
+  .sentence b { color: #fff; font-weight: 700; }
+  #opts { position: absolute; right: 40px; top: 30px; display: flex; gap: 8px; align-items: center; font: 500 14px Inter, Arial; color: #667080; }
+  #opts button { font: 600 14px Inter, Arial; color: #9aa3b2; background: #121924; border: 1px solid #2a3443; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  #opts button.on { color: #0c1014; background: #ffd166; border-color: #ffd166; }
+  #optName { position: absolute; right: 40px; top: 72px; font: 500 14px Inter, Arial; color: #8b93a1; text-align: right; }
 </style></head>
 <body>
 <div id="stage">
@@ -55,9 +51,9 @@
   <div id="cover"></div>
   <div id="title">Drift studies among brain regions</div>
   <div id="hint">Click a brain region on the left<br>to see its datasets</div>
-  <div id="cards"></div>
-  <div id="detail"></div>
-  <div id="foot">Prototype: the brain is a still picture here. Click a region, then a card.</div>
+  <div id="panel"><div id="tabs"></div><div id="card"></div></div>
+  <div id="opts">Design: <button data-o="A">A</button><button data-o="B">B</button><button data-o="C">C</button><button data-o="D">D</button></div>
+  <div id="optName"></div>
 </div>
 <script>
 var BADGE = { p1: ["1-photon", "#2b3648"], p2: ["2-photon", "#2b3648"], green: ["excitatory only", "#1f6f4a"],
@@ -137,61 +133,77 @@ var REGIONS = {
              ["Repeats", "No trials: each 20-minute session is cut into 8 equal time blocks"]] }] }
 };
 
-var stage = document.getElementById("stage"), brain = document.getElementById("brain"), cards = document.getElementById("cards"),
-    detail = document.getElementById("detail"), hint = document.getElementById("hint"), current = null;
+var stage = document.getElementById("stage"), brain = document.getElementById("brain"), panel = document.getElementById("panel"),
+    tabs = document.getElementById("tabs"), card = document.getElementById("card"), hint = document.getElementById("hint"),
+    current = null, shown = 0, option = "A";
+var OPTIONS = { A: "A: three numbers and a timeline", B: "B: fact sheet, words only",
+                C: "C: three numbers, then three lines", D: "D: one sentence" };
 document.getElementById("cover").style.background = "#0c1014";
 
 function fit() { var k = Math.min(innerWidth / 1600, innerHeight / 900);
   stage.style.transform = "scale(" + k + ") translate(-50%, -50%)"; }
 addEventListener("resize", fit); fit();
 
-function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function row(a, b) { return '<div class="row"><span>' + a + "</span><span>" + b + "</span></div>"; }
+function find(c, key) { for (var i = 0; i < c.rows.length; i++) if (c.rows[i][0] === key) return c.rows[i][1]; return ""; }
+function head(c, badges) {
+  return '<div class="name"><span>' + c.t + (c.sub ? " <small>" + c.sub + "</small>" : "") + "</span>" + (c.off ? '<small class="warn">' + c.off + "</small>" : "") + "</div>" +
+    (badges ? '<div class="badges">' + c.b.map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" : "");
+}
+function stats(c) {
+  var stat = function (v, l, pre) { return '<div class="stat"><b>' + (pre ? "<i>" + pre + "</i>" : "") + v + "</b><span>" + l + "</span></div>"; };
+  return '<div class="stats">' + stat(c.mice, "mice") + stat(c.days, "days", c.up ? "up to" : "") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>";
+}
 function timeline(c, col) {
-  var days = c.at || [], W = 100 * (c.days - 1) / (SPAN - 1), out = "";
+  var days = c.at ? c.at.slice() : [], W = 100 * (c.days - 1) / (SPAN - 1), out = "";
   if (!c.at) for (var k = 0; k < c.ses; k++) days.push(1 + (c.days - 1) * (c.ses > 1 ? k / (c.ses - 1) : 0));
   days.forEach(function (d) { out += '<span class="dot" style="left:' + (100 * (d - 1) / (SPAN - 1)) + '%;background:' + col + '"></span>'; });
   return '<div class="tl"><div class="run" style="width:' + W + '%;background:' + col + '"></div>' + out + '</div>' +
          '<div class="tlx"><span>day 1</span><span>' + c.sl + '</span><span>day ' + SPAN + '</span></div>';
 }
-function body(c, col) {
-  var stat = function (v, l, pre) { return '<div class="stat"><b>' + (pre ? "<i>" + pre + "</i>" : "") + v + "</b><span>" + l + "</span></div>"; };
-  return '<div class="name"><span>' + c.t + (c.sub ? ' <small style="color:#8b93a1">' + c.sub + "</small>" : "") + "</span>" + (c.off ? "<small>" + c.off + "</small>" : "") + "</div>" +
-    '<div class="badges">' + c.b.map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" +
-    '<div class="stats">' + stat(c.mice, "mice") + stat(c.days, "days", c.up ? "up to" : "") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>" +
-    timeline(c, c.off ? "#566070" : col);
+function note(c) { return c.note ? '<div class="note">' + c.note + "</div>" : ""; }
+function draw() {
+  var r = REGIONS[current], c = r.sets[shown], col = c.off ? "#566070" : r.col, html;
+  var photon = BADGE[c.b[0]][0], cells = BADGE[c.b[1]][0];
+  if (option === "A") html = head(c, true) + stats(c) + timeline(c, col) + note(c);
+  if (option === "B") html = head(c, false) + '<div class="rows line">' + row("Recording", photon + " imaging") + row("Cells", cells) +
+      row("Mice", c.mice) + row("Sessions", c.sl + ", " + (c.up ? "up to " : "") + c.days + " days") +
+      (c.n ? row("Neurons tracked", "about " + c.n + " shared by two sessions") : "") + "</div>" + note(c);
+  if (option === "C") html = head(c, true) + stats(c) + '<div class="rows line">' + row("Sessions", find(c, "Sessions")) +
+      (find(c, "Same neurons") ? row("Same neurons", find(c, "Same neurons")) : "") + row("Repeats", find(c, "Repeats")) + "</div>" + note(c);
+  if (option === "D") html = head(c, true) + '<div class="sentence"><b>' + c.mice + " mice</b>, " + c.sl + " over <b>" + (c.up ? "up to " : "") + c.days + " days</b>" +
+      (c.n ? ", with about <b>" + c.n + " neurons</b> followed from one session to another." : ".") + "</div>" + timeline(c, col) + note(c);
+  card.innerHTML = html; card.style.opacity = c.off ? .6 : 1;
+  card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  [].forEach.call(tabs.children, function (t, i) { t.classList.toggle("on", i === shown); });
 }
 function pick(key) {
-  current = key; detail.style.display = "none"; cards.style.display = "flex"; cards.innerHTML = "";
-  brain.src = (key || "none") + ".jpg"; hint.style.display = key ? "none" : "block";
+  current = key; brain.src = (key || "none") + ".jpg"; hint.style.display = key ? "none" : "block"; panel.style.display = key ? "block" : "none";
   if (!key) return;
-  var r = REGIONS[key];
+  var r = REGIONS[key]; shown = 0; tabs.innerHTML = "";
   r.sets.forEach(function (c, i) {
-    var d = el("div", "card" + (c.off ? " off" : "") + (r.sets.length === 1 ? " solo" : ""), body(c, r.col) +
-               (c.note && !c.off ? '<div class="note">' + c.note + "</div>" : "") + '<div class="more">details ›</div>');
-    d.style.animationDelay = (i * 0.06) + "s";
-    d.addEventListener("click", function (e) { e.stopPropagation(); open(key, i); });
-    cards.appendChild(d);
+    var t = document.createElement("button"); t.className = "tab" + (c.off ? " off" : ""); t.textContent = c.t.replace(" et al.,", "").replace(",", "");
+    t.addEventListener("click", function (e) { e.stopPropagation(); shown = i; draw(); });
+    tabs.appendChild(t);
   });
+  draw();
 }
-function open(key, i) {
-  var r = REGIONS[key], c = r.sets[i];
-  cards.style.display = "none"; detail.style.display = "block";
-  detail.innerHTML = '<div class="card' + (c.off ? " off" : "") + '">' + body(c, r.col) +
-    '<div class="rows">' + c.rows.map(function (x) { return '<div class="row"><span>' + x[0] + "</span><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
-    (c.note ? '<div class="note">' + c.note + "</div>" : "") + '<div class="close" title="Back to the cards">×</div></div>';
-  detail.firstChild.style.opacity = c.off ? .6 : 1;
-  detail.firstChild.addEventListener("click", function (e) { e.stopPropagation(); });
-  detail.querySelector(".close").addEventListener("click", function (e) { e.stopPropagation(); pick(key); });
-}
+function setOption(o) { option = o; document.getElementById("optName").textContent = OPTIONS[o];
+  [].forEach.call(document.querySelectorAll("#opts button"), function (b) { b.classList.toggle("on", b.dataset.o === o); });
+  if (current) draw(); }
+[].forEach.call(document.querySelectorAll("#opts button"), function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); setOption(b.dataset.o); }); });
 Object.keys(REGIONS).forEach(function (key) {
-  var b = REGIONS[key].box, z = el("div", "zone");
+  var b = REGIONS[key].box, z = document.createElement("div"); z.className = "zone";
   z.style.cssText = "left:" + b[0] + "px;top:" + (b[1] - 6) + "px;width:" + b[2] + "px;height:" + b[3] + "px";
   z.title = "Show the datasets of this region";
-  z.addEventListener("click", function (e) { e.stopPropagation(); pick(current === key && detail.style.display === "none" ? null : key); });
+  z.addEventListener("click", function (e) { e.stopPropagation(); pick(current === key ? null : key); });
   stage.appendChild(z);
   new Image().src = key + ".jpg";
 });
-stage.addEventListener("click", function () { if (detail.style.display === "block") pick(current); else pick(null); });
-addEventListener("keydown", function (e) { if (e.key === "Escape") { if (detail.style.display === "block") pick(current); else pick(null); } });
+panel.addEventListener("click", function (e) { e.stopPropagation(); });
+stage.addEventListener("click", function () { pick(null); });
+addEventListener("keydown", function (e) { if (e.key === "Escape") pick(null);
+  if (current && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { var n = REGIONS[current].sets.length; shown = (shown + (e.key === "ArrowRight" ? 1 : n - 1)) % n; draw(); } });
+setOption("A");
 </script>
 </body></html>
