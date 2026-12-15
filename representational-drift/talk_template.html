@@ -361,7 +361,8 @@
         stops.push({ slide: i, clip: -1, step: 0 });
         if (m.atlas) stops.push({ slide: i, clip: -1, step: 1, split: true });
         if (m.pipe) for (var p = 0; p < m.pipe; p++) { if (p) stops.push({ slide: i, clip: -1, step: p }); stops[stops.length - 1].pipe = p; }
-        if (m.pipe && m.banner) stops.push({ slide: i, clip: -1, step: m.pipe, pipe: m.pipe - 1, banner: true });
+        // one more click on a slide without video: its white band flies in
+        if (m.banner) { var last = stops[stops.length - 1]; stops.push({ slide: i, clip: -1, step: last.step + 1, pipe: last.pipe, banner: true }); }
         if (m.ring) stops[stops.length - 1].ring = 0;   // the real-data slide: its pictures move on their own clicks
         return;
       }
@@ -1424,7 +1425,7 @@
   function bannerBox() {                     // where this slide keeps its banner (made on first use)
     var stop = stops[pos], m = meta(stop.slide), sl = layout.slides[stop.slide];
     if (!m.banner) return null;
-    if (!sl.banner) sl.banner = { y: 405, size: 92, text: m.banner };
+    if (!sl.banner) sl.banner = { y: 405, size: m.bannerSize || 92, text: m.banner };
     var b = sl.banner;                       // (banners kept before they could be resized)
     if (b.x === undefined) b.x = 0;
     if (b.w === undefined) b.w = W;
