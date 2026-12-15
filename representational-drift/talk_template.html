@@ -361,6 +361,7 @@
         stops.push({ slide: i, clip: -1, step: 0 });
         if (m.atlas) stops.push({ slide: i, clip: -1, step: 1, split: true });
         if (m.pipe) for (var p = 0; p < m.pipe; p++) { if (p) stops.push({ slide: i, clip: -1, step: p }); stops[stops.length - 1].pipe = p; }
+        if (m.pipe && m.banner) stops.push({ slide: i, clip: -1, step: m.pipe, pipe: m.pipe - 1, banner: true });
         if (m.ring) stops[stops.length - 1].ring = 0;   // the real-data slide: its pictures move on their own clicks
         return;
       }
