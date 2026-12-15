@@ -5,7 +5,7 @@ From tuning curves to a shape in neuron space, as click-through pieces (Manim Sl
     python build_talk.py
 
 1. Two tuning curves in the same axes (neuron 1, neuron 2), x-axis "stimuli". One colour bar
-   at the bottom stands for the stimulus: sound frequency from low to high.
+   at the bottom stands for the stimulus, from low to high.
 2. The plot folds into a new picture: neuron 1 on the x-axis, neuron 2 on the y-axis.
    The stimuli trace a shape there, coloured like the bar.
 3. Each neuron's tuning curve is drawn along its own axis of the picture (neuron 1 under the
@@ -97,7 +97,7 @@ class Geometry(Slide):
         bar = colour_bar(LEFT_X, BAR_Y, W)
         low = T("low", 20, MUTED).move_to([LEFT_X - 0.45, BAR_Y, 0])
         high = T("high", 20, MUTED).move_to([LEFT_X + W + 0.5, BAR_Y, 0])
-        what = T("sound frequency", 22, MUTED).move_to([0, BAR_Y - 0.42, 0])
+        what = T("stimulus", 22, MUTED).move_to([0, BAR_Y - 0.42, 0])
         self.add(axes, *curves, *names, rate_label, x_label, bar, low, high, what)
         self.wait(0.3)
 
