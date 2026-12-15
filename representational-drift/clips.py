@@ -13,7 +13,7 @@ rat walks back to the start, the tuning curve turns into one row of colour (the
 middle row, because it peaks mid-track), the other neurons spread out above and
 below it to make the heat map, and then the heat map drifts over the days.
 Then the heat map and the track shrink to the left and a network appears on the right:
-a column of drifting neurons joined straight to the behavior (a small chart). The
+a column of drifting neurons joined to a decoder, which feeds the behavior (a small chart). The
 heat map is sorted again, and drifts again: the neurons change, yet the behavior
 stays the same.
 """
@@ -327,7 +327,7 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         # 5. the heat map and the track get narrower (same height) and move left, and a network
         #    appears on the right: a column of drifting neurons as tall as the heat map, joined
-        #    straight to the behavior (a small chart with a flat line)
+        #    to a decoder box, which feeds the behavior (a small chart with a flat line)
         self.play(Group(*rows, frame).animate.stretch(SQUEEZE, 0, about_point=ANCHOR).shift(MOVE),
                   y_label.animate.shift(MOVE),
                   x_label.animate.move_to([ANCHOR[0] + SQUEEZE * P_WIDTH / 2 + MOVE[0], x_label.get_y(), 0]),
@@ -345,15 +345,20 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         cells = column(0.65, n_cells, HEAT_H / n_cells, 0.16)          # top to bottom of the heat map
         mouse, run_chart = make_steady_chart(2.0)                  # behavior: steady performance
-        mouse.move_to([4.6, net_y, 0])
+        mouse.move_to([5.35, net_y, 0])
         run_chart(0.0)
-        entry = mouse.get_left() + LEFT * 0.12                     # where the lines meet the chart
-        # the drifting neurons connect straight to the behavior
+        # the decoder: every drifting neuron feeds it, and it gives one answer to the behavior
+        decoder = RoundedRectangle(width=1.0, height=1.0, corner_radius=0.16, color=INK, stroke_width=2.5,
+                                   fill_color=BG, fill_opacity=1).move_to([2.75, net_y, 0])
+        entry = decoder.get_left()                                 # where the neuron lines meet the decoder
         wires_1 = VGroup(*[Line(c.get_right(), entry, stroke_width=1.6, color=INK).set_stroke(opacity=0.3)
                            for c in cells])
+        out_wire = Arrow(decoder.get_right(), mouse.get_left() + LEFT * 0.12, buff=0.08, stroke_width=3,
+                         color=INK, max_tip_length_to_length_ratio=0.16)
         labels = VGroup(Paragraph("drifting", "neurons", font="Inter", font_size=22, color=MUTED,
                                   alignment="center").next_to(cells, UP, buff=0.2),
-                        T("behavior", 22, MUTED).next_to(mouse, UP, buff=0.35))
+                        T("behavior", 22, MUTED).next_to(mouse, UP, buff=0.35),
+                        T("decoder", 22, MUTED).next_to(decoder, UP, buff=0.2))
         rng = np.random.default_rng(7)
         rng.uniform(0, 1, (5, n_cells))           # (kept so that the random turnover below stays the same)
         gain_now = [gain10]
@@ -376,7 +381,8 @@ def video2(self, pause=lambda: None, lead=0.4):
         light_up()
         self.play(LaggedStart(*[GrowFromCenter(c) for c in cells], lag_ratio=0.06), FadeIn(labels[0]),
                   run_time=1.0)
-        self.play(Create(wires_1, lag_ratio=0.03), FadeIn(mouse, scale=0.6), FadeIn(labels[1]), run_time=1.3)
+        self.play(Create(wires_1, lag_ratio=0.03), FadeIn(decoder, scale=0.6), FadeIn(labels[2]), run_time=1.2)
+        self.play(GrowArrow(out_wire), FadeIn(mouse, scale=0.6), FadeIn(labels[1]), run_time=0.9)
         self.wait(0.5)
         pause()
 
