@@ -33,7 +33,9 @@ SLIDES = [
     {"title": "Trajectories", "clips": 0, "figure": "figures/trajectories.webp"},
     # how the data are processed, drawn by the page itself in 7 click steps (the numbers come from
     # pipeline_data.json, made by prototypes/pipeline/make.py). The page puts it after the brain slide.
-    {"title": "Data processing", "clips": 0, "pipe": 7},
+    # after its last step, one more click: a white band with this question flies in
+    {"title": "Data processing", "clips": 0, "pipe": 7,
+     "banner": "Can linear transformation align\nneural representation from drift?"},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
 # not a clip of its own: it is cut into a left and a right half, each played by a click on it.
