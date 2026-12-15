@@ -300,10 +300,11 @@
       // its first clip can follow the clip before it without a click
       if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
       if (m.instant) stops[stops.length - 1].instant = true; // its last clip is not played: its end shows at once
-      if (m.loop) stops[stops.length - 1].loop = true;       // after its last clip: a piece that keeps playing
+      if (m.loopBefore) stops[stops.length - 2].loop = "before";   // the same piece without what the last click adds
+      if (m.loop) stops[stops.length - 1].loop = "last";       // after its last clip: a piece that keeps playing
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
       // one more click: a white band with a question flies in from the bottom (the loop keeps playing)
-      if (m.banner) stops.push({ slide: i, clip: first + m.clips - 1, step: m.clips + 1, loop: !!m.loop, banner: true });
+      if (m.banner) stops.push({ slide: i, clip: first + m.clips - 1, step: m.clips + 1, loop: m.loop ? "last" : false, banner: true });
     });
   }
   buildStops();
@@ -342,12 +343,22 @@
     if (v.readyState >= 2) seek(); else v.addEventListener("loadeddata", seek, { once: true });
   }
   // After the last step of a slide marked "loop": a piece that plays round and round until the next click.
-  var loopClip = document.getElementById("loopClip");
-  function startLoop() {
+  var loops = { last: document.getElementById("loopClip"), before: document.getElementById("loopClipBefore") };
+  function loopTime() {                      // where a looping piece on screen is in its round (or null)
+    var t = null;
+    [loops.last, loops.before].forEach(function (v) { if (v && !v.paused && v.classList.contains("on")) t = v.currentTime; });
+    return t;
+  }
+  function startLoop(which, from) {          // "from": carry on at this moment of the round, without a jump
+    var loopClip = loops[which];
     if (!loopClip) return;
     var mine = ++holdCount, at = pos;         // (also stops a pending freeze from covering it)
-    try { loopClip.currentTime = 0; } catch (e) {}
-    var on = function () { if (mine === holdCount && pos === at) showOnly(loopClip); };
+    try { loopClip.currentTime = from || 0; } catch (e) {}
+    var on = function () {
+      if (mine !== holdCount || pos !== at) return;
+      showOnly(loopClip);
+      videos.forEach(function (o) { if (o !== loopClip) o.pause(); });
+    };
     loopClip.addEventListener("playing", on, { once: true });
     var p = loopClip.play(); if (p && p.catch) p.catch(function () {});
   }
@@ -716,10 +727,15 @@
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
     else if (stop.banner && animate) {        // the picture behind it carries on as it was
-      if (stop.loop && loopClip && loopClip.paused) { hold(stop.clip, true); startLoop(); }
+      if (stop.loop && loops[stop.loop] && loops[stop.loop].paused) { hold(stop.clip, true); startLoop(stop.loop); }
       else if (!stop.loop) hold(stop.clip, true);
     }
-    else if (!animate || stop.instant) { hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); }
+    else if (!animate || stop.instant) {
+      var round = animate && stop.instant && stop.loop ? loopTime() : null;   // a loop is playing: the new one takes over in step
+      if (round === null) hold(stop.clip, true); else playing = null;
+      if (stop.halves) showHalves();
+      if (stop.loop) startLoop(stop.loop, round);
+    }
     else {
       var v = videos[stop.clip], at = pos;
       holdCount += 1;
@@ -731,7 +747,7 @@
         if (playing !== v) return;            // only a clip that really played to its end counts
         playing = null; v.onended = null;
         if (pos === at && stop.halves) showHalves();
-        if (pos === at && stop.loop) startLoop();
+        if (pos === at && stop.loop) startLoop(stop.loop);
         if (pos === at && stops[pos + 1] && stops[pos + 1].auto) next();   // the next clip needs no click
       };
       var p = v.play();
@@ -942,7 +958,7 @@
   function next(skipHalves) {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) {          // skip to its end
-      hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); return;
+      hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(stop.loop); return;
     }
     if (halvesOn && skipHalves !== true) {   // Next plays the left half, then the right half
       var waiting = halves.filter(function (v) { return !v.dataset.played; })[0];
