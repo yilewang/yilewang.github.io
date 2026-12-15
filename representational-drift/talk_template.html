@@ -372,7 +372,9 @@
       for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
       // its first clip can follow the clip before it without a click
       if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
-      if (m.instant) stops[stops.length - 1].instant = true; // its last clip is not played: its end shows at once
+      // its last clip (or its last few: a number) is not played: its end shows at once
+      for (var q = 1; q <= (m.instant === true ? 1 : m.instant || 0); q++) stops[stops.length - q].instant = true;
+      if (m.loopFirst) stops[stops.length - 3].loop = "first";     // the same piece again, without what the last two clicks add
       if (m.loopBefore) stops[stops.length - 2].loop = "before";   // the same piece without what the last click adds
       if (m.loop) stops[stops.length - 1].loop = "last";       // after its last clip: a piece that keeps playing
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
@@ -416,10 +418,10 @@
     if (v.readyState >= 2) seek(); else v.addEventListener("loadeddata", seek, { once: true });
   }
   // After the last step of a slide marked "loop": a piece that plays round and round until the next click.
-  var loops = { last: document.getElementById("loopClip"), before: document.getElementById("loopClipBefore") };
+  var loops = { last: document.getElementById("loopClip"), before: document.getElementById("loopClipBefore"), first: document.getElementById("loopClipFirst") };
   function loopTime() {                      // where a looping piece on screen is in its round (or null)
     var t = null;
-    [loops.last, loops.before].forEach(function (v) { if (v && !v.paused && v.classList.contains("on")) t = v.currentTime; });
+    [loops.last, loops.before, loops.first].forEach(function (v) { if (v && !v.paused && v.classList.contains("on")) t = v.currentTime; });
     return t;
   }
   function startLoop(which, from) {          // "from": carry on at this moment of the round, without a jump
