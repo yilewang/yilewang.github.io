@@ -115,14 +115,13 @@
     ctx.fillStyle = "#0d1014"; ctx.beginPath(); ctx.arc(84, 0, 4.5, 0, 7); ctx.fill();
     ctx.restore();
   }
-  function speaker(x, y, now) {                // a speaker; its sound waves take the colour of the tone being played
+  function speaker(x, y) {                     // a speaker with three still sound waves
     ctx.fillStyle = "#2a3342"; ctx.beginPath(); ctx.roundRect(x - 17, y - 32, 34, 64, 6); ctx.fill();
     ctx.fillStyle = "#4a586d"; ctx.beginPath(); ctx.arc(x, y + 12, 10, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - 16, 5.5, 0, 7); ctx.fill();
-    var tone = Math.floor(now / 600) % S, beat = (now % 600) / 600;
-    ctx.strokeStyle = toneColour(tone); ctx.lineWidth = 3.5; ctx.lineCap = "round";
-    for (var r = 0; r < 3; r++) {
-      ctx.globalAlpha = 1 - (r + beat) / 3;
-      ctx.beginPath(); ctx.arc(x + 14, y, 18 + (r + beat) * 20, -0.55, 0.55); ctx.stroke();
+    ctx.strokeStyle = "#e9a15a"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+    for (var r = 0; r < 3; r++) {              // three still sound waves
+      ctx.globalAlpha = 1 - r * 0.28;
+      ctx.beginPath(); ctx.arc(x + 14, y, 20 + r * 18, -0.55, 0.55); ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
@@ -133,7 +132,7 @@
     ctx.textBaseline = "middle";
 
     // 0. a mouse hears tones from a speaker; the tones: a colour bar, low to high
-    speaker(AX0 + 30, 62, now); mouse(AX0 + 190, 66, 0.4);
+    speaker(AX0 + 30, 62); mouse(AX0 + 190, 66, 0.4);
     var g = ctx.createLinearGradient(AX0, 0, AX0 + TW, 0); g.addColorStop(0, LOW); g.addColorStop(1, HIGH);
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(AX0, BAR_Y, TW - 2, 20, 6); ctx.fill();
     ctx.fillStyle = MUTED; ctx.font = "19px " + FONT; ctx.textAlign = "right"; ctx.fillText("low", AX0 - 14, BAR_Y + 11);
@@ -173,6 +172,10 @@
     // 4. the same for every day: day 1 ... day N, one under the other
     var a4 = on(4);
     if (a4 > 0) {
+      ctx.globalAlpha = clamp(a4 * 2); ctx.strokeStyle = FAINT; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(AX0 + TW / 2, MEAN_Y + TH + 12); ctx.lineTo(AX0 + TW / 2, MEAN_Y + TH + 40);
+      ctx.lineTo(BX0 - 62, MEAN_Y + TH + 40); ctx.lineTo(BX0 - 62, DAY_Y[0] + BH / 2); ctx.stroke(); ctx.globalAlpha = 1;
+      arrow(BX0 - 62, DAY_Y[0] + BH / 2, BX0 - 12, DAY_Y[0] + BH / 2, clamp(a4 * 2));
       [[0, DAY_Y[0], "day 1", DAY1], [LAST, DAY_Y[3], "day N", DAYN]].forEach(function (it, k) {
         var a = clamp(a4 * 2.2 - k * 0.45);
         table(BX0, it[1], BCW, function (n, j) { return D.mean[it[0]][n][j]; }, a);
@@ -202,12 +205,6 @@
       });
       ctx.globalAlpha = 1;
     }
-    for (var s = 0; s < DUR.length; s++) {
-      ctx.beginPath(); ctx.arc(800 + (s - (DUR.length - 1) / 2) * 26, 868, s === step ? 7 : 4.5, 0, 7);
-      ctx.fillStyle = s === step ? INK : "#3b4452"; ctx.fill();
-    }
-    ctx.fillStyle = FAINT; ctx.font = "17px " + FONT; ctx.textAlign = "right";
-    ctx.fillText("click or → : next    ← : back    drag the right picture to turn it", 1540, 872);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
