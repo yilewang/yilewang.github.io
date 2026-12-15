@@ -28,7 +28,7 @@
   window.addEventListener("resize", fit); fit();
 
   var INK = "#e6e9ef", MUTED = "#8b93a1", FONT = 'Inter, "Helvetica Neue", Arial, sans-serif';
-  var DAYLINE = ["#ffffff", "#bfe3ff", "#8ccaff", "#59aef7", "#2f8fe6"];
+  var DAYLINE = ["#ffffff", "#bfe3ff", "#8ccaff", "#59aef7", "#4aa8ff"];
   var STEPS = [
     { t: "The experiment", s: "A mouse hears 8 tones, from low to high. Each tone is played 20 times a day, for 5 days.", dur: 900 },
     { t: "One trial", s: "We record 3 neurons. One pass through the 8 tones gives a small table: neurons by tones.", dur: 3200 },
@@ -36,9 +36,9 @@
     { t: "Five days, five blocks", s: "The same neurons, the same tones, on every day.", dur: 2200 },
     { t: "Average over trials", s: "Averaging the 20 trials removes most of the trial noise. Each day is now one table: neurons × tones.", dur: 2400 },
     { t: "Each tone becomes a point", s: "A column of the table is what the 3 neurons do for one tone: one point in neuron space. The 8 tones draw a shape.", dur: 4200 },
-    { t: "Every day gives a shape", s: "Do the same for each day. The shapes do not sit on top of each other: this is drift.", dur: 2600 },
-    { t: "Rotate", s: "Turn each later day onto day 1, as one rigid shape.", dur: 3600 },
-    { t: "Rotate → scale", s: "Then resize it. If the shapes now match, the geometry was kept: the drift was a rotation and a rescaling.", dur: 2600 }
+    { t: "First day and last day", s: "Do the same for the last day. The two shapes do not sit on top of each other: this is drift.", dur: 2600 },
+    { t: "Rotate", s: "Turn the last day onto the first day, as one rigid shape.", dur: 3600 },
+    { t: "Rotate → scale", s: "Then resize it. If the two shapes now match, the geometry was kept: the drift was a rotation and a rescaling.", dur: 2600 }
   ];
   var step = 0, prev = 0, started = 0, forward = false, spin = 0.785, tip = 0.5;
   function go(n) {
@@ -61,7 +61,9 @@
     var L = { days: [], fill: 1, plot: 0, exp: 0, fly: 0, others: 0, rot: 0, sc: 0, dims: 0, chips: 0 };
     for (var d = 0; d < DAYS; d++) L.days.push({ cx: 800, cy: 500, cell: 70, off: 9, n: 1, a: 0, avg: 0 });
     var row = function (o, d) { o.cx = 196 + d * 290; o.cy = 520; o.cell = 26; o.off = 4; o.n = T; o.a = 1; };
-    var column = function (o, d) { o.cx = 210; o.cy = 250 + d * 122; o.cell = 23; o.off = 0; o.n = 1; o.a = 1; o.avg = 1; };
+    // for the shapes we compare two days only: the first and the last
+    var PAIR = [0, DAYS - 1];
+    var column = function (o, d) { o.cx = 250; o.cy = d ? 600 : 400; o.cell = 30; o.off = 0; o.n = 1; o.a = PAIR.indexOf(d) >= 0 ? 1 : 0; o.avg = 1; };
     if (s === 0) { L.exp = 1; L.fill = 0; L.chips = 1; }
     if (s === 1) { L.days[0].a = 1; L.fill = q; L.chips = 1; }
     if (s === 2) { L.days[0].a = 1; L.days[0].n = 1 + (T - 1) * q; L.dims = q; L.chips = 1; }
@@ -199,6 +201,7 @@
     });
     var o = L.days[0], cw = o.cell, x0 = o.cx - cw * S / 2;
     for (var d = DAYS - 1; d >= 0; d--) {
+      if (d > 0 && d < DAYS - 1) continue;     // only the first and the last day are compared
       var a = d === 0 ? 1 : L.others; if (a < 0.01) continue;
       var pts = shapeOf(d, d === 0 ? 0 : L.rot, d === 0 ? 0 : L.sc).map(see);
       if (d === 0 && L.fly < 1) pts = pts.map(function (q, j) {     // day 1's points leave their columns of the table
@@ -220,8 +223,8 @@
       if (L.fly < 0.6) { ctx.globalAlpha = 1; ctx.strokeStyle = toneColour(j); ctx.lineWidth = 3; ctx.strokeRect(x0 + j * cw - 2, y0 - 2, cw + 1, cw * N + 1); }
     }
     ctx.globalAlpha = L.plot * L.others; ctx.textAlign = "left"; ctx.font = "20px " + FONT;
-    for (var d2 = 0; d2 < DAYS; d2++) {         // which line is which day
-      var y = 250 + d2 * 34;
+    for (var d2 = 0; d2 < DAYS; d2 += DAYS - 1) {         // which line is which day
+      var y = d2 ? 284 : 250;
       ctx.strokeStyle = DAYLINE[d2]; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(1440, y); ctx.lineTo(1476, y); ctx.stroke();
       ctx.fillStyle = INK; ctx.fillText("day " + (d2 + 1), 1488, y + 1);
     }
