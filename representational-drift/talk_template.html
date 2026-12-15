@@ -90,6 +90,8 @@
   .text .frac { display: inline-flex; flex-direction: column; align-items: center; font-style: italic; white-space: nowrap; }
   .text .frac .bar { align-self: stretch; height: 2px; background: currentColor; margin: 7px 0 5px; }
   .text .frac sup { font-size: .62em; font-style: normal; }
+  .text .frac sub { font-size: .62em; font-style: normal; vertical-align: -0.35em; line-height: 0; margin-left: 2px; }
+  .text .lead { margin-bottom: .45em; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
   /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
@@ -1352,12 +1354,14 @@
     el.textContent = t.text;
     if (t.frac) {                              // an equation: one line over another, with a bar between
       el.dataset.fixed = "1"; el.textContent = "";
+      if (t.lead) { var lead = document.createElement("div"); lead.className = "lead"; lead.textContent = t.lead; el.appendChild(lead); }
       var fr = document.createElement("span"); fr.className = "frac";
       t.frac.forEach(function (line, k) {
         var row = document.createElement("span");
-        line.split("^2").forEach(function (piece, n) {
-          if (n) { var up = document.createElement("sup"); up.textContent = "2"; row.appendChild(up); }
-          row.appendChild(document.createTextNode(piece));
+        line.split(/(\^2|_\{[^}]*\})/).forEach(function (piece) {      // "^2": a raised 2;  "_{words}": lowered words
+          if (piece === "^2") { var up = document.createElement("sup"); up.textContent = "2"; row.appendChild(up); }
+          else if (piece.indexOf("_{") === 0) { var low = document.createElement("sub"); low.textContent = piece.slice(2, -1); row.appendChild(low); }
+          else row.appendChild(document.createTextNode(piece));
         });
         if (k) { var bar = document.createElement("span"); bar.className = "bar"; fr.appendChild(bar); }
         fr.appendChild(row);
