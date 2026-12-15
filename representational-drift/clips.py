@@ -451,14 +451,15 @@ def video2(self, pause=lambda: None, lead=0.4):
         # to the right of where the dashed line ends, on two lines so it stays inside the frame
         fixed_label = VGroup(*[T(w, 18, MUTED) for w in FIXED_NAME.split(" ")]).arrange(DOWN, buff=0.07, aligned_edge=LEFT)
         fixed_label.next_to(corner + np.array([wide * 0.9, tall * fall(0.9), 0]), RIGHT, buff=0.14)
-        phase = ValueTracker(16.0)
+        # it is simply there after the click (the page shows this short piece's last frame at once)
         lighter.clear_updaters()
-        lighter.add_updater(lambda _m: run_chart(phase.get_value()))
-        self.play(Create(fixed, lag_ratio=1), phase.animate(rate_func=linear).set_value(22.0), run_time=3)
-        self.play(FadeIn(fixed_label), phase.animate(rate_func=linear).set_value(23.6), run_time=0.8)
+        self.add(fixed, fixed_label)
+        self.wait(0.3)
         pause()
 
-        # 8. a piece that can play round and round until the next click: the turnover goes on,
+        # 8. two pieces that can play round and round, the same but for the dashed line: one with
+        #    it (after the fixed-decoder click) and one without (after the drift, before that click).
+        #    a piece that can play round and round until the next click: the turnover goes on,
         #    through three more random states and back to where this piece started, so that its
         #    last frame is its first frame. The behavior line wobbles on at the same level.
         states = [(new_pref, new_gain)]
@@ -483,11 +484,16 @@ def video2(self, pause=lambda: None, lead=0.4):
 
         def tick_loop(_m=None):                  # the wobble repeats exactly after 20 pi
             light_up()
-            run_chart(23.6 + 20 * np.pi * around.get_value() / 4)
+            run_chart(16.0 + 20 * np.pi * around.get_value() / 4)
 
         lighter.clear_updaters()
         lighter.add_updater(tick_loop)
-        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)
+        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # with the fixed decoder
+        pause()
+        self.remove(fixed, fixed_label)
+        around.set_value(0.0)
+        tick_loop()
+        self.play(around.animate(rate_func=linear).set_value(4.0), run_time=31.4)   # without it
         lighter.clear_updaters()
 
 
