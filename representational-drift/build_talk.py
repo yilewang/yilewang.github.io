@@ -146,7 +146,11 @@ def default_layout():
         text("ring-credit-four", 1010, 30, "Skromne Carrasco et al., 2026;  Vaidya et al., 2025;  Gonzalez et al., 2019", color="#8b93a1"),
     ]}
     summary = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 380, "y": 150, "w": 1160}, "texts": [
-        text("summary-title", 48, 54, "Summary across brain regions", bold=True)]}
+        text("summary-title", 48, 54, "Summary across brain regions", bold=True),
+        # an equation, drawn as a fraction ("^2" is a small raised 2). "late": added to a talk whose
+        # saved edits were made before this box existed. It can be moved and resized, not retyped.
+        dict(text("summary-equation", 700, 30, "", frac=["between^2 − within^2", "1 − within^2"], late=True),
+             x=1562, w=340, align="center")]}
     backup = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 110, "y": 170, "w": 1700}, "hidden": True, "texts": [
         text("trajectories-title", 48, 54, "Neural representation trajectories", bold=True)]}
     return {"slides": [cover] + videos + [brain, geometry, real, summary, backup]}
