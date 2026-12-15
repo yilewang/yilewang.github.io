@@ -4,7 +4,7 @@ animal's activity on its first and on its last day as 3D points (first three PCs
 and the resize that bring the LAST day onto the FIRST day (the first day stays put; in the
 source files' own aligned panels it is the other way round).
 
-    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM50_day1_vs_7_3d_points.json>
+    python3 ring_data.py <first_vs_last_3d_coordinates.csv> <vaidya_CM37_day1_vs_7_3d_points.json>
 
 The turn and resize are worked out here, in the three PCs of the picture: the best pure rotation
 (no mirror image) and one resize factor, by Procrustes. So the animation is a clean turn followed
