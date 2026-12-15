@@ -41,33 +41,10 @@ def fit(first, last):
             "axis": axis.round(5).tolist(), "angle": round(angle, 5), "size": round(size, 5)}
 
 
-def head_direction(source):
-    rows = list(csv.DictReader(open(source)))
-    name = [n for n in sorted({r["mouse"] for r in rows}) if SHOW[0] in n][0]
-    mine = [r for r in rows if r["mouse"] == name]
-
-    def ring(session):
-        pick = sorted((r for r in mine if r["panel"] == "No transform" and r["session"] == session),
-                      key=lambda r: int(r["condition_index"]))
-        return np.array([[float(r[c]) for c in ("PC1", "PC2", "PC3")] for r in pick]), pick[0]
-
-    first, info1 = ring("first day")
-    last, info2 = ring("last day")
-    print(SHOW[0])
-    return dict(fit(first, last), title="Head direction (postsubiculum)", closed=True,
-                who=f"mouse {SHOW[0]}, {int(info1['n_neurons'])} neurons",
-                what="light to dark: head direction 0\u00b0 to 345\u00b0",
-                day_first=int(float(info1["day"])), day_last=int(float(info2["day"])))
-
-
-def belt(source):
-    """The CA1 picture follows the file's own alignment (made in 6 PCs): day 1 is moved onto the
-    last day and ends exactly on the file's "Rotate -> scale" points. In the 3 PCs of the picture
-    that is the best pure turn plus what the hidden PCs bring in ("extra"), then a resize."""
-    d = json.load(open(source))
-    first = np.array(d["left_panel_no_transform"]["first_day_points"])
-    last = np.array(d["left_panel_no_transform"]["last_day_points"])
-    aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
+def follow(first, last, aligned, name):
+    """Follow the source file's own alignment (made in more PCs than the three of the picture): day 1
+    is moved onto the last day and ends exactly on the file's "Rotate -> scale" points. In the 3 PCs
+    of the picture that is the best pure turn plus what the hidden PCs bring in ("extra"), then a resize."""
     u, sv, vt = np.linalg.svd(first.T @ aligned)
     keep = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])
     turn = (u @ keep @ vt).T
@@ -76,12 +53,38 @@ def belt(source):
     axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
     axis = axis / np.linalg.norm(axis)
     extra = aligned / size - first @ turn.T
-    print(d["animal"], f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
+    print(name, f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
           f"{gap(aligned / size, last):.2f} -> {gap(aligned, last):.2f}")
     return dict(first=first.round(4).tolist(), last=last.round(4).tolist(), move="first",
                 axis=axis.round(5).tolist(), angle=round(angle, 5), size=round(size, 5),
-                extra=extra.round(4).tolist(),
-                title="Position on a track (CA1)", closed=bool(d["close_the_line_into_a_ring"]),
+                extra=extra.round(4).tolist())
+
+
+def head_direction(source):
+    rows = list(csv.DictReader(open(source)))
+    name = [n for n in sorted({r["mouse"] for r in rows}) if SHOW[0] in n][0]
+    mine = [r for r in rows if r["mouse"] == name]
+
+    def ring(panel, session):
+        pick = sorted((r for r in mine if r["panel"] == panel and r["session"] == session),
+                      key=lambda r: int(r["condition_index"]))
+        return np.array([[float(r[c]) for c in ("PC1", "PC2", "PC3")] for r in pick]), pick[0]
+
+    first, info1 = ring("No transform", "first day")
+    last, info2 = ring("No transform", "last day")
+    aligned, _ = ring("Rotate -> scale", "first day")
+    return dict(follow(first, last, aligned, SHOW[0]), title="Head direction (postsubiculum)", closed=True,
+                who=f"mouse {SHOW[0]}, {int(info1['n_neurons'])} neurons", what="",
+                day_first=int(float(info1["day"])), day_last=int(float(info2["day"])))
+
+
+def belt(source):
+    d = json.load(open(source))
+    first = np.array(d["left_panel_no_transform"]["first_day_points"])
+    last = np.array(d["left_panel_no_transform"]["last_day_points"])
+    aligned = np.array(d["right_panel_rotate_then_scale"]["first_day_aligned_points"])
+    return dict(follow(first, last, aligned, d["animal"]), title="Position on a track (CA1)",
+                closed=bool(d["close_the_line_into_a_ring"]),
                 who=f"mouse {d['animal']}, {d['neurons']} neurons", what="",
                 day_first=d["first_day"], day_last=d["last_day"])
 
