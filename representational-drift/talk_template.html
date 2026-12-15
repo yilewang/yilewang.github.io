@@ -59,6 +59,11 @@
   #ringReset { display: none; z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
                font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
                border-radius: 8px; }
+  #ringMice { display: none; z-index: 4; position: absolute; left: 160px; top: 958px; gap: 6px; align-items: center;
+              font: 400 17px Inter, Arial, sans-serif; color: #8b93a1; }
+  #ringMice button { font: 500 16px Inter, Arial, sans-serif; color: #aeb8c8; background: #141b26; cursor: pointer;
+                     border: 1px solid #2b3648; border-radius: 7px; padding: 5px 9px; }
+  #ringMice button.on { color: #111; background: var(--accent); border-color: var(--accent); }
   /* a white band across the slide that flies in from the bottom (text and height editable) */
   #banner { display: none; left: 0; width: 1920px; box-sizing: border-box; padding: 10px 60px; z-index: 4;
             align-items: center; justify-content: center; overflow: visible;
@@ -166,6 +171,7 @@
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
     <div id="ringBox" class="item"><canvas></canvas></div>
     <button id="ringReset">&#10226; Reset view</button>
+    <div id="ringMice"></div>
     <div id="banner" class="item"><div id="bannerWords"></div></div>
     <div id="atlasUI">
       <button id="resetView">&#10226; Top view</button>
@@ -233,6 +239,11 @@
         var kv = sl.video;                    // the video used to sit in a smaller box
         if (kv && kv.x === 160 && kv.y === 150 && kv.w === 1600) sl.video = copy(b.video);
         if (b.atlas && !sl.atlas) sl.atlas = copy(b.atlas);
+        if (deck.slides[i] && deck.slides[i].ring) {   // its built-in texts name the mouse that is shown now
+          var mine = b.texts.map(function (t) { return t.id; });       // (earlier ones named one mouse)
+          sl.texts = sl.texts.filter(function (t) { return t.id.indexOf("ring-") !== 0 || mine.indexOf(t.id) >= 0; });
+          b.texts.forEach(function (t) { if (!sl.texts.some(function (o) { return o.id === t.id; })) sl.texts.push(copy(t)); });
+        }
         // the brain was a rat brain at first: swap its credit line for the mouse one
         var old = sl.texts.filter(function (t) { return t.id === "brain-credit"; })[0];
         if (old) {
@@ -279,8 +290,8 @@
       if (!m.clips) {
         stops.push({ slide: i, clip: -1, step: 0 });
         if (m.atlas) stops.push({ slide: i, clip: -1, step: 1, split: true });
-        // the real-data slide: as recorded, then one click: the first day is turned and resized onto the last
-        if (m.ring) { stops[stops.length - 1].ring = 0; stops.push({ slide: i, clip: -1, step: 1, ring: 1 }); }
+        // the real-data slide: as recorded, then two clicks: the first day is turned, then resized, onto the last
+        if (m.ring) { stops[stops.length - 1].ring = 0; [1, 2].forEach(function (k) { stops.push({ slide: i, clip: -1, step: k, ring: k }); }); }
         return;
       }
       // it starts on its first frame, unless it carries straight on from the video slide before it
@@ -731,19 +742,41 @@
   }
   // ------------------------------------------------ the real-data ring ---
   // One mouse's head-direction ring on its first and last day, as points in the space of the first
-  // three PCs. Drag to look from any side. A click turns and resizes the first day; it ends exactly
-  // where the alignment in the data put it, and the view closes in on the two rings.
+  // three PCs. Drag to look from any side. One click turns the first day onto the last day (a pure
+  // rotation, the best one in these three PCs), the next click resizes it. The small buttons under
+  // the picture choose the mouse.
   var ringBox = document.getElementById("ringBox"), ringCanvas = ringBox.querySelector("canvas");
-  var ringReset = document.getElementById("ringReset"), ringData = deck.ring || null;
+  var ringReset = document.getElementById("ringReset"), ringMice = document.getElementById("ringMice");
+  var ringData = null;
+  function ringPick(name, keep) {            // show this mouse (and remember it with the layout)
+    var all = (deck.ring || {}).mice || [];
+    ringData = all.filter(function (m) { return m.mouse === name; })[0] || all[0] || null;
+    Array.prototype.forEach.call(ringMice.children, function (b) { if (b.tagName === "BUTTON") b.classList.toggle("on", !!ringData && b.textContent === ringData.mouse); });
+    if (keep && ringData) { layout.ringMouse = ringData.mouse; save(); }
+  }
+  (function () {
+    var all = (deck.ring || {}).mice || [], lead = document.createElement("span");
+    lead.textContent = "mouse"; ringMice.appendChild(lead);
+    all.forEach(function (m) {
+      var b = document.createElement("button"); b.textContent = m.mouse; b.title = m.neurons + " neurons";
+      b.addEventListener("click", function (ev) {
+        ev.stopPropagation(); ringPick(m.mouse, true);
+        if (stops[pos].ring !== undefined) { ring.u = stops[pos].ring; ringDraw(); }
+      });
+      ringMice.appendChild(b);
+    });
+    ringPick(layout.ringMouse || (deck.ring || {}).start, false);
+  })();
   var RING_HOME = { spin: -0.78, tip: 0.42 };
   var ring = { spin: RING_HOME.spin, tip: RING_HOME.tip, u: 0, timer: 0, turned: false };
   function ringShow(step, animate) {
     var on = step >= 0 && !!ringData;
     ringBox.style.display = on ? "block" : "none"; ringReset.style.display = on ? "block" : "none";
+    ringMice.style.display = on ? "flex" : "none";
     cancelAnimationFrame(ring.timer);
     if (!on) return;
     if (!animate || Math.abs(step - ring.u) < 0.001) { ring.u = step; ringDraw(); return; }
-    var from = ring.u, t0 = performance.now(), long = 3200 * Math.abs(step - from);
+    var from = ring.u, t0 = performance.now(), long = (from < 1 && step <= 1 ? 3600 : 2000) * Math.abs(step - from);
     var tick = function (now) {
       var k = Math.min(1, (now - t0) / long), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       ring.u = from + (step - from) * e; ringDraw();
@@ -751,14 +784,13 @@
     };
     ring.timer = requestAnimationFrame(tick);
   }
-  function ringFirst(u) {                    // where the first day's points are, u = 0 (as recorded) .. 1 (aligned)
-    var d = ringData, th = d.angle * u, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * u;
-    return d.first.map(function (p, i) {
+  function ringFirst(u) {                    // the first day's points: u = 0 as recorded, 1 turned, 2 turned and resized
+    var d = ringData, a = Math.min(1, u), b = Math.max(0, u - 1);
+    var th = d.angle * a, c = Math.cos(th), s = Math.sin(th), n = d.axis, size = 1 + (d.size - 1) * b;
+    return d.first.map(function (p) {        // a pure turn about one axis, then a pure resize
       var dot = n[0] * p[0] + n[1] * p[1] + n[2] * p[2];
       var cr = [n[1] * p[2] - n[2] * p[1], n[2] * p[0] - n[0] * p[2], n[0] * p[1] - n[1] * p[0]];
-      return [0, 1, 2].map(function (j) {    // turned about the axis and resized, plus the part a 3D turn cannot show
-        return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c)) + u * d.left_over[i][j];
-      });
+      return [0, 1, 2].map(function (j) { return size * (p[j] * c + cr[j] * s + n[j] * dot * (1 - c)); });
     });
   }
   function ringReach(pts) {                  // the largest coordinate among these points
@@ -774,9 +806,8 @@
     if (ringCanvas.width !== Math.round(w * dpr)) { ringCanvas.width = Math.round(w * dpr); ringCanvas.height = Math.round(h * dpr); }
     var ctx = ringCanvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    // half the side of the box: it fits both rings as recorded, and closes in on them once they are aligned
-    var wide = ringReach(d.first.concat(d.last)), close = ringReach(ringFirst(1).concat(d.last));
-    var L = 1.1 * (wide + (close - wide) * Math.min(1, ring.u));
+    // half the side of the box: it fits both rings at every step
+    var L = 1.1 * Math.max(ringReach(d.first.concat(d.last)), ringReach(ringFirst(1)), ringReach(ringFirst(2)));
     var cs = Math.cos(ring.spin), sn = Math.sin(ring.spin), ct = Math.cos(ring.tip), st = Math.sin(ring.tip);
     var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.52;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
@@ -839,12 +870,13 @@
       }
       ctx.fillStyle = "#e6e9ef"; ctx.fillText(words, 128, y + 1);
     };
-    row(26, "#c6dbef", "#08306b", "Day " + d.day_first + (ring.u > 0.5 ? "  (turned and resized)" : ""));
+    row(26, "#c6dbef", "#08306b", "Day " + d.day_first + (ring.u > 1.5 ? "  (turned and resized)" : ring.u > 0.5 ? "  (turned)" : ""));
     row(64, "#fcbba1", "#7a0010", "Day " + d.day_last);
     ctx.font = "300 19px Inter, Arial, sans-serif"; ctx.fillStyle = "#aeb8c8";
     ctx.fillText("light to dark: head direction 0\u00b0 to 345\u00b0", 14, 102);
+    ctx.fillText("mouse " + d.mouse + ", " + d.neurons + " neurons", 14, 128);
     ctx.textAlign = "right"; ctx.font = "600 28px Inter, Arial, sans-serif"; ctx.fillStyle = "#ffd166";
-    ctx.fillText(ring.u < 0.5 ? "No transform" : "Rotate \u2192 scale", w - 14, 28);
+    ctx.fillText(ring.u < 0.5 ? "No transform" : ring.u < 1.5 ? "Rotate" : "Rotate \u2192 scale", w - 14, 28);
     ctx.font = "400 22px Inter, Arial, sans-serif"; ctx.fillStyle = "#e6e9ef";
     ctx.fillText("mean distance between the two days: " + gap.toFixed(2), w - 14, 66);
   }
