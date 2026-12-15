@@ -24,7 +24,7 @@ SLIDES = [
     {"title": "Brain regions", "clips": 0, "atlas": True},
     {"title": "Geometry", "clips": 3, "halves": True},
     # real data in 3D (the points come from ring_data.json, made by ring_data.py): as recorded,
-    # then one click: the first day is turned and resized onto the last day
+    # then two clicks: the first day is turned, then resized, onto the last day
     {"title": "Real data", "clips": 0, "ring": True},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
@@ -136,12 +136,10 @@ def default_layout():
     ]}
     geometry = {"video": dict(DEFAULT_VIDEO), "texts": [
         text("geometry-title", 48, 54, "Title: press Edit, then click here to type", bold=True)]}
-    ring = json.loads((HERE / "ring_data.json").read_text())
     real = {"video": dict(DEFAULT_VIDEO), "texts": [
-        text("ring-title", 48, 54, "Real data: the head-direction ring, day {day_first} and day {day_last}".format(**ring),
-             bold=True),
-        text("ring-credit", 1010, 22, "Postsubiculum, mouse {mouse}: {neurons} neurons, alignment in {pcs} PCs.  "
-             "Data: Skromne Carrasco et al. (2026).  Drag to turn the picture.".format(**ring), color="#8b93a1"),
+        text("ring-title-all", 48, 54, "Real data: the head-direction ring, first day and last day", bold=True),
+        text("ring-credit-all", 1010, 22, "Postsubiculum head-direction cells.  Data: Skromne Carrasco et al. (2026).  "
+             "Drag to turn the picture.", color="#8b93a1"),
     ]}
     return {"slides": [cover] + videos + [brain, geometry, real]}
 

@@ -1,13 +1,15 @@
 """
-Make ring_data.json for the "real data" slide of the talk: one mouse's head-direction ring on its
-first and last day, as 3D points, and the turn + resize that brings the first day onto the last.
+Make ring_data.json for the "real data" slide of the talk: for every mouse, its head-direction
+ring on the first and on the last day as 3D points (the "No transform" panel of the csv), and the
+turn and the resize that bring the first day onto the last day.
 
-    python3 ring_data.py <first_vs_last_3d_coordinates.csv> [mouse id, default A0668]
+    python3 ring_data.py <first_vs_last_3d_coordinates.csv>
 
-The csv has, per mouse, two panels: "No transform" and "Rotate -> scale". In the second panel the
-last day is unchanged and the FIRST day has been aligned to it (the alignment was done in more
-than 3 PCs). For the animation we split that move into a pure 3D turn, a resize, and whatever is
-left over (the part of the alignment that a 3D turn cannot show).
+The turn and resize are worked out here, in the three PCs of the picture: the best pure rotation
+(no mirror image) and one resize factor, by Procrustes. So the animation is a clean turn followed
+by a clean resize. It is not the csv's own "Rotate -> scale" panel: that alignment was done in
+more PCs than three, and its result cannot be reached by a pure turn in the picture. The gap that
+the csv's alignment reaches is kept as "gap_csv", for comparison.
 """
 import csv
 import json
@@ -19,46 +21,44 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 
 
-def main(source, mouse="A0668"):
-    rows = [r for r in csv.DictReader(open(source)) if mouse in r["mouse"]]
-    assert rows, f"no rows for {mouse}"
+def gap(a, b):
+    return float(np.linalg.norm(a - b, axis=1).mean())
 
-    def ring(panel, session):
-        pick = sorted((r for r in rows if r["panel"] == panel and r["session"] == session),
-                      key=lambda r: int(r["condition_index"]))
-        return np.array([[float(r[c]) for c in ("PC1", "PC2", "PC3")] for r in pick]), pick[0]
 
-    first, info1 = ring("No transform", "first day")
-    last, info2 = ring("No transform", "last day")
-    first_aligned, _ = ring("Rotate -> scale", "first day")
-    last_check, _ = ring("Rotate -> scale", "last day")
-    assert np.allclose(last, last_check), "expected the last day to be the fixed one"
+def main(source):
+    rows = list(csv.DictReader(open(source)))
+    mice = []
+    for name in sorted({r["mouse"] for r in rows}):
+        mine = [r for r in rows if r["mouse"] == name]
 
-    # best 3D turn R and resize s with  first_aligned ~ s * R first
-    u, sv, vt = np.linalg.svd(first.T @ first_aligned)
-    flip = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])
-    turn = (u @ flip @ vt).T
-    size = float((sv * np.diag(flip)).sum() / (first ** 2).sum())
-    left_over = first_aligned - size * first @ turn.T
-    angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
-    axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
-    axis = axis / np.linalg.norm(axis)
+        def ring(panel, session):
+            pick = sorted((r for r in mine if r["panel"] == panel and r["session"] == session),
+                          key=lambda r: int(r["condition_index"]))
+            return np.array([[float(r[c]) for c in ("PC1", "PC2", "PC3")] for r in pick]), pick[0]
 
-    def gap(a, b):
-        return float(np.linalg.norm(a - b, axis=1).mean())
-
-    data = {
-        "mouse": mouse, "day_first": int(float(info1["day"])), "day_last": int(float(info2["day"])),
-        "neurons": int(info1["n_neurons"]), "pcs": int(info1["n_pcs_in_alignment"]),
-        "first": first.round(4).tolist(), "last": last.round(4).tolist(),
-        "axis": axis.round(5).tolist(), "angle": round(angle, 5), "size": round(size, 5),
-        "left_over": left_over.round(4).tolist(),
-    }
-    (HERE / "ring_data.json").write_text(json.dumps(data))
-    print(f"{mouse}: day {data['day_first']} vs {data['day_last']}, {data['neurons']} neurons, {data['pcs']} PCs")
-    print(f"turn {np.degrees(angle):.1f} deg, resize x{size:.3f}, mirror needed: {flip[2, 2] < 0}")
-    print(f"left over after turn + resize: {(left_over ** 2).sum() / (first_aligned ** 2).sum():.1%} of the aligned ring")
-    print(f"mean gap between the same directions: {gap(first, last):.3f} before, {gap(first_aligned, last):.3f} after")
+        first, info1 = ring("No transform", "first day")
+        last, info2 = ring("No transform", "last day")
+        csv_aligned, _ = ring("Rotate -> scale", "first day")
+        u, sv, vt = np.linalg.svd(first.T @ last)
+        keep = np.diag([1, 1, np.sign(np.linalg.det(u @ vt))])      # a rotation, never a mirror image
+        turn = (u @ keep @ vt).T
+        size = float((sv * np.diag(keep)).sum() / (first ** 2).sum())
+        angle = float(np.arccos(np.clip((np.trace(turn) - 1) / 2, -1, 1)))
+        axis = np.array([turn[2, 1] - turn[1, 2], turn[0, 2] - turn[2, 0], turn[1, 0] - turn[0, 1]])
+        axis = axis / np.linalg.norm(axis)
+        mice.append({
+            "mouse": name.split("_")[0].replace("sub-", ""),
+            "day_first": int(float(info1["day"])), "day_last": int(float(info2["day"])),
+            "neurons": int(info1["n_neurons"]),
+            "first": first.round(4).tolist(), "last": last.round(4).tolist(),
+            "axis": axis.round(5).tolist(), "angle": round(angle, 5), "size": round(size, 5),
+            "gap_csv": round(gap(csv_aligned, last), 3),
+        })
+        m = mice[-1]
+        print(f"{m['mouse']}: day {m['day_first']} and {m['day_last']}, {m['neurons']} neurons, "
+              f"turn {np.degrees(angle):.0f} deg, resize x{size:.2f}, gap {gap(first, last):.2f} -> "
+              f"{gap(first @ turn.T, last):.2f} -> {gap(size * first @ turn.T, last):.2f} (csv's own alignment: {m['gap_csv']:.2f})")
+    (HERE / "ring_data.json").write_text(json.dumps({"mice": mice, "start": "A0668"}))
 
 
 if __name__ == "__main__":
