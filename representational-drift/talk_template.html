@@ -97,6 +97,8 @@
   /* the real-data slide: a 3D picture drawn on a canvas, turned by dragging */
   .ringBox { display: none; top: 240px; width: 580px; height: 600px; cursor: grab; touch-action: none; background: #fff; border-radius: 10px; }
   .ringBox canvas { width: 100%; height: 100%; display: block; }
+  .ringBox .region { position: absolute; left: 0; right: 0; top: -50px; text-align: center; font-size: 30px; font-weight: 700; color: #e6e9ef; white-space: nowrap; pointer-events: none; }
+  .ringBox .region span { font-weight: 400; color: #8b93a1; }
   #ringReset { display: none; z-index: 4; position: absolute; right: 160px; bottom: 44px; padding: 10px 16px; cursor: pointer;
                font: 500 20px Inter, Arial, sans-serif; color: #e6e9ef; background: #141b26; border: 1px solid #2b3648;
                border-radius: 8px; }
@@ -1050,6 +1052,13 @@
              spin: RING_HOME.spin, tip: RING_HOME.tip, u: 0, timer: 0, turned: false };
   });
   rings.forEach(function (r) { r.home = (r.d && r.d.home) || RING_HOME; r.spin = r.home.spin; r.tip = r.home.tip; });
+  rings.forEach(function (r) {               // above each picture: the brain region, and the task in lighter words
+    if (!r.d || !r.d.region) return;
+    var lab = document.createElement("div"), task = document.createElement("span");
+    lab.className = "region"; lab.textContent = r.d.region; task.textContent = "  ·  " + (r.d.task || "");
+    if (r.d.task) lab.appendChild(task);
+    r.box.appendChild(lab);
+  });
   var ringsOn = false;
   function ringShow(on) {
     if (on && !ringsOn) rings.forEach(function (r) { cancelAnimationFrame(r.timer); r.u = 0; });   // arriving: as recorded
