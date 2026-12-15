@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain region cards prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0d11; overflow: hidden; font-family: Inter, "Helvetica Neue", Arial, sans-serif; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; background: #0c1014; overflow: hidden; }
+  #brain { position: absolute; inset: 0; width: 1600px; height: 900px; user-select: none; -webkit-user-drag: none; }
+  #cover { position: absolute; left: 0; top: 0; width: 1000px; height: 100px; }
+  #title { position: absolute; left: 134px; top: 34px; font: 700 44px Inter, Arial; color: #e6e9ef; }
+  .zone { position: absolute; cursor: pointer; border-radius: 10px; }
+  .zone:hover { background: rgba(255,255,255,.05); }
+  #hint { position: absolute; left: 900px; right: 60px; top: 380px; text-align: center; color: #667080; font: 500 22px/1.5 Inter, Arial; }
+  #cards { position: absolute; left: 890px; width: 670px; top: 110px; bottom: 90px; display: flex; flex-wrap: wrap; gap: 16px; align-content: center; justify-content: center; }
+  .card { position: relative; box-sizing: border-box; width: 327px; padding: 17px 18px 15px 18px; border-radius: 16px; overflow: hidden; cursor: pointer;
+          background: #121924; border: 1px solid #2a3443; box-shadow: 0 10px 28px rgba(0,0,0,.45);
+          transition: transform .15s, border-color .15s; animation: in .28s both; }
+  .card:hover { transform: translateY(-3px); border-color: #55627a; }
+  .card.off { opacity: .42; }
+  .card.solo { width: 420px; }
+  @keyframes in { from { opacity: 0; transform: translateY(14px); } }
+  .name { font: 700 21px Inter, Arial; color: #f1f3f7; padding-right: 54px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .name small { font: 600 12px Inter, Arial; color: #ffd166; white-space: nowrap; }
+  .badges { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+  .badge { font: 600 12px Inter, Arial; color: #e6e9ef; border-radius: 20px; padding: 4px 10px; }
+  .stats { display: flex; gap: 8px; margin-top: 13px; }
+  .stat { flex: 1; }
+  .stat b { display: block; font: 700 29px Inter, Arial; color: #f1f3f7; letter-spacing: -.5px; white-space: nowrap; }
+  .stat b i { font: 500 13px Inter, Arial; color: #8b93a1; margin-right: 4px; }
+  .stat span { font: 500 11.5px Inter, Arial; color: #8b93a1; text-transform: uppercase; letter-spacing: 1px; }
+  .tl { position: relative; height: 2px; background: #2a313d; margin: 17px 6px 0; }
+  .tl .run { position: absolute; left: 0; top: 0; height: 2px; opacity: .55; }
+  .tl .dot { position: absolute; top: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; }
+  .tlx { display: flex; justify-content: space-between; font: 500 11px Inter, Arial; color: #667080; margin-top: 8px; }
+  .note { font: 500 13.5px/1.35 Inter, Arial; color: #ffd166; margin-top: 10px; padding-top: 9px; border-top: 1px solid #232c39; }
+  .more { position: absolute; right: 14px; top: 12px; font: 600 11px Inter, Arial; color: #55627a; }
+  #detail { position: absolute; left: 890px; width: 670px; top: 50%; transform: translateY(-50%); display: none; }
+  #detail .card { width: 100%; cursor: default; padding: 26px 30px 24px 30px; }
+  #detail .card:hover { transform: none; border-color: #2a3443; }
+  #detail .name { font-size: 30px; padding-right: 40px; }
+  #detail .badge { font-size: 14px; padding: 5px 12px; }
+  #detail .stat b { font-size: 40px; } #detail .stat span { font-size: 13px; }
+  #detail .tlx { font-size: 13px; }
+  .rows { margin-top: 18px; border-top: 1px solid #232c39; padding-top: 6px; }
+  .row { display: flex; gap: 14px; padding: 7px 0; font: 500 16.5px/1.4 Inter, Arial; color: #c9ced8; }
+  .row span:first-child { flex: 0 0 150px; color: #8b93a1; }
+  #detail .note { font-size: 16.5px; }
+  .close { position: absolute; right: 16px; top: 12px; font: 500 26px Inter, Arial; color: #8b93a1; cursor: pointer; padding: 4px 10px; }
+  .close:hover { color: #fff; }
+  #foot { position: absolute; right: 40px; top: 50px; font: 500 14px Inter, Arial; color: #55627a; }
+</style></head>
+<body>
+<div id="stage">
+  <img id="brain" src="none.jpg" alt="Mouse brain seen from above with eight labelled regions">
+  <div id="cover"></div>
+  <div id="title">Drift studies among brain regions</div>
+  <div id="hint">Click a brain region on the left<br>to see its datasets</div>
+  <div id="cards"></div>
+  <div id="detail"></div>
+  <div id="foot">Prototype: the brain is a still picture here. Click a region, then a card.</div>
+</div>
+<script>
+var BADGE = { p1: ["1-photon", "#2b3648"], p2: ["2-photon", "#2b3648"], green: ["excitatory only", "#1f6f4a"],
+              blue: ["mainly pyramidal", "#24507f"], amber: ["all neuron types", "#8a6417"], amberq: ["all neuron types ?", "#8a6417"] };
+var SPAN = 70;   // every timeline runs from day 1 to day 70
+var REGIONS = {
+  mpfc: { box: [136, 232, 254, 80], col: "#a6d854", sets: [
+    { t: "Muysers et al., 2024", b: ["p1", "blue"], mice: 8, days: 24, n: "104", ses: 13, sl: "13 sessions",
+      rows: [["Recording", "1-photon miniscope, 20 Hz, freely moving"], ["Cells", "Mainly layer 5 pyramidal cells (Thy1 mouse line)"],
+             ["Sessions", "13 sessions over 24 days, after the rule was learned"], ["Same neurons", "Matched with CellReg. About 104 neurons shared by two sessions"],
+             ["Repeats", "About 18 runs per maze arm, per session"]] }] },
+  acc: { box: [136, 370, 262, 80], col: "#f0707a", sets: [
+    { t: "Descamps et al., 2026", sub: "preprint", b: ["p1", "green"], mice: 7, days: 7, n: "583", ses: 7, sl: "7 daily sessions",
+      note: "Few place bins here: the decoder result is the more reliable one.",
+      rows: [["Recording", "1-photon miniscope, 20 Hz, freely moving"], ["Cells", "Excitatory only (CaMKII mouse line)"],
+             ["Sessions", "7 consecutive days. First 15 minutes of each session"], ["Same neurons", "Cells found and matched in one combined step. About 583 per pair"],
+             ["Repeats", "No trials: each session is cut into 8 equal time blocks"]] }] },
+  ca1: { box: [136, 500, 262, 100], col: "#f09a78", sets: [
+    { t: "Gonzalez et al., 2019", b: ["p1", "blue"], mice: 8, days: 48, up: 1, n: "1,081", ses: 23, sl: "up to 23 sessions",
+      note: "About 1 session in 5, the place map flips to its mirror image.",
+      rows: [["Recording", "1-photon miniscope, 25 Hz, freely moving"], ["Cells", "Mainly pyramidal cells (Thy1 mouse line)"],
+             ["Sessions", "3 to 23 sessions over 3 to 48 days (median 9 days), after learning"], ["Same neurons", "All days analysed as one movie, so every day has the same cells. About 1,081 per pair"],
+             ["Repeats", "About 40 runs per direction, per session"]] },
+    { t: "Vaidya et al., 2025", b: ["p2", "blue"], mice: 10, days: 7, n: "251", ses: 7, sl: "7 daily sessions",
+      note: "New belt on day 1: mice are still learning.",
+      rows: [["Recording", "2-photon, about 30 Hz, head-fixed"], ["Cells", "Pyramidal cells (Thy1 mouse line)"],
+             ["Sessions", "7 consecutive days"], ["Same neurons", "Cell outlines drawn by hand once, on all 7 days combined. About 251 per pair"],
+             ["Repeats", "About 120 laps per session"]] },
+    { t: "Climer et al., 2025", b: ["p2", "amber"], mice: 23, days: 5, n: "182", ses: 5, sl: "5 daily sessions",
+      note: "In 6 mice the odour changes every day.",
+      rows: [["Recording", "2-photon, 31 Hz, head-fixed in virtual reality"], ["Cells", "Virus labels all neuron types. Authors checked each cell's shape and call them pyramidal"],
+             ["Sessions", "5 consecutive days"], ["Same neurons", "Same field found again each day; matched with CellReg and curated. About 182 per pair"],
+             ["Repeats", "About 80 laps per session"]] },
+    { t: "Keinath et al., 2022", b: ["p1", "amber"], mice: 5, days: 31, up: 1, n: "183", ses: 6, sl: "5–6 visits per arena",
+      rows: [["Recording", "1-photon miniscope, 30 Hz, freely moving"], ["Cells", "All neuron types mixed"],
+             ["Sessions", "Each arena shape visited 5 to 6 times over 22 to 31 days"], ["Same neurons", "Matched by cell shape and position. About 183 per pair"],
+             ["Repeats", "No trials: each 20-minute session is cut into 8 equal time blocks"]] }] },
+  rsc: { box: [136, 646, 232, 80], col: "#f0c850", sets: [
+    { t: "Franco & Goard, 2024", b: ["p2", "green"], mice: 6, days: 5, n: "218", ses: 5, sl: "5 daily sessions",
+      rows: [["Recording", "2-photon, 10 Hz, head-fixed. 18 imaging fields"], ["Cells", "Excitatory only (Emx1 mouse line)"],
+             ["Sessions", "5 consecutive days"], ["Same neurons", "Each day aligned to day 1; a cell is kept only if its image matches day 1. About 218 per pair"],
+             ["Repeats", "About 12 correct trials per trial type, per session"]] }] },
+  ppc: { box: [574, 232, 266, 80], col: "#a98cf0", sets: [
+    { t: "Driscoll et al., 2017", b: ["p2", "amber"], mice: 5, days: 66, up: 1, n: "62", ses: 40, sl: "16–40 sessions",
+      note: "The fewest neurons of any dataset.",
+      rows: [["Recording", "2-photon, 4 depths, head-fixed in virtual reality"], ["Cells", "All neuron types mixed"],
+             ["Sessions", "16 to 40 sessions per mouse over 20 to 66 days"], ["Same neurons", "Matched by position and image similarity, then checked by eye. About 62 per pair"],
+             ["Repeats", "About 76 correct trials per session"]] }] },
+  aud: { box: [574, 370, 266, 80], col: "#4f9df5", sets: [
+    { t: "Noda et al., 2025", b: ["p2", "amber"], mice: 9, days: 15, n: "97", ses: 7, sl: "6–7 sessions",
+      note: "Control mice of an ablation study: about 3 hours of anaesthesia on day 6.",
+      rows: [["Recording", "2-photon, 5 Hz, head-fixed, awake. 66 imaging fields"], ["Cells", "All neuron types mixed, about 10% inhibitory"],
+             ["Sessions", "6 to 7 sessions over 15 days"], ["Same neurons", "Tracked with a red marker in the cell nucleus. About 97 per pair"],
+             ["Repeats", "10 per sound, per session"]] },
+    { t: "Aschauer et al., 2022", b: ["p2", "amber"], mice: 12, days: 7, n: "131", at: [1, 3, 5, 7], sl: "4 sessions, every 2nd day",
+      rows: [["Recording", "2-photon, 5 Hz, head-fixed, awake. 121 imaging fields"], ["Cells", "Probably all neuron types mixed (not confirmed)"],
+             ["Sessions", "4 sessions: days 1, 3, 5 and 7. Baseline mice only"], ["Same neurons", "Tracked with a red marker in the cell nucleus. About 131 per pair, per field"],
+             ["Repeats", "About 20 per sound, per session"]] }] },
+  vis: { box: [574, 500, 266, 100], col: "#3fd9c4", sets: [
+    { t: "Marks & Goard, 2021", b: ["p2", "green"], mice: 12, days: 43, up: 1, n: "217", ses: 7, sl: "5–7 weekly sessions",
+      rows: [["Recording", "2-photon, 10 Hz, head-fixed. 13 imaging fields"], ["Cells", "Excitatory only (Emx1 or Slc17a7 mouse lines)"],
+             ["Sessions", "5 to 7 weekly sessions, up to 43 days"], ["Same neurons", "Aligned by blood vessels and image registration, checked by hand. About 217 per pair"],
+             ["Repeats", "8 per grating direction; about 30 per movie"]] },
+    { t: "Bauer et al., 2024", b: ["p2", "amberq"], mice: 6, days: 30, up: 1, n: "134", ses: 17, sl: "12–17 sessions",
+      rows: [["Recording", "2-photon, head-fixed, awake"], ["Cells", "All neuron types or excitatory only, depending on the virus mix. The paper does not say which mouse got which"],
+             ["Sessions", "12 to 17 sessions over 21 to 30 days"], ["Same neurons", "Cells outlined each day, matched by overlap, checked by hand. About 134 per pair"],
+             ["Repeats", "32 per grating direction, per session"]] },
+    { t: "Deitch et al., 2021", off: "not included", b: ["p2", "green"], mice: 170, days: 30, up: 1, ses: 3, sl: "3 sessions per field",
+      note: "Left out of the summary: the data check is not finished.",
+      rows: [["Recording", "2-photon (Allen Brain Observatory), head-fixed. 288 fields in 6 visual areas"], ["Cells", "Excitatory only"],
+             ["Sessions", "3 sessions per field, 1 to 30 days apart"], ["Repeats", "10 movie repeats per session"]] }] },
+  post: { box: [574, 646, 266, 80], col: "#f0d5b8", sets: [
+    { t: "Skromne Carrasco et al., 2026", b: ["p1", "amber"], mice: 10, days: 29, up: 1, n: "52–90", ses: 19, sl: "5–19 sessions",
+      note: "The whole head-direction map can turn between sessions (up to 48°).",
+      rows: [["Recording", "1-photon miniscope, about 30 Hz, freely moving"], ["Cells", "All neuron types mixed. Head-direction cells are not selected"],
+             ["Sessions", "Two groups of 5 mice: daily for about 4 weeks, or weekly (5 sessions over 29 days)"], ["Same neurons", "Matched with CellReg. About 52 per pair (daily mice) and 90 (weekly mice)"],
+             ["Repeats", "No trials: each 20-minute session is cut into 8 equal time blocks"]] }] }
+};
+
+var stage = document.getElementById("stage"), brain = document.getElementById("brain"), cards = document.getElementById("cards"),
+    detail = document.getElementById("detail"), hint = document.getElementById("hint"), current = null;
+document.getElementById("cover").style.background = "#0c1014";
+
+function fit() { var k = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = "scale(" + k + ") translate(-50%, -50%)"; }
+addEventListener("resize", fit); fit();
+
+function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function timeline(c, col) {
+  var days = c.at || [], W = 100 * (c.days - 1) / (SPAN - 1), out = "";
+  if (!c.at) for (var k = 0; k < c.ses; k++) days.push(1 + (c.days - 1) * (c.ses > 1 ? k / (c.ses - 1) : 0));
+  days.forEach(function (d) { out += '<span class="dot" style="left:' + (100 * (d - 1) / (SPAN - 1)) + '%;background:' + col + '"></span>'; });
+  return '<div class="tl"><div class="run" style="width:' + W + '%;background:' + col + '"></div>' + out + '</div>' +
+         '<div class="tlx"><span>day 1</span><span>' + c.sl + '</span><span>day ' + SPAN + '</span></div>';
+}
+function body(c, col) {
+  var stat = function (v, l, pre) { return '<div class="stat"><b>' + (pre ? "<i>" + pre + "</i>" : "") + v + "</b><span>" + l + "</span></div>"; };
+  return '<div class="name"><span>' + c.t + (c.sub ? ' <small style="color:#8b93a1">' + c.sub + "</small>" : "") + "</span>" + (c.off ? "<small>" + c.off + "</small>" : "") + "</div>" +
+    '<div class="badges">' + c.b.map(function (k) { return '<span class="badge" style="background:' + BADGE[k][1] + '">' + BADGE[k][0] + "</span>"; }).join("") + "</div>" +
+    '<div class="stats">' + stat(c.mice, "mice") + stat(c.days, "days", c.up ? "up to" : "") + (c.n ? stat(c.n, "neurons tracked") : "") + "</div>" +
+    timeline(c, c.off ? "#566070" : col);
+}
+function pick(key) {
+  current = key; detail.style.display = "none"; cards.style.display = "flex"; cards.innerHTML = "";
+  brain.src = (key || "none") + ".jpg"; hint.style.display = key ? "none" : "block";
+  if (!key) return;
+  var r = REGIONS[key];
+  r.sets.forEach(function (c, i) {
+    var d = el("div", "card" + (c.off ? " off" : "") + (r.sets.length === 1 ? " solo" : ""), body(c, r.col) +
+               (c.note && !c.off ? '<div class="note">' + c.note + "</div>" : "") + '<div class="more">details ›</div>');
+    d.style.animationDelay = (i * 0.06) + "s";
+    d.addEventListener("click", function (e) { e.stopPropagation(); open(key, i); });
+    cards.appendChild(d);
+  });
+}
+function open(key, i) {
+  var r = REGIONS[key], c = r.sets[i];
+  cards.style.display = "none"; detail.style.display = "block";
+  detail.innerHTML = '<div class="card' + (c.off ? " off" : "") + '">' + body(c, r.col) +
+    '<div class="rows">' + c.rows.map(function (x) { return '<div class="row"><span>' + x[0] + "</span><span>" + x[1] + "</span></div>"; }).join("") + "</div>" +
+    (c.note ? '<div class="note">' + c.note + "</div>" : "") + '<div class="close" title="Back to the cards">×</div></div>';
+  detail.firstChild.style.opacity = c.off ? .6 : 1;
+  detail.firstChild.addEventListener("click", function (e) { e.stopPropagation(); });
+  detail.querySelector(".close").addEventListener("click", function (e) { e.stopPropagation(); pick(key); });
+}
+Object.keys(REGIONS).forEach(function (key) {
+  var b = REGIONS[key].box, z = el("div", "zone");
+  z.style.cssText = "left:" + b[0] + "px;top:" + (b[1] - 6) + "px;width:" + b[2] + "px;height:" + b[3] + "px";
+  z.title = "Show the datasets of this region";
+  z.addEventListener("click", function (e) { e.stopPropagation(); pick(current === key && detail.style.display === "none" ? null : key); });
+  stage.appendChild(z);
+  new Image().src = key + ".jpg";
+});
+stage.addEventListener("click", function () { if (detail.style.display === "block") pick(current); else pick(null); });
+addEventListener("keydown", function (e) { if (e.key === "Escape") { if (detail.style.display === "block") pick(current); else pick(null); } });
+</script>
+</body></html>
