@@ -772,7 +772,7 @@
   function ringShow(step, animate) {
     var on = step >= 0 && !!ringData;
     ringBox.style.display = on ? "block" : "none"; ringReset.style.display = on ? "block" : "none";
-    ringMice.style.display = on ? "flex" : "none";
+    ringMice.style.display = on && ringMice.children.length > 2 ? "flex" : "none";   // no buttons for a single mouse
     cancelAnimationFrame(ring.timer);
     if (!on) return;
     if (!animate || Math.abs(step - ring.u) < 0.001) { ring.u = step; ringDraw(); return; }
@@ -809,39 +809,28 @@
     // half the side of the box: it fits both rings at every step
     var L = 1.1 * Math.max(ringReach(d.first.concat(d.last)), ringReach(ringMoved(1)), ringReach(ringMoved(2)));
     var cs = Math.cos(ring.spin), sn = Math.sin(ring.spin), ct = Math.cos(ring.tip), st = Math.sin(ring.tip);
-    var zoom = h * 0.33 / L, cx = w / 2, cy = h * 0.52;
+    var zoom = h * 0.40 / L, cx = w / 2, cy = h * 0.54;
     var see = function (p) {                   // PC 3 points up; spin about it, then tip towards the viewer
       var x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs, z = p[2];
       return { x: cx + x * zoom, y: cy - (z * ct - y * st) * zoom, far: y * ct + z * st };
     };
-    // the box: its three back walls with a grid, like a 3D plot
-    var corners = [], k;
-    for (k = 0; k < 8; k++) corners.push([k & 1 ? L : -L, k & 2 ? L : -L, k & 4 ? L : -L]);
-    var far = corners.map(function (c) { return see(c).far; }), back = far.indexOf(Math.max.apply(null, far));
-    var B = corners[back];
-    ctx.lineWidth = 1;
-    [0, 1, 2].forEach(function (fixed) {       // the wall where this coordinate stays at the back corner's value
-      var others = [0, 1, 2].filter(function (j) { return j !== fixed; });
-      for (var g = 0; g <= 6; g++) others.forEach(function (run, which) {
-        var a = [0, 0, 0], b = [0, 0, 0], other = others[1 - which];
-        a[fixed] = b[fixed] = B[fixed]; a[other] = b[other] = -L + 2 * L * g / 6; a[run] = -L; b[run] = L;
-        var A = see(a), Z = see(b);
-        ctx.strokeStyle = g === 0 || g === 6 ? "#3a4659" : "#1f2835";
-        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
-      });
-    });
-    // the names of the axes, on the three edges that meet at the front bottom corner
-    ctx.font = "500 24px Inter, Arial, sans-serif"; ctx.fillStyle = "#aeb8c8"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    var F = [-B[0], -B[1], -L];
+    // three axes that cross at the origin, each named at its positive end
+    ctx.font = "600 26px Inter, Arial, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var O = see([0, 0, 0]);
     [["PC 1", 0], ["PC 2", 1], ["PC 3", 2]].forEach(function (ax) {
-      var a = F.slice(), b = F.slice(), j = ax[1];
-      if (j === 2) { a[0] = b[0] = B[0]; a[1] = b[1] = -B[1]; }            // PC 3 on an upright edge at the side
-      a[j] = -L; b[j] = L;
-      var A = see(a), Z = see(b), mx = (A.x + Z.x) / 2, my = (A.y + Z.y) / 2;
-      var ox = mx - cx, oy = my - cy, len = Math.sqrt(ox * ox + oy * oy) || 1;
-      ctx.strokeStyle = "#5a6679"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
-      ctx.fillText(ax[0], mx + ox / len * 46, my + oy / len * 34);
+      var a = [0, 0, 0], b = [0, 0, 0]; a[ax[1]] = -0.7 * L; b[ax[1]] = L;
+      var A = see(a), Z = see(b), dx = Z.x - O.x, dy = Z.y - O.y, len = Math.sqrt(dx * dx + dy * dy);
+      ctx.strokeStyle = "#8f9bb0"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(Z.x, Z.y); ctx.stroke();
+      ctx.fillStyle = "#c9d2e0";
+      if (len > 12) {                          // a small arrow head (not when the axis points straight at the viewer)
+        var ux = dx / len, uy = dy / len;
+        ctx.beginPath(); ctx.moveTo(Z.x + ux * 16, Z.y + uy * 16);
+        ctx.lineTo(Z.x - uy * 7, Z.y + ux * 7); ctx.lineTo(Z.x + uy * 7, Z.y - ux * 7); ctx.closePath(); ctx.fill();
+        ctx.fillText(ax[0], Z.x + ux * 52, Z.y + uy * 40);
+      } else ctx.fillText(ax[0], Z.x + 44, Z.y - 26);
     });
+    ctx.lineCap = "butt";
     // the two rings
     var moved = ringMoved(ring.u), n = d.first.length, dots = [];      // the last day moves, the first day stays
     var loop = function (pts, colour, dash, width) {
