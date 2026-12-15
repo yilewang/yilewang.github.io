@@ -299,6 +299,7 @@
       for (var k = 0; k < m.clips; k++) stops.push({ slide: i, clip: first + k, step: k + 1 });
       // its first clip can follow the clip before it without a click
       if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
+      if (m.instant) stops[stops.length - 1].instant = true; // its last clip is not played: its end shows at once
       if (m.loop) stops[stops.length - 1].loop = true;       // after its last clip: a piece that keeps playing
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
       // one more click: a white band with a question flies in from the bottom (the loop keeps playing)
@@ -718,7 +719,7 @@
       if (stop.loop && loopClip && loopClip.paused) { hold(stop.clip, true); startLoop(); }
       else if (!stop.loop) hold(stop.clip, true);
     }
-    else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); }
+    else if (!animate || stop.instant) { hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); }
     else {
       var v = videos[stop.clip], at = pos;
       holdCount += 1;
