@@ -49,7 +49,7 @@
 
   // ---- where things sit ----
   var AX0 = 170, CW = 30, TW = CW * S, TH = CW * N;            // left column: tables of 3 rows by 8 columns
-  var BAR_Y = 150, TRIAL_Y = 250, STACK_Y = 468, OFF = 4, MEAN_Y = 690;
+  var BAR_Y = 172, TRIAL_Y = 262, STACK_Y = 476, OFF = 4, MEAN_Y = 694;
   var BX0 = 720, BCW = 27, BW = BCW * S, BH = BCW * N;          // middle column: one averaged table per day
   var DAY_Y = [250, 366, 0, 598];                              // day 1, day 2, (dots), day N
   var MID = [0.7, 0.7, 0.62], ZOOM = 172, PX = 1275, PY = 590, AXL = 1.8;
@@ -102,13 +102,38 @@
       ctx.strokeStyle = toneColour(j); ctx.lineWidth = 3; ctx.strokeRect(BX0 + j * BCW - 2, tableY - 2, BCW + 1, BH + 1);
     }
   }
+  function mouse(x, y, k) {                    // a small mouse, facing left (towards the speaker)
+    ctx.save(); ctx.translate(x, y); ctx.scale(-k, k);
+    ctx.strokeStyle = "#c9ced6"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-88, 14); ctx.bezierCurveTo(-140, 20, -150, -30, -190, -18); ctx.stroke();
+    ctx.fillStyle = "#c9ced6";
+    ctx.beginPath(); ctx.ellipse(-20, 0, 78, 46, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(62, 6, 44, 32, 0.12, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(84, -12); ctx.lineTo(122, 16); ctx.lineTo(86, 32); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(46, -30, 19, 22, -0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "#e9a6ad"; ctx.beginPath(); ctx.ellipse(47, -29, 10, 13, -0.2, 0, 7); ctx.fill();
+    ctx.fillStyle = "#0d1014"; ctx.beginPath(); ctx.arc(84, 0, 4.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function speaker(x, y, now) {                // a speaker; its sound waves take the colour of the tone being played
+    ctx.fillStyle = "#2a3342"; ctx.beginPath(); ctx.roundRect(x - 17, y - 32, 34, 64, 6); ctx.fill();
+    ctx.fillStyle = "#4a586d"; ctx.beginPath(); ctx.arc(x, y + 12, 10, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x, y - 16, 5.5, 0, 7); ctx.fill();
+    var tone = Math.floor(now / 600) % S, beat = (now % 600) / 600;
+    ctx.strokeStyle = toneColour(tone); ctx.lineWidth = 3.5; ctx.lineCap = "round";
+    for (var r = 0; r < 3; r++) {
+      ctx.globalAlpha = 1 - (r + beat) / 3;
+      ctx.beginPath(); ctx.arc(x + 14, y, 18 + (r + beat) * 20, -0.55, 0.55); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   function frame(now) {
     var q = forward ? ease(clamp((now - started) / DUR[step])) : 1;
     var on = function (s) { return step > s ? 1 : step === s ? q : 0; };     // how far the thing of step s has appeared
     ctx.clearRect(0, 0, W, H);
     ctx.textBaseline = "middle";
 
-    // 0. the tones: a colour bar, low to high
+    // 0. a mouse hears tones from a speaker; the tones: a colour bar, low to high
+    speaker(AX0 + 30, 62, now); mouse(AX0 + 190, 66, 0.4);
     var g = ctx.createLinearGradient(AX0, 0, AX0 + TW, 0); g.addColorStop(0, LOW); g.addColorStop(1, HIGH);
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(AX0, BAR_Y, TW - 2, 20, 6); ctx.fill();
     ctx.fillStyle = MUTED; ctx.font = "19px " + FONT; ctx.textAlign = "right"; ctx.fillText("low", AX0 - 14, BAR_Y + 11);
