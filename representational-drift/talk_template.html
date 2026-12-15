@@ -53,6 +53,13 @@
   body.editing #stage { cursor: default; }
   .text { min-width: 60px; min-height: 1em; line-height: 1.2; white-space: pre-wrap; outline: none;
           cursor: default; }
+  /* a white band across the slide that flies in from the bottom (text and height editable) */
+  #banner { display: none; left: 0; width: 1920px; box-sizing: border-box; padding: 64px 90px; z-index: 4;
+            background: #fff; color: #0b0f14; font-weight: 800; line-height: 1.15; text-align: center;
+            transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+  #bannerWords { outline: none; white-space: pre-wrap; min-height: 1em; }
+  body.editing #bannerWords { cursor: text; }
+  #banner .grip { left: 8px; top: 8px; }
   /* ---- edit mode ---- */
   body.editing .item { outline: 2px dashed rgba(255, 209, 102, .55); }
   body.editing .item.selected { outline: 2px solid var(--accent); }
@@ -149,6 +156,7 @@
 /*VIDEOS*/
     </div>
     <div id="atlasBox" class="item"><canvas></canvas><div id="taskGrid"></div></div>
+    <div id="banner" class="item"><div id="bannerWords"></div></div>
     <div id="atlasUI">
       <button id="resetView">&#10226; Top view</button>
     </div>
@@ -272,6 +280,8 @@
       if (carriesOn && m.follows) stops[stops.length - m.clips].auto = true;
       if (m.loop) stops[stops.length - 1].loop = true;       // after its last clip: a piece that keeps playing
       if (m.halves) stops[stops.length - 1].halves = true;   // after its last clip: two halves to click
+      // one more click: a white band with a question flies in from the bottom (the loop keeps playing)
+      if (m.banner) stops.push({ slide: i, clip: first + m.clips - 1, step: m.clips + 1, loop: !!m.loop, banner: true });
     });
   }
   buildStops();
@@ -681,6 +691,10 @@
     videoBox.style.display = stop.clip < 0 ? "none" : "";
     if (stop.clip < 0) { videos.forEach(function (o) { o.pause(); }); showOnly(null); }
     else if (stop.atStart) hold(stop.clip, false);
+    else if (stop.banner && animate) {        // the picture behind it carries on as it was
+      if (stop.loop && loopClip && loopClip.paused) { hold(stop.clip, true); startLoop(); }
+      else if (!stop.loop) hold(stop.clip, true);
+    }
     else if (!animate) { hold(stop.clip, true); if (stop.halves) showHalves(); if (stop.loop) startLoop(); }
     else {
       var v = videos[stop.clip], at = pos;
@@ -699,8 +713,49 @@
       var p = v.play();
       if (p && p.catch) p.catch(function () { if (pos === at) hold(stop.clip, true); });
     }
+    drawBanner(!!stop.banner && animate);
     refresh();
   }
+  // ----------------------------------------------------- the banner ---
+  var banner = document.getElementById("banner"), bannerWords = document.getElementById("bannerWords");
+  function bannerBox() {                     // where this slide keeps its banner (made on first use)
+    var stop = stops[pos], m = meta(stop.slide), sl = layout.slides[stop.slide];
+    if (!m.banner) return null;
+    if (!sl.banner) sl.banner = { y: 405, size: 92, text: m.banner };
+    return sl.banner;
+  }
+  function drawBanner(fly) {                 // shown on its own step, and all through its slide while editing
+    var box = bannerBox(), on = box && (stops[pos].banner || editing);
+    if (!on) { banner.style.display = "none"; return; }
+    if (bannerWords.textContent !== box.text) bannerWords.textContent = box.text;
+    bannerWords.contentEditable = editing ? "true" : "false";
+    banner.style.top = box.y + "px"; banner.style.fontSize = box.size + "px";
+    banner.style.display = "block";
+    if (fly) {                               // start below the slide, then glide up to its place
+      banner.style.transition = "none"; banner.style.transform = "translateY(" + (H - box.y + 20) + "px)";
+      void banner.offsetHeight;
+      banner.style.transition = ""; banner.style.transform = "";
+    } else { banner.style.transition = "none"; banner.style.transform = ""; void banner.offsetHeight; banner.style.transition = ""; }
+  }
+  bannerWords.addEventListener("input", function () {
+    var box = bannerBox(); if (box) { box.text = bannerWords.innerText.replace(/\n$/, ""); save("typing banner"); }
+  });
+  banner.addEventListener("pointerdown", function () { if (editing) select(banner); });
+  (function () {                             // its handle moves it up and down
+    var g = document.createElement("div"); g.className = "grip"; g.textContent = "\u2725"; g.title = "Drag to move up or down";
+    g.contentEditable = "false"; banner.appendChild(g);
+    g.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault(); ev.stopPropagation(); select(banner);
+      var box = bannerBox(), y0 = ev.clientY, start = box.y;
+      g.setPointerCapture(ev.pointerId);
+      var move = function (e) {
+        box.y = Math.max(0, Math.min(H - 80, Math.round(start + (e.clientY - y0) / scale)));
+        banner.style.top = box.y + "px";
+      };
+      var up = function () { g.removeEventListener("pointermove", move); g.removeEventListener("pointerup", up); save(); };
+      g.addEventListener("pointermove", move); g.addEventListener("pointerup", up);
+    });
+  })();
   function next(skipHalves) {
     var stop = stops[pos], now = stop.clip >= 0 ? videos[stop.clip] : null;
     if (now && !stop.atStart && !now.paused && !now.ended) {          // skip to its end
@@ -767,6 +822,7 @@
     var sl = slideLayout();
     if (el === videoBox) return sl.video;
     if (el === atlasBox) return sl.atlas;
+    if (el === banner) return sl.banner;
     return sl.texts.filter(function (t) { return t.id === el.dataset.id; })[0];
   }
   function drag(handle, el, mode) {
@@ -841,7 +897,7 @@
     drawChips();
     drawStrip();
     document.getElementById("where").textContent =
-      sl.title + (sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
+      sl.title + (stop.banner ? " · banner" : sl.clips ? " · step " + stop.step + " of " + sl.clips : "") +
       (halvesOn ? " · click the left or the right picture" : "");
   }
 
@@ -856,7 +912,7 @@
     });
     if (!on) { select(null); document.getElementById("panel").style.display = "none"; }
     if (on) flash("Click a box to select it. Drag ✥ to move, ⤡ to resize. Click text to type.");
-    drawChips(); fit(); atlasDraw();
+    drawChips(); fit(); atlasDraw(); drawBanner(false);
   }
   var hintTimer;
   function flash(msg) {
@@ -881,7 +937,7 @@
   document.getElementById("smaller").onclick = function () { resizeText(1 / 1.12); };
   document.getElementById("bigger").onclick = function () { resizeText(1.12); };
   document.getElementById("remove").onclick = function () {
-    if (!selected || selected === videoBox || selected === atlasBox) { flash("Select a text box first"); return; }
+    if (!selected || selected === videoBox || selected === atlasBox || selected === banner) { flash("Select a text box first"); return; }
     var sl = slideLayout(), id = selected.dataset.id;
     sl.texts = sl.texts.filter(function (t) { return t.id !== id; });
     selected.remove(); select(null); save();
