@@ -31,6 +31,9 @@ SLIDES = [
     # a backup slide (hidden: Next and Back pass over it; a press on its small picture in the strip
     # opens it). Its figure is made by make_trajectories.py.
     {"title": "Trajectories", "clips": 0, "figure": "figures/trajectories.webp"},
+    # how the data are processed, drawn by the page itself in 7 click steps (the numbers come from
+    # pipeline_data.json, made by prototypes/pipeline/make.py). The page puts it after the brain slide.
+    {"title": "Data processing", "clips": 0, "pipe": 7},
 ]
 # Which Manim Slides decks the pieces come from, in order. The last piece of the Geometry deck is
 # not a clip of its own: it is cut into a left and a right half, each played by a click on it.
@@ -156,7 +159,9 @@ def default_layout():
              x=1550, w=364, align="center")]}
     backup = {"video": dict(DEFAULT_VIDEO), "figure": {"x": 110, "y": 170, "w": 1700}, "hidden": True, "texts": [
         text("trajectories-title", 48, 54, "Neural representation trajectories", bold=True)]}
-    return {"slides": [cover] + videos + [brain, geometry, real, summary, backup]}
+    pipe = {"video": dict(DEFAULT_VIDEO), "texts": [
+        text("pipe-title", 48, 54, "From recordings to a shape in neuron space", bold=True)]}
+    return {"slides": [cover] + videos + [brain, geometry, real, summary, backup, pipe]}
 
 
 TAGS = ["-c:v", "libx264", "-crf", "16", "-preset", "slow", "-colorspace", "bt709",
@@ -217,7 +222,8 @@ def main():
                       "domains": [VIEW, LISTEN, TRACK, ARENA, MAZE],   # no square for CHOICE
                       # regions left off the brain for now (to bring one back, take it out of this list)
                       "hidden": ["Orbitofrontal cortex"]},
-            "ring": json.loads((HERE / "ring_data.json").read_text())}
+            "ring": json.loads((HERE / "ring_data.json").read_text()),
+            "pipe": json.loads((HERE / "pipeline_data.json").read_text())}
 
     shutil.rmtree(out / "figures", ignore_errors=True)
     shutil.copytree(HERE / "figures", out / "figures")
