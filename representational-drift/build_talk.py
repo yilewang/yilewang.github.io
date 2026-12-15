@@ -57,7 +57,7 @@ def _set(name, domain, picture, kind, task, span, sessions, neurons, animals, me
 CITE = {
     "Marks": "Marks & Goard, 2021", "Ziv": "Deitch et al., 2021", "Bauer": "Bauer et al., 2024",
     "Noda": "Noda et al., 2025", "Aschauer": "Aschauer et al., 2022",
-    "Franco": "Franco & Goard, 2021", "Harvey": "Driscoll et al., 2017",
+    "Franco": "Franco & Goard, 2024", "Harvey": "Driscoll et al., 2017",
     "Muysers": "Muysers et al., 2024", "ACC": "Descamps et al., 2026",
     "Gonzalez": "Gonzalez et al., 2019", "Vaidya": "Vaidya et al., 2025", "Climer": "Climer et al., 2025",
     "Keinath": "Keinath et al., 2022", "Peyrache": "Skromne Carrasco et al., 2026",
