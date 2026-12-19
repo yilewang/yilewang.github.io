@@ -301,6 +301,8 @@
   // Each slide in the layout says which built-in slide it shows ("src": its number in the deck;
   // null for a blank slide the user added). The order of layout.slides is the order of the talk.
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  // A file of the talk. The single-file export keeps every file inside the page (window.ASSET).
+  function asset(p) { return (window.ASSET && window.ASSET[p]) || p; }
   function tidy(lay) {
     var fresh = lay.known === undefined;      // kept before slides could be added, moved or deleted
     lay.slides.forEach(function (sl, i) { if (sl.src === undefined) sl.src = i; });
@@ -425,7 +427,7 @@
     videos.forEach(function (o) { o.classList.toggle("on", o === v); });
     still.classList.toggle("on", v === still);
   }
-  function stillName(i, atEnd) { return "stills/" + ("0" + (i + 1)).slice(-2) + (atEnd ? "_end" : "_start") + ".png"; }
+  function stillName(i, atEnd) { return asset("stills/" + ("0" + (i + 1)).slice(-2) + (atEnd ? "_end" : "_start") + ".png"); }
   var holdCount = 0, playing = null;
   // Show clip i frozen on its first or last frame. The frame comes from the video itself, so its
   // colours are the same as when it plays; the still picture only fills in until the video is ready.
@@ -1261,7 +1263,7 @@
     var papers = meta(stop.slide).papers;      // a figure that a click on the empty top right shows or hides
     papersBox.style.display = papers ? "block" : "none";
     if (!papers) papersBox.classList.remove("on");
-    else if (papersBox.firstChild.getAttribute("src") !== papers) papersBox.firstChild.src = papers;
+    else if (papersBox.firstChild.getAttribute("src") !== asset(papers)) papersBox.firstChild.src = asset(papers);
     figureBox.style.display = meta(stop.slide).figure ? "block" : "none";
     if (typeof figReset === "function") figReset();
     videoBox.style.display = stop.clip < 0 ? "none" : "";
@@ -1660,7 +1662,7 @@
     if (meta(i).figure) {
       if (!sl.figure) sl.figure = { x: 380, y: 150, w: 1160 };
       place(figureBox, sl.figure);
-      if (figureBox.firstChild.getAttribute("src") !== meta(i).figure) figureBox.firstChild.src = meta(i).figure;
+      if (figureBox.firstChild.getAttribute("src") !== asset(meta(i).figure)) figureBox.firstChild.src = asset(meta(i).figure);
     }
     sl.texts.forEach(makeText);
   }
@@ -1870,7 +1872,7 @@
         var t = document.createElement("div"), src = layout.slides[st.slide].src;
         t.className = "tile" + (!k || stops[k - 1].slide !== st.slide ? " first" : "") +
                       (k === stops.length - 1 || stops[k + 1].slide !== st.slide ? " last" : "");
-        if (src !== null) t.style.backgroundImage = "url(thumbs/" + src + "_" + st.step + ".jpg)";
+        if (src !== null) t.style.backgroundImage = "url(" + asset("thumbs/" + src + "_" + st.step + ".jpg") + ")";
         if (layout.slides[st.slide].hidden) t.className += " off";
         t.title = meta(st.slide).title + (meta(st.slide).clips ? " · step " + st.step : "") +
                   (layout.slides[st.slide].hidden ? " (hidden: press to open)" : "");
