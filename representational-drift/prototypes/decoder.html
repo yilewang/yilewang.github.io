@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Decoder concept sketches</title>
+<meta name="claude:search" content="Five animated sketches of how to add a decoder to a diagram of drifting neurons and stable behavior. Press play or drag the slider to move from day 1 to the last day and compare the options side by side. Dark page with a heat map, a column of neuron circles and a small behavior chart in each sketch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #0b0e13; --ink: #e6e9ef; --muted: #8b93a1; --accent: #ffd166; --dec: #6cb6ff; --line: #232b38; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, Arial, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 120px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 26px; max-width: 760px; }
+  section { border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 10px; margin: 0 0 22px; background: #0e131b; }
+  h2 { font-size: 20px; margin: 0 0 2px; }
+  h2 span { color: var(--accent); margin-right: 8px; }
+  section p { color: var(--muted); margin: 0 0 10px; max-width: 820px; }
+  canvas { width: 100%; height: auto; display: block; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(14,19,27,0.96); border-top: 1px solid var(--line);
+         padding: 12px 20px; display: flex; gap: 14px; align-items: center; justify-content: center; }
+  #bar button { font: 600 15px Inter, system-ui, sans-serif; color: #111; background: var(--accent); border: 0; border-radius: 9px;
+                padding: 9px 18px; cursor: pointer; min-width: 92px; }
+  #bar input { width: min(520px, 50vw); accent-color: var(--accent); }
+  #bar span { color: var(--muted); min-width: 70px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Variants of A: the decoder as a quiet extra</h1>
+  <p class="lead">In every sketch the yellow behavior line is the main thing. They differ in how quietly the day-1 decoder is shown. Press play, or drag the slider. The first one is the original A, for comparison.</p>
+
+  <section><h2><span>A</span>Original: a blue line as strong as behavior</h2>
+    <p>For comparison. The decoder line competes with the behavior line.</p>
+    <canvas data-kind="A" width="2000" height="860"></canvas></section>
+
+  <section><h2><span>A1</span>Thin grey dashed line</h2>
+    <p>Same idea, toned down: a thin, grey, dashed line with a small grey label. No colour of its own.</p>
+    <canvas data-kind="A1" width="2000" height="860"></canvas></section>
+
+  <section><h2><span>A2</span>Fading ghost</h2>
+    <p>The decoder line is a faint trail that is almost invisible at the start and only shows where it leaves the behavior line.</p>
+    <canvas data-kind="A2" width="2000" height="860"></canvas></section>
+
+  <section><h2><span>A3</span>A small marker on the side, no line</h2>
+    <p>Nothing is added inside the chart. A small pointer on its right edge shows where the day-1 decoder is now, and slides down as the neurons drift.</p>
+    <canvas data-kind="A3" width="2000" height="860"></canvas></section>
+
+  <section><h2><span>A4</span>Shown only at the end, on a click</h2>
+    <p>The drift plays with behavior alone, as in the talk now. Only afterwards (one more click in the talk) a thin grey line is drawn in: what a day-1 decoder would have read out.</p>
+    <canvas data-kind="A4" width="2000" height="860"></canvas></section>
+</main>
+<div id="bar"><button id="play">Pause</button><input id="t" type="range" min="0" max="1400" value="0"><span id="day">day 1</span></div>
+<script>
+(function () {
+  var INK = "#e6e9ef", MUTED = "#8b93a1", ACC = "#ffd166", DEC = "#6cb6ff", BG = "#0e131b";
+  var N = 12, DAYS = 10;
+  // a small random-number maker with a fixed start, so the sketch looks the same every time
+  var seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  // every neuron: its field on day 1 (place, strength), its field at the end, and when it turns over
+  var cells = [];
+  for (var i = 0; i < N; i++) {
+    var on0 = rnd() < 0.7, on1 = rnd() < 0.7;
+    cells.push({ p0: 0.1 + 0.8 * rnd(), g0: on0 ? 0.75 + 0.25 * rnd() : 0, p1: 0.1 + 0.8 * rnd(), g1: on1 ? 0.75 + 0.25 * rnd() : 0,
+                 when: 0.12 + 0.7 * rnd() });
+  }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function oldField(c, t) { return c.g0 * (1 - ease((t - c.when) / 0.09)); }           // the day-1 field fades out
+  function newField(c, t) { return c.g1 * ease((t - c.when - 0.07) / 0.09); }          // a new one appears elsewhere
+  function act(c, t) { return Math.max(oldField(c, t), newField(c, t)); }
+  var wsum = cells.reduce(function (s, c) { return s + c.g0; }, 0);
+  function day1Reads(t) {                      // how well the day-1 decoder still works: 1 at the start
+    return cells.reduce(function (s, c) { return s + c.g0 * oldField(c, t) / (c.g0 || 1); }, 0) / wsum;
+  }
+  function wobble(u) { return 0.5 * Math.sin(1.7 * u) + 0.3 * Math.sin(3.1 * u + 1) + 0.2 * Math.sin(5.3 * u + 2); }
+  var HIGH = 0.78, CHANCE = 0.16;
+  function behavior(t) { return HIGH + 0.035 * wobble(40 * t) * ease(t / 0.1); }
+  function frozen(t) { return CHANCE + (HIGH - CHANCE) * day1Reads(t) + 0.02 * wobble(31 * t + 4) * ease(t / 0.1); }
+  function refit(t) { return HIGH - 0.03 + 0.03 * wobble(27 * t + 9) * ease(t / 0.1); }
+  function heat(v) {                           // dark purple to orange to pale yellow
+    var s = [[0, 0, 4], [60, 15, 110], [170, 50, 100], [245, 130, 60], [252, 245, 190]], x = Math.max(0, Math.min(1, v)) * 4,
+        k = Math.min(3, Math.floor(x)), f = x - k;
+    return "rgb(" + [0, 1, 2].map(function (j) { return Math.round(s[k][j] + (s[k + 1][j] - s[k][j]) * f); }).join(",") + ")";
+  }
+  function text(ctx, words, x, y, size, colour, align, weight) {
+    ctx.font = (weight || 400) + " " + size + "px Inter, system-ui, Arial, sans-serif"; ctx.fillStyle = colour;
+    ctx.textAlign = align || "left"; ctx.textBaseline = "middle"; ctx.fillText(words, x, y);
+  }
+  function trace(ctx, box, fn, t, colour, width, dash) {
+    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = "round"; ctx.beginPath();
+    var last = null;
+    for (var k = 0; k <= 120; k++) {
+      var u = t * k / 120, x = box.x + 16 + (box.w - 40) * u, y = box.y + box.h - box.h * fn(u);
+      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); last = [x, y];
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(last[0], last[1], width * 2.1, 0, 7); ctx.fillStyle = colour; ctx.fill();
+    return last;
+  }
+  function axes(ctx, box, chance) {
+    ctx.strokeStyle = "#9aa4b5"; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.moveTo(box.x, box.y - 10); ctx.lineTo(box.x, box.y + box.h); ctx.lineTo(box.x + box.w, box.y + box.h); ctx.stroke();
+    if (chance) {
+      var y = box.y + box.h - box.h * CHANCE;
+      ctx.strokeStyle = "#566072"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.w, y); ctx.stroke(); ctx.setLineDash([]);
+      text(ctx, "chance", box.x + 12, y + 20, 22, "#6f7a8c");
+    }
+  }
+  function draw(canvas, t) {
+    var kind = canvas.dataset.kind, ctx = canvas.getContext("2d"), W = 2000, H = 860, raw = t;
+    t = Math.min(1, t);
+    ctx.clearRect(0, 0, W, H);
+    // the heat map: one row per neuron
+    var hm = { x: 110, y: 90, w: 720, h: 680 }, rh = hm.h / N;
+    ctx.fillStyle = "#000"; ctx.fillRect(hm.x, hm.y, hm.w, hm.h);
+    cells.forEach(function (c, i) {
+      for (var k = 0; k < 60; k++) {
+        var s = (k + 0.5) / 60;
+        var v = Math.max(oldField(c, t) * Math.exp(-Math.pow((s - c.p0) / 0.09, 2)), newField(c, t) * Math.exp(-Math.pow((s - c.p1) / 0.09, 2)));
+        if (v < 0.03) continue;
+        ctx.fillStyle = heat(v); ctx.fillRect(hm.x + hm.w * k / 60, hm.y + rh * i + rh * 0.24, hm.w / 60 + 1, rh * 0.52);
+      }
+    });
+    ctx.strokeStyle = "#9aa4b5"; ctx.lineWidth = 2; ctx.strokeRect(hm.x, hm.y, hm.w, hm.h);
+    text(ctx, "stimulus", hm.x + hm.w / 2, hm.y + hm.h + 40, 30, MUTED, "center");
+    ctx.save(); ctx.translate(60, hm.y + hm.h / 2); ctx.rotate(-Math.PI / 2); text(ctx, "neurons", 0, 0, 30, MUTED, "center"); ctx.restore();
+    // the neurons and their lines
+    var nx = 960, meet = { x: 1250, y: kind === "C" ? 300 : 430 };
+    var chart = { x: 1310, y: 330, w: 380, h: 250 };
+    if (kind === "C") chart = { x: 1310, y: 520, w: 380, h: 200 };
+    var top = { x: 1310, y: 190, w: 380, h: 200 };            // C: the decoder's own chart
+    text(ctx, "drifting neurons", nx, 50, 30, MUTED, "center");
+    cells.forEach(function (c, i) {
+      var y = hm.y + rh * (i + 0.5), a = act(c, t);
+      if (kind === "C") {                     // fixed blue lines: the day-1 decoder
+        if (c.g0 > 0) { ctx.strokeStyle = "rgba(108,182,255,0.9)"; ctx.lineWidth = 1 + 7 * c.g0; }
+        else { ctx.strokeStyle = "rgba(108,182,255,0.18)"; ctx.lineWidth = 1.5; }
+        ctx.beginPath(); ctx.moveTo(nx + 26, y); ctx.lineTo(meet.x, meet.y); ctx.stroke();
+        ctx.strokeStyle = "rgba(230,233,239," + (0.05 + 0.4 * a) + ")"; ctx.lineWidth = 2;      // faint lines to behavior
+        ctx.beginPath(); ctx.moveTo(nx + 26, y); ctx.lineTo(chart.x - 30, chart.y + chart.h * 0.4); ctx.stroke();
+      } else {
+        ctx.strokeStyle = "rgba(230,233,239," + (0.07 + 0.75 * a) + ")"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(nx + 26, y); ctx.lineTo(meet.x, meet.y); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(nx, y, 24, 0, 7); ctx.fillStyle = BG; ctx.fill();
+      ctx.fillStyle = "rgba(230,233,239," + (0.04 + 0.96 * a) + ")"; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+    });
+    // the behavior chart
+    axes(ctx, chart, kind !== "B");
+    text(ctx, "behavior", chart.x + chart.w / 2, kind === "C" ? chart.y - 34 : chart.y - 50, 30, kind === "C" ? ACC : MUTED, "center");
+    if (kind === "A" || kind === "D") {
+      var e = trace(ctx, chart, frozen, t, DEC, 5);
+      if (t > 0.25) text(ctx, "day-1 decoder", e[0] + 18, e[1] + 4, 26, DEC, "left", 600);
+    }
+    if (kind === "D") {
+      var r = trace(ctx, chart, refit, t, "#b7e3a1", 4, [4, 10]);
+      if (t > 0.25) text(ctx, "trained again each day", r[0] + 18, r[1] + 30, 24, "#b7e3a1");
+    }
+    var QUIET = "#8793a6", yNow = chart.y + chart.h - chart.h * frozen(t);
+    if (kind === "A1") {
+      var q = trace(ctx, chart, frozen, t, QUIET, 3, [10, 8]);
+      if (t > 0.3) text(ctx, "day-1 decoder", q[0] + 16, q[1] + 2, 22, QUIET);
+    }
+    if (kind === "A2") {                       // a trail that is faint at its old end
+      for (var k = 1; k <= 120; k++) {
+        var u0 = t * (k - 1) / 120, u1 = t * k / 120;
+        ctx.strokeStyle = "rgba(160,175,200," + (0.6 * Math.pow(k / 120, 2.2)) + ")"; ctx.lineWidth = 4; ctx.beginPath();
+        ctx.moveTo(chart.x + 16 + (chart.w - 40) * u0, chart.y + chart.h - chart.h * frozen(u0));
+        ctx.lineTo(chart.x + 16 + (chart.w - 40) * u1, chart.y + chart.h - chart.h * frozen(u1)); ctx.stroke();
+      }
+      if (t > 0.45) text(ctx, "day-1 decoder", chart.x + 16 + (chart.w - 40) * t + 16, yNow + 2, 22, QUIET);
+    }
+    if (kind === "A3") {                       // a pointer on the right edge
+      var rx = chart.x + chart.w + 14;
+      ctx.strokeStyle = "#2b3442"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(rx, chart.y); ctx.lineTo(rx, chart.y + chart.h); ctx.stroke();
+      ctx.fillStyle = QUIET; ctx.beginPath(); ctx.moveTo(rx - 4, yNow); ctx.lineTo(rx + 20, yNow - 12); ctx.lineTo(rx + 20, yNow + 12); ctx.closePath(); ctx.fill();
+      text(ctx, "day-1 decoder", rx + 30, yNow + 1, 22, QUIET);
+    }
+    if (kind === "A4") {                       // drawn in afterwards
+      var shown = Math.max(0, Math.min(1, (raw - 1.03) / 0.22));
+      if (shown > 0) {
+        var z = trace(ctx, chart, frozen, shown, QUIET, 3, [10, 8]);
+        if (shown > 0.5) text(ctx, "day-1 decoder", z[0] + 16, z[1] + 2, 22, QUIET);
+      }
+    }
+    var bl = trace(ctx, chart, behavior, t, ACC, 6);
+    if ((kind === "A" || kind === "D") && t > 0.25) text(ctx, "behavior", bl[0] + 18, bl[1] - 22, 26, ACC, "left", 600);
+    if (kind === "B") {                        // the badge with its draining bar
+      var keep = day1Reads(t), bx = chart.x - 10, by = 130, bw = chart.w + 30, dead = keep < 0.25;
+      ctx.fillStyle = "#121a26"; ctx.strokeStyle = dead ? "#ff6b6b" : DEC; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 120, 18); ctx.fill(); ctx.stroke();
+      text(ctx, "day-1 decoder", bx + 22, by + 36, 28, dead ? "#ff6b6b" : DEC, "left", 600);
+      text(ctx, dead ? "fails" : Math.round(100 * (CHANCE + (1 - CHANCE) * keep)) + "%", bx + bw - 22, by + 36, 28, dead ? "#ff6b6b" : INK, "right", 600);
+      ctx.fillStyle = "#1e2836"; ctx.beginPath(); ctx.roundRect(bx + 22, by + 72, bw - 44, 22, 11); ctx.fill();
+      ctx.fillStyle = dead ? "#ff6b6b" : DEC; ctx.beginPath(); ctx.roundRect(bx + 22, by + 72, Math.max(22, (bw - 44) * (CHANCE + (1 - CHANCE) * keep)), 22, 11); ctx.fill();
+      ctx.strokeStyle = "#566072"; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath();
+      ctx.moveTo(chart.x + chart.w / 2, by + 120); ctx.lineTo(chart.x + chart.w / 2, chart.y - 74); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (kind === "C") {
+      axes(ctx, top, true);
+      text(ctx, "day-1 decoder", top.x + top.w / 2, top.y - 34, 30, DEC, "center");
+      trace(ctx, top, frozen, t, DEC, 6);
+    }
+    text(ctx, "day " + (1 + Math.round(t * (DAYS - 1))), W - 40, 50, 30, INK, "right", 600);
+  }
+  var slider = document.getElementById("t"), play = document.getElementById("play"), dayLabel = document.getElementById("day");
+  var canvases = Array.prototype.slice.call(document.querySelectorAll("canvas")), running = true, t = 0, last = 0;
+  function paint() {
+    canvases.forEach(function (c) { draw(c, t); });
+    slider.value = Math.round(t * 1000); dayLabel.textContent = "day " + (1 + Math.round(Math.min(1, t) * (DAYS - 1)));
+  }
+  function tick(now) {
+    if (running) {
+      t += (now - (last || now)) / 14000;      // one pass takes 14 seconds, then a short hold and start again
+      if (t > 1.45) t = 0;
+      paint();
+    }
+    last = now; requestAnimationFrame(tick);
+  }
+  play.addEventListener("click", function () { running = !running; play.textContent = running ? "Pause" : "Play"; });
+  slider.addEventListener("input", function () { running = false; play.textContent = "Play"; t = slider.value / 1000; paint(); });
+  paint(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
